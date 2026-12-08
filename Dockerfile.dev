@@ -1,0 +1,28 @@
+FROM barichello/godot-ci:4.4.1
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    git \
+    git-lfs \
+    jq \
+    python3 \
+    python3-pip \
+    ripgrep \
+    tmux \
+    unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN pip3 install --no-cache-dir --break-system-packages "gdtoolkit==4.3.3"
+
+# Install itch.io butler CLI for Stage 5 delivery parity
+RUN curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip \
+    && unzip -q /tmp/butler.zip -d /tmp/butler \
+    && install -m 0755 /tmp/butler/butler /usr/local/bin/butler \
+    && rm -rf /tmp/butler /tmp/butler.zip
+
+# Install OpenCode CLI inside the dev container
+RUN curl -fsSL https://opencode.ai/install | bash \
+    && if [ -x /root/.opencode/bin/opencode ]; then ln -sf /root/.opencode/bin/opencode /usr/local/bin/opencode; fi
+
+WORKDIR /workspace

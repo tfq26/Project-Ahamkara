@@ -1,0 +1,138 @@
+name: Godot 4 CI & QA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  GODOT_PROJECT_PATH: godot
+  GUT_VERSION: v9.3.1
+
+jobs:
+  static-gate:
+    name: Stage 1 - Static Gate
+    runs-on: docker
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install gdtoolkit
+        run: pip3 install --no-cache-dir --break-system-packages "gdtoolkit==4.3.3"
+
+      - name: Lint and format check (GDScript)
+        run: |
+          gdlint godot/
+          gdformat --check godot/
+
+      - name: Enforce Call Down / Signal Up guard
+        run: |
+          if grep -rn "get_parent().get_parent()" godot/gameplay godot/ui godot/core 2>/dev/null; then
+            echo "ERROR: Forbidden get_parent().get_parent() chain detected."
+            exit 1
+          fi
+
+      - name: Godot headless import and script check
+        run: godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
+
+  headless-qa:
+    name: Stage 2 - Headless QA (GUT)
+    needs: static-gate
+    runs-on: docker
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Ensure GUT addon is present
+        run: |
+          if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
+            mkdir -p /tmp/gut "$GODOT_PROJECT_PATH/addons"
+            curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
+            tar -xzf /tmp/gut.tar.gz -C /tmp/gut
+            cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+          fi
+
+      - name: Run headless GUT tests
+        run: |
+          mkdir -p build
+          godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
+          godot --headless --path "$GODOT_PROJECT_PATH" -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gjunit_xml_file=../build/gut-results.xml -gexit
+
+      - name: Upload JUnit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gut-junit-report
+          path: build/gut-results.xml
+
+  export:
+    name: Stage 4 - Cross-Platform Exports
+    needs: headless-qa
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: docker
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check export presets
+        id: presets
+        run: |
+          if [ -f "$GODOT_PROJECT_PATH/export_presets.cfg" ]; then
+            echo "has_presets=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_presets=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping exports: godot/export_presets.cfg not configured yet."
+          fi
+
+      - name: Export macOS, Windows, and Web builds
+        if: steps.presets.outputs.has_presets == 'true'
+        run: |
+          mkdir -p exports/mac exports/win exports/web
+          godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "macOS" "../exports/mac/Ahamkara-mac.zip"
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Windows Desktop" "../exports/win/Ahamkara.exe"
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Web" "../exports/web/index.html"
+
+      - name: Upload build artifacts
+        if: steps.presets.outputs.has_presets == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahamkara-exports
+          path: exports/
+
+  deliver:
+    name: Stage 5 - Deliver to Private itch.io
+    needs: export
+    if: github.ref == 'refs/heads/main' && secrets.ITCH_API_KEY != ''
+    runs-on: docker
+    container:
+      image: barichello/godot-ci:4.4.1
+    steps:
+      - name: Download exports
+        uses: actions/download-artifact@v4
+        with:
+          name: ahamkara-exports
+          path: exports/
+
+      - name: Push channels with butler
+        env:
+          BUTLER_API_KEY: ${{ secrets.ITCH_API_KEY }}
+        run: |
+          if [ ! -d exports/mac ]; then
+            echo "No exports found; skipping butler push."
+            exit 0
+          fi
+          curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip
+          unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
+          # Update <itch-user>/<game> once your private itch.io project exists:
+          # /tmp/butler/butler push exports/mac <itch-user>/ahamkara:main-mac
+          # /tmp/butler/butler push exports/win <itch-user>/ahamkara:main-win
+          # /tmp/butler/butler push exports/web <itch-user>/ahamkara:main-web
+          echo "butler ready; configure <itch-user>/ahamkara target when itch project is created."
