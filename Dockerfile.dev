@@ -5,12 +5,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     git \
     git-lfs \
+    gnupg \
     jq \
     python3 \
     python3-pip \
     ripgrep \
     tmux \
     unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Node.js 20 LTS for Forgejo/GitHub Actions (actions/checkout, upload-artifact)
+RUN curl -fsSL https://deb.nodesource.com/setup_20.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip3 install --no-cache-dir "gdtoolkit==4.3.3"
@@ -20,6 +26,13 @@ RUN curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default
     && unzip -q /tmp/butler.zip -d /tmp/butler \
     && install -m 0755 /tmp/butler/butler /usr/local/bin/butler \
     && rm -rf /tmp/butler /tmp/butler.zip
+
+# Pre-cache GUT 9.3.1 so Stage 1 & Stage 2 run in seconds offline
+RUN mkdir -p /tmp/gut /opt/gut/addons \
+    && curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/9.3.1.tar.gz" -o /tmp/gut.tar.gz \
+    && tar -xzf /tmp/gut.tar.gz -C /tmp/gut \
+    && cp -r /tmp/gut/Gut-*/addons/gut /opt/gut/addons/gut \
+    && rm -rf /tmp/gut /tmp/gut.tar.gz
 
 # Install OpenCode CLI inside the dev container
 RUN curl -fsSL https://opencode.ai/install | bash \

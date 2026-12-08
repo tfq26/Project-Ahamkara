@@ -13,17 +13,10 @@ env:
 jobs:
   static-gate:
     name: Stage 1 - Static Gate
-    runs-on: docker
-    container:
-      image: barichello/godot-ci:4.4.1
+    runs-on: ahamkara-ci
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install CI tools (python3-pip, curl, gdtoolkit)
-        run: |
-          apt-get update -qq && apt-get install -y -qq --no-install-recommends python3-pip curl ca-certificates >/dev/null
-          pip3 install --no-cache-dir -q "gdtoolkit==4.3.3"
 
       - name: Lint and format check (GDScript)
         run: |
@@ -44,10 +37,15 @@ jobs:
       - name: Ensure GUT addon is present for script parsing
         run: |
           if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
-            mkdir -p /tmp/gut "$GODOT_PROJECT_PATH/addons"
-            curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
-            tar -xzf /tmp/gut.tar.gz -C /tmp/gut
-            cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            mkdir -p "$GODOT_PROJECT_PATH/addons"
+            if [ -d /opt/gut/addons/gut ]; then
+              cp -r /opt/gut/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            else
+              mkdir -p /tmp/gut
+              curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
+              tar -xzf /tmp/gut.tar.gz -C /tmp/gut
+              cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            fi
           fi
 
       - name: Godot headless import and script check
@@ -56,9 +54,7 @@ jobs:
   headless-qa:
     name: Stage 2 - Headless QA (GUT)
     needs: static-gate
-    runs-on: docker
-    container:
-      image: barichello/godot-ci:4.4.1
+    runs-on: ahamkara-ci
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -66,11 +62,15 @@ jobs:
       - name: Ensure GUT addon is present
         run: |
           if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
-            apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
-            mkdir -p /tmp/gut "$GODOT_PROJECT_PATH/addons"
-            curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
-            tar -xzf /tmp/gut.tar.gz -C /tmp/gut
-            cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            mkdir -p "$GODOT_PROJECT_PATH/addons"
+            if [ -d /opt/gut/addons/gut ]; then
+              cp -r /opt/gut/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            else
+              mkdir -p /tmp/gut
+              curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
+              tar -xzf /tmp/gut.tar.gz -C /tmp/gut
+              cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+            fi
           fi
 
       - name: Run headless GUT tests
@@ -90,9 +90,7 @@ jobs:
     name: Stage 4 - Cross-Platform Exports
     needs: headless-qa
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
-    runs-on: docker
-    container:
-      image: barichello/godot-ci:4.4.1
+    runs-on: ahamkara-ci
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -127,9 +125,7 @@ jobs:
     name: Stage 5 - Deliver to Private itch.io
     needs: export
     if: github.ref == 'refs/heads/main' && secrets.ITCH_API_KEY != ''
-    runs-on: docker
-    container:
-      image: barichello/godot-ci:4.4.1
+    runs-on: ahamkara-ci
     steps:
       - name: Download exports
         uses: actions/download-artifact@v4
@@ -145,11 +141,8 @@ jobs:
             echo "No exports found; skipping butler push."
             exit 0
           fi
-          apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
-          curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip
-          unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
           # Update <itch-user>/<game> once your private itch.io project exists:
-          # /tmp/butler/butler push exports/mac <itch-user>/ahamkara:main-mac
-          # /tmp/butler/butler push exports/win <itch-user>/ahamkara:main-win
-          # /tmp/butler/butler push exports/web <itch-user>/ahamkara:main-web
+          # butler push exports/mac <itch-user>/ahamkara:main-mac
+          # butler push exports/win <itch-user>/ahamkara:main-win
+          # butler push exports/web <itch-user>/ahamkara:main-web
           echo "butler ready; configure <itch-user>/ahamkara target when itch project is created."
