@@ -132,7 +132,7 @@ jobs:
   deliver:
     name: Stage 5 - Deliver to Private itch.io
     needs: export
-    if: github.ref == 'refs/heads/main' && secrets.ITCH_API_KEY != ''
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ahamkara-ci
     steps:
       - name: Download exports
@@ -145,10 +145,20 @@ jobs:
         env:
           BUTLER_API_KEY: ${{ secrets.ITCH_API_KEY }}
         run: |
-          if [ ! -d exports/mac ]; then
-            echo "No exports found; skipping butler push."
+          if [ -z "${BUTLER_API_KEY:-}" ]; then
+            echo "ITCH_API_KEY secret is not configured; skipping butler push."
             exit 0
           fi
-          butler push exports/mac/Ahamkara-mac.zip taufeeq26/ahamkara:main-mac
-          butler push exports/win taufeeq26/ahamkara:main-win
-          butler push exports/web taufeeq26/ahamkara:main-web
+          ls -la exports
+          EXPORT_ROOT="exports"
+          if [ -d "exports/exports/mac" ]; then
+            EXPORT_ROOT="exports/exports"
+          fi
+          if [ ! -f "$EXPORT_ROOT/mac/Ahamkara-mac.zip" ]; then
+            echo "ERROR: Expected $EXPORT_ROOT/mac/Ahamkara-mac.zip not found."
+            find exports -maxdepth 3
+            exit 1
+          fi
+          butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
+          butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
+          butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
