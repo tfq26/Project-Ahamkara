@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unzip \
     && rm -rf /var/lib/apt/lists/*
 
-RUN pip3 install --no-cache-dir --break-system-packages "gdtoolkit==4.3.3"
+RUN pip3 install --no-cache-dir "gdtoolkit==4.3.3"
 
 # Install itch.io butler CLI for Stage 5 delivery parity
 RUN curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip \

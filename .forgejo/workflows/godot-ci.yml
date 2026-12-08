@@ -8,7 +8,7 @@ on:
 
 env:
   GODOT_PROJECT_PATH: godot
-  GUT_VERSION: v9.3.1
+  GUT_VERSION: "9.3.1"
 
 jobs:
   static-gate:
@@ -20,19 +20,34 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install gdtoolkit
-        run: pip3 install --no-cache-dir --break-system-packages "gdtoolkit==4.3.3"
+      - name: Install CI tools (python3-pip, curl, gdtoolkit)
+        run: |
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends python3-pip curl ca-certificates >/dev/null
+          pip3 install --no-cache-dir -q "gdtoolkit==4.3.3"
 
       - name: Lint and format check (GDScript)
         run: |
-          gdlint godot/
-          gdformat --check godot/
+          TARGETS=""
+          for d in godot/core godot/gameplay godot/ui godot/tests; do
+            [ -d "$d" ] && TARGETS="$TARGETS $d"
+          done
+          gdlint $TARGETS
+          gdformat --check $TARGETS
 
       - name: Enforce Call Down / Signal Up guard
         run: |
           if grep -rn "get_parent().get_parent()" godot/gameplay godot/ui godot/core 2>/dev/null; then
             echo "ERROR: Forbidden get_parent().get_parent() chain detected."
             exit 1
+          fi
+
+      - name: Ensure GUT addon is present for script parsing
+        run: |
+          if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
+            mkdir -p /tmp/gut "$GODOT_PROJECT_PATH/addons"
+            curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
+            tar -xzf /tmp/gut.tar.gz -C /tmp/gut
+            cp -r /tmp/gut/Gut-*/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
           fi
 
       - name: Godot headless import and script check
@@ -51,6 +66,7 @@ jobs:
       - name: Ensure GUT addon is present
         run: |
           if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
+            apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
             mkdir -p /tmp/gut "$GODOT_PROJECT_PATH/addons"
             curl -fsSL "https://github.com/bitwes/Gut/archive/refs/tags/${GUT_VERSION}.tar.gz" -o /tmp/gut.tar.gz
             tar -xzf /tmp/gut.tar.gz -C /tmp/gut
@@ -129,6 +145,7 @@ jobs:
             echo "No exports found; skipping butler push."
             exit 0
           fi
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends curl ca-certificates >/dev/null
           curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o /tmp/butler.zip
           unzip -q /tmp/butler.zip -d /tmp/butler && chmod +x /tmp/butler/butler
           # Update <itch-user>/<game> once your private itch.io project exists:
