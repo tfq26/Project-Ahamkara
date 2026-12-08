@@ -105,6 +105,14 @@ jobs:
             echo "Skipping exports: godot/export_presets.cfg not configured yet."
           fi
 
+      - name: Ensure GUT addon is present for import
+        if: steps.presets.outputs.has_presets == 'true'
+        run: |
+          if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ] && [ -d /opt/gut/addons/gut ]; then
+            mkdir -p "$GODOT_PROJECT_PATH/addons"
+            cp -r /opt/gut/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+          fi
+
       - name: Export macOS, Windows, and Web builds
         if: steps.presets.outputs.has_presets == 'true'
         run: |
@@ -141,8 +149,6 @@ jobs:
             echo "No exports found; skipping butler push."
             exit 0
           fi
-          # Update <itch-user>/<game> once your private itch.io project exists:
-          # butler push exports/mac <itch-user>/ahamkara:main-mac
-          # butler push exports/win <itch-user>/ahamkara:main-win
-          # butler push exports/web <itch-user>/ahamkara:main-web
-          echo "butler ready; configure <itch-user>/ahamkara target when itch project is created."
+          butler push exports/mac/Ahamkara-mac.zip taufeeq26/ahamkara:main-mac
+          butler push exports/win taufeeq26/ahamkara:main-win
+          butler push exports/web taufeeq26/ahamkara:main-web
