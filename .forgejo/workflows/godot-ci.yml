@@ -81,7 +81,7 @@ jobs:
 
       - name: Upload JUnit report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: forgejo/upload-artifact@v4
         with:
           name: gut-junit-report
           path: build/gut-results.xml
@@ -116,7 +116,7 @@ jobs:
 
       - name: Upload build artifacts
         if: steps.presets.outputs.has_presets == 'true'
-        uses: actions/upload-artifact@v4
+        uses: forgejo/upload-artifact@v4
         with:
           name: ahamkara-exports
           path: exports/
@@ -128,7 +128,7 @@ jobs:
     runs-on: ahamkara-ci
     steps:
       - name: Download exports
-        uses: actions/download-artifact@v4
+        uses: forgejo/download-artifact@v4
         with:
           name: ahamkara-exports
           path: exports/
