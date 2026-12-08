@@ -6,3 +6,4 @@
 - Web exports must use the **Compatibility** renderer and single-threaded mode (`threads_support=false`) unless explicitly tested with COOP/COEP headers.
 - Desktop delivery pushes `main-mac` and `main-win` via `butler` only from `main` when `ITCH_API_KEY` is configured.
 - Always use `forgejo/upload-artifact@v4` and `forgejo/download-artifact@v4` in Forgejo workflows (never `actions/upload-artifact@v4`, which fails with `GHESNotSupportedError`).
+- Always ad-hoc sign Linux-exported `macOS` `.app` bundles with `rcodesign sign` before re-zipping (`zip -q -r -y`) so Apple Silicon accepts the Mach-O signature.
