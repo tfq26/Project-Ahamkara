@@ -15,9 +15,15 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
   - #33 Caligo 3-lane greybox (cef79ea; builder-v4pro, first attempt).
 
 ## Next
-1. Wave 2 (sequential, one integration issue on builder): wire player +
-   enemies into Caligo, sightlines/lighting/mood pass (ROADMAP 3.2).
-2. Solo Walk-Test Milestone Gate -> itch.io playtest round 5.
+1. Dispatch #34 (Caligo Wave 2 integration, builder) — specced, issue
+   created, DISPATCH IS MANUAL (user chose spec-only tonight; daily counter
+   resets 00:00 UTC). Run: `DAILY_BUDGET_USD` per gate state +
+   `./scripts/ship-wave.sh 34:builder`.
+2. User Solo Walk-Test Milestone Gate -> itch.io playtest round 5.
+   #34 locks: dusk/fog mood (low sun, cool fog, warm emissive outpost/
+   objective accents), ~10 crimson targets (per lane + objective guards +
+   outpost, mixed shields), boot into Caligo with F8 debug swap to gym,
+   sightline tweaks only — no lane re-flow.
 3. Phase 4 note: buy Quaternius Pro ($9.99, CC0) for turn-in-place and
    8-directional clips (decision: turning deferred to Phase 4; Standard
    tier has none).
