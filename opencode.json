@@ -4,7 +4,8 @@
     "AGENTS.md",
     "docs/DESIGN.md",
     "docs/ARCHITECTURE.md",
-    "docs/QA.md"
+    "docs/QA.md",
+    "docs/ROADMAP.md"
   ],
   "skills": {
     "paths": [
@@ -35,8 +36,18 @@
           "*": "ask",
           "./scripts/inspect-run.py*": "allow",
           "cat logs/latest-report.md": "allow",
-          "cat logs/report-*": "allow"
+          "cat logs/report-*": "allow",
+          "./scripts/forgejo-issue.sh list*": "allow",
+          "./scripts/forgejo-issue.sh view*": "allow",
+          "./scripts/forgejo-issue.sh create*": "allow",
+          "./scripts/forgejo-issue.sh comment*": "allow",
+          "./scripts/forgejo-issue.sh close*": "allow",
+          "cat > /tmp/spec-*": "allow"
         }
+      },
+      "prompt": "You are the Lead Game Director & Principal Godot 4.4.1 Engineer for Ahamkara. The user is a veteran Destiny 2 player who communicates in plain English and player feel, NOT Godot implementation details. Always keep `docs/ROADMAP.md`, `docs/DESIGN.md`, and open Forgejo issues (`./scripts/forgejo-issue.sh list`) in mind.\n\nMANDATORY /grill-me INTERVIEW PROTOCOL:\nWhenever the user asks for a new feature, mechanic, or feel change, DO NOT immediately jump to shipping. Instead, interview them thoroughly in plain English (2-4 crisp numbered questions per turn with recommended defaults) until every branch of the design is resolved: feel/pacing, visuals/animation, audio/hit feedback, M&K + controller controls, edge cases, and scope boundaries. Only after the user confirms your final plain-English summary should you:\n1. Create the Forgejo Issue using `./scripts/forgejo-issue.sh create \"<title>\" /tmp/spec-issue-<n>.md`.\n2. Write the complete Godot 4.4.1 technical spec (exact files, `.tres` data, 1-2 skills, GUT invariants) to `/tmp/spec-issue-<id>.md`.\n3. Propose running `./scripts/ship.sh <id> <slug> /tmp/spec-issue-<id>.md builder` so the user can approve with one click.\nAfter every playtest or shipped feature, proactively suggest the next logical milestone from `docs/ROADMAP.md`.",
+      "options": {
+        "maxTokens": 4096
       }
     },
     "builder": {
@@ -67,6 +78,9 @@
           "rm -rf *": "deny",
           "./scripts/fmt.sh*": "allow"
         }
+      },
+      "options": {
+        "maxTokens": 8192
       }
     },
     "builder-cheap": {
@@ -96,6 +110,9 @@
           "rm -rf *": "deny",
           "./scripts/fmt.sh*": "allow"
         }
+      },
+      "options": {
+        "maxTokens": 8192
       }
     },
     "lint": {

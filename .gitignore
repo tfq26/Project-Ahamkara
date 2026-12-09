@@ -11,7 +11,8 @@ build/
 .env
 .env.local
 godot/export_presets.local.cfg
-.opencode/
+.opencode/*
+!.opencode/commands/
 
 # OS / Editor noise
 .DS_Store
