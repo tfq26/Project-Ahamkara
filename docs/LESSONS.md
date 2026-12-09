@@ -61,3 +61,7 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — qa.sh run from the wrong tree reports main as a false green
 - **Root Cause:** qa.sh tests the repo its own path resolves to; running it from the main checkout while intending to test a worktree silently QA'd the wrong tree (three false greens in one session). qa.sh now prints a `Testing: <root>` banner so mismatches are visible.
 - **System Upgrade:** `[process rule]` Invoke worktree QA by absolute path (`<worktree>/scripts/qa.sh`) and read the banner.
+
+## 2026-12-09 — First git-LFS asset Godot loads broke CI (pointer file checkout)
+- **Root Cause:** actions/checkout@v4 defaults to `lfs: false`, so the CI runner got a 132-byte LFS pointer for UAL1_Standard.glb. Godot's `--import` exits 0 despite GLB import errors (Stage 1 passed), but every test preloading combat_target.tscn failed on the unresolved ext_resource (Stage 2 red). Reproduced locally with `GIT_LFS_SKIP_SMUDGE=1` clone; `git lfs pull` + re-run went green.
+- **System Upgrade:** `[ci fix]` All CI checkouts now pass `lfs: true` (git-lfs already in the ahamkara-ci image). Any new binary asset type (*.glb/png/wav) must be LFS-tracked and CI relies on smudge at checkout.
