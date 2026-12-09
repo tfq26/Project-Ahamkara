@@ -27,7 +27,11 @@ func get_aim_point() -> Vector3:
 	return global_position
 
 
-func take_hit(base_damage: float, hit_position: Vector3 = Vector3.ZERO) -> Dictionary:
+func take_hit(
+	base_damage: float,
+	hit_position: Vector3 = Vector3.ZERO,
+	attack_type: int = DamageType.Type.MECH,
+) -> Dictionary:
 	var result: Dictionary = {
 		"accepted": false,
 		"damage": 0.0,
@@ -37,4 +41,4 @@ func take_hit(base_damage: float, hit_position: Vector3 = Vector3.ZERO) -> Dicti
 	}
 	if not is_instance_valid(_target) or not _target.is_alive():
 		return result
-	return _target.apply_hit(base_damage, is_crit, damage_multiplier, hit_position)
+	return _target.apply_hit(base_damage, is_crit, damage_multiplier, hit_position, attack_type)

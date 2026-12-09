@@ -5,10 +5,16 @@ extends Node3D
 signal damaged(amount: float, is_crit: bool, hit_position: Vector3)
 signal eliminated(hit_position: Vector3)
 signal respawned
+signal shield_broken_changed(shield_type: int, hit_position: Vector3)
 
 @export var data: TargetData = preload("res://data/combat/target_standard.tres")
 @export var strafe_distance_override: float = -1.0
 @export var strafe_speed_override: float = -1.0
+@export var has_shield: bool = false
+@export var shield_type: int = DamageType.Type.PHOTON
+@export_range(0.0, 500.0, 1.0) var max_shield: float = 60.0
+
+var shield_component: HealthShieldComponent
 
 var _current_health: float = 0.0
 var _is_alive: bool = true
@@ -27,6 +33,7 @@ var _body_collision_layer: int = 1
 var _body_collision_mask: int = 1
 var _head_collision_layer: int = 1
 var _head_collision_mask: int = 1
+var _shield_visual: ShieldShellVisual = null
 
 
 func _init() -> void:
@@ -64,6 +71,7 @@ func _ready() -> void:
 		_head_base_albedo = _head_material.albedo_color
 
 	_set_hitboxes_active(true)
+	_setup_shield()
 
 
 func _process(delta: float) -> void:
@@ -75,6 +83,7 @@ func apply_hit(
 	is_crit: bool,
 	zone_multiplier: float,
 	hit_position: Vector3 = Vector3.ZERO,
+	attack_type: int = DamageType.Type.MECH,
 ) -> Dictionary:
 	var result: Dictionary = {
 		"accepted": false,
@@ -86,6 +95,12 @@ func apply_hit(
 	if not _is_alive or data == null:
 		return result
 
+	if has_shield and shield_component != null:
+		return _apply_shielded_hit(
+			base_damage, is_crit, zone_multiplier, hit_position, attack_type, result
+		)
+
+	# UNSHIELDED legacy path — exact original math, no damage-type modifiers.
 	var multiplier: float = maxf(zone_multiplier, 0.0)
 	if is_crit:
 		multiplier = maxf(multiplier, data.crit_multiplier)
@@ -101,14 +116,85 @@ func apply_hit(
 	_trigger_hit_flash(is_crit)
 	damaged.emit(damage, is_crit, hit_position)
 	if killed:
-		_is_alive = false
-		_respawn_remaining = maxf(data.respawn_seconds, 0.0)
-		_set_hitboxes_active(false)
-		_restore_hit_flash_visual()
-		if _visual_root != null:
-			_visual_root.visible = false
-		eliminated.emit(hit_position)
+		_handle_eliminated(hit_position)
 	return result
+
+
+func _apply_shielded_hit(
+	base_damage: float,
+	is_crit: bool,
+	zone_multiplier: float,
+	hit_position: Vector3,
+	attack_type: int,
+	result: Dictionary,
+) -> Dictionary:
+	var shield_was_active: bool = shield_component.current_shield > 0.0
+	var scaled_base: float = maxf(base_damage, 0.0) * maxf(zone_multiplier, 0.0)
+	var shield_result: Dictionary = shield_component.apply_damage(
+		scaled_base, attack_type, is_crit, data.crit_multiplier
+	)
+	var damage: float = float(shield_result.get("total_damage", 0.0))
+	var killed: bool = bool(shield_result.get("killed", false))
+	var shield_broken: bool = bool(shield_result.get("shield_broken", false))
+
+	_current_health = shield_component.current_health
+
+	result["accepted"] = bool(shield_result.get("accepted", false))
+	result["damage"] = damage
+	result["killed"] = killed
+	result["remaining_health"] = _current_health
+	result["shield_broken"] = shield_broken
+	result["multiplier_applied"] = float(shield_result.get("multiplier_applied", 1.0))
+
+	_trigger_hit_flash(is_crit)
+	damaged.emit(damage, is_crit, hit_position)
+
+	if _shield_visual != null and shield_was_active:
+		var shield_multiplier: float = DamageType.multiplier_for(attack_type, shield_type, true)
+		_shield_visual.trigger_shield_hit(shield_multiplier > 1.0, shield_multiplier < 1.0)
+	if shield_broken:
+		if _shield_visual != null:
+			_shield_visual.trigger_shield_break()
+		shield_broken_changed.emit(shield_type, hit_position)
+
+	if killed:
+		_handle_eliminated(hit_position)
+	return result
+
+
+func _handle_eliminated(hit_position: Vector3) -> void:
+	_is_alive = false
+	_respawn_remaining = maxf(data.respawn_seconds, 0.0)
+	_set_hitboxes_active(false)
+	_restore_hit_flash_visual()
+	if _visual_root != null:
+		_visual_root.visible = false
+	eliminated.emit(hit_position)
+
+
+func _setup_shield() -> void:
+	if not has_shield:
+		return
+	shield_component = HealthShieldComponent.new()
+	var max_health: float = data.max_health if data != null else 0.0
+	shield_component.configure(max_health, max_shield, shield_type, 2.5, 20.0, false)
+	_shield_visual = ShieldShellVisual.new()
+	_shield_visual.name = "ShieldShellVisual"
+	add_child(_shield_visual)
+	_shield_visual.configure_shield(shield_type, true)
+	_update_shield_visual_ratios()
+
+
+func _update_shield_visual_ratios() -> void:
+	if _shield_visual == null or shield_component == null:
+		return
+	var shield_ratio: float = 0.0
+	if shield_component.max_shield > 0.0:
+		shield_ratio = shield_component.current_shield / shield_component.max_shield
+	var health_ratio: float = 0.0
+	if shield_component.max_health > 0.0:
+		health_ratio = shield_component.current_health / shield_component.max_health
+	_shield_visual.update_ratios(shield_ratio, health_ratio)
 
 
 func is_alive() -> bool:
@@ -122,6 +208,11 @@ func get_current_health() -> float:
 func step_target(delta: float) -> void:
 	if delta <= 0.0:
 		return
+	if shield_component != null:
+		shield_component.step(delta)
+		_update_shield_visual_ratios()
+	if _shield_visual != null:
+		_shield_visual.step_visuals(delta)
 	if not _is_alive:
 		_respawn_remaining -= delta
 		if _respawn_remaining <= 0.0:
