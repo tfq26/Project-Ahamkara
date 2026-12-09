@@ -192,6 +192,7 @@ func _build_controls_panel(parent: Control) -> void:
 	_add_control_row(grid, "Fire", "Left Mouse", "RT / R2")
 	_add_control_row(grid, "Aim / ADS", "Right Mouse", "LT / L2")
 	_add_control_row(grid, "Reload", "R", "X / Square")
+	_add_control_row(grid, "Element Toggle", "V", "Hold R (Square)")
 	_add_control_row(grid, "Switch Weapon", "1 / 2 / Q / Scroll", "Y / Triangle")
 	_add_control_row(grid, "Sprint", "Shift", "L3")
 	_add_control_row(grid, "Crouch / Slide", "C / Ctrl", "Circle (B)")

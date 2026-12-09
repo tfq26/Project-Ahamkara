@@ -1,5 +1,5 @@
 class_name CombatHud
-extends Control
+extends CombatHudWidgetSlots
 
 const HITMARKER_SECONDS: float = 0.12
 const HITMARKER_BODY_COLOR: Color = Color(1.0, 0.95, 0.85)
@@ -57,6 +57,15 @@ func _ready() -> void:
 		_reticle_movement_spread,
 	)
 	on_ads_changed(_pending_ads_blend, false)
+	on_vitals_changed(
+		_vitals_current_shield,
+		_vitals_max_shield,
+		_vitals_current_health,
+		_vitals_max_health,
+		_vitals_shield_type,
+		_vitals_is_recharging,
+	)
+	on_element_changed(_element_damage_type, _element_supports_toggle)
 	_refresh_ammo()
 	_refresh_loadout()
 	if _hitmarker_pending:
@@ -270,6 +279,18 @@ func _build_ui() -> void:
 	_ability_widget = AbilityHudWidget.new()
 	_ability_widget.name = "AbilityHudWidget"
 	add_child(_ability_widget)
+
+	_vitals_widget = VitalsHudWidget.new()
+	_vitals_widget.name = "VitalsHudWidget"
+	add_child(_vitals_widget)
+
+	_element_badge = ElementModeBadge.new()
+	_element_badge.name = "ElementModeBadge"
+	add_child(_element_badge)
+	_element_badge.offset_left = -260.0
+	_element_badge.offset_top = -28.0
+	_element_badge.offset_right = -32.0
+	_element_badge.offset_bottom = 0.0
 
 	_hitmarker_timer = Timer.new()
 	_hitmarker_timer.name = "HitmarkerTimer"

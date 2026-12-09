@@ -27,6 +27,15 @@ signal reticle_updated(
 	movement_spread: float,
 )
 signal shot_bloom_added(pixels: float)
+signal vitals_changed(
+	current_shield: float,
+	max_shield: float,
+	current_health: float,
+	max_health: float,
+	shield_type: int,
+	is_recharging: bool,
+)
+signal element_changed(damage_type: int, supports_toggle: bool)
 
 const FIRE_RANGE_METERS: float = 120.0
 const FALL_RESPAWN_Y: float = -6.0
@@ -36,6 +45,7 @@ const MAX_CAMERA_KICK_DEGREES: float = 8.0
 const DEFAULT_ADS_BLEND_SPEED: float = 14.0
 const DEFAULT_ADS_FOV_ZOOM_FACTOR: float = 1.35
 const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
+const ELEMENT_TOGGLE_HOLD_SECONDS: float = 0.35
 const GRENADE_KEY_HINT: String = "G / LB"
 const GRENADE_SPAWN_HEIGHT_METERS: float = 1.4
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
@@ -59,8 +69,19 @@ var loadout: WeaponLoadout
 var weapon_state: WeaponState
 var movement_state: MovementState = MovementState.new()
 var ability_state: AbilityState
+var player_vitals: PlayerVitals = PlayerVitals.new()
 var _last_ammo: int = -1
 var _last_is_reloading: bool = false
+var _last_vitals_shield: float = 0.0
+var _last_vitals_max_shield: float = 0.0
+var _last_vitals_health: float = 0.0
+var _last_vitals_max_health: float = 0.0
+var _last_vitals_shield_type: int = -1
+var _last_vitals_is_recharging: bool = false
+var _has_synced_vitals: bool = false
+var _reload_hold_seconds: float = 0.0
+var _reload_hold_consumed: bool = false
+var _reload_hold_active: bool = false
 var _camera_kick_rad: float = 0.0
 var _look_delta_accum: Vector2 = Vector2.ZERO
 var _suppress_fire_until_release: bool = false
@@ -106,6 +127,9 @@ func _ready() -> void:
 	if camera_pivot != null:
 		_base_camera_pivot_y = camera_pivot.position.y
 	_emit_ability_changed()
+	_connect_hazard_signals()
+	_emit_element_changed()
+	_sync_vitals(true)
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -185,6 +209,7 @@ func _on_swap_started() -> void:
 		weapon_viewmodel.set_aiming(false)
 	_sync_ammo(true)
 	_emit_loadout_changed()
+	_emit_element_changed()
 
 
 func _on_swap_finished() -> void:
@@ -309,6 +334,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	_update_stick_look(delta)
 	_tick_ability(delta)
+	player_vitals.step(delta)
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -356,6 +382,9 @@ func _physics_process(delta: float) -> void:
 			- MovementState.STANDING_EYE_HEIGHT
 		)
 
+	if Input.is_action_just_pressed("element_toggle"):
+		toggle_element()
+
 	if Input.is_action_just_pressed("grenade"):
 		throw_grenade()
 
@@ -368,6 +397,7 @@ func _physics_process(delta: float) -> void:
 	_update_camera_kick(delta)
 	_update_viewmodel_motion()
 	_update_sprint_and_reticle()
+	_sync_vitals()
 
 
 func _tick_ability(delta: float) -> void:
@@ -398,30 +428,7 @@ func _update_sprint_and_reticle() -> void:
 
 
 func _is_reticle_over_target() -> bool:
-	if camera == null or not camera.is_inside_tree() or not is_inside_tree():
-		return false
-	var world: World3D = camera.get_world_3d()
-	if world == null:
-		return false
-	var space_state: PhysicsDirectSpaceState3D = world.direct_space_state
-	if space_state == null:
-		return false
-	var origin: Vector3 = camera.global_position
-	var forward: Vector3 = -camera.global_transform.basis.z
-	var zones: Array = get_tree().get_nodes_in_group("combat_hitbox")
-	var best: Dictionary = (
-		AimAssist
-		. find_target_zone_in_cone(
-			space_state,
-			origin,
-			forward,
-			zones,
-			[get_rid()],
-			FIRE_RANGE_METERS,
-			AimAssist.FRICTION_CONE_DEG * 0.6,
-		)
-	)
-	return not best.is_empty()
+	return ShotTracer.is_reticle_over_target(self)
 
 
 func _movement_spread_pixels() -> float:
@@ -463,6 +470,7 @@ func equip_weapon(data: WeaponData) -> void:
 		weapon_state = WeaponState.new(data)
 	_sync_ammo(true)
 	_emit_loadout_changed()
+	_emit_element_changed()
 
 
 func switch_weapon(slot_index: int) -> bool:
@@ -479,6 +487,103 @@ func cycle_weapon() -> bool:
 	return true
 
 
+func toggle_element() -> bool:
+	if _is_reloading() or _is_weapon_swapping() or weapon_state == null:
+		return false
+	if not weapon_state.toggle_element():
+		return false
+
+	movement_state.cancel_sprint()
+	var active_type: int = weapon_state.get_active_damage_type()
+	if combat_audio != null:
+		combat_audio.play_element_toggle(weapon_state.is_alt_element_active())
+	if weapon_viewmodel != null and weapon_viewmodel.element_visuals != null:
+		weapon_viewmodel.element_visuals.set_element_mode(active_type)
+	element_changed.emit(active_type, true)
+	return true
+
+
+func _emit_element_changed() -> void:
+	if weapon_state == null:
+		return
+	var supports_toggle: bool = (
+		weapon_state.data != null and weapon_state.data.supports_element_toggle
+	)
+	element_changed.emit(weapon_state.get_active_damage_type(), supports_toggle)
+
+
+func _sync_vitals(force: bool = false) -> void:
+	if player_vitals == null:
+		return
+	var current_shield: float = player_vitals.get_shield()
+	var max_shield: float = player_vitals.get_max_shield()
+	var current_health: float = player_vitals.get_health()
+	var max_health: float = player_vitals.get_max_health()
+	var shield_type: int = player_vitals.get_shield_type()
+	var recharging: bool = player_vitals.is_recharging()
+	if not force and _has_synced_vitals:
+		var unchanged: bool = (
+			is_equal_approx(current_shield, _last_vitals_shield)
+			and is_equal_approx(max_shield, _last_vitals_max_shield)
+			and is_equal_approx(current_health, _last_vitals_health)
+			and is_equal_approx(max_health, _last_vitals_max_health)
+			and shield_type == _last_vitals_shield_type
+			and recharging == _last_vitals_is_recharging
+		)
+		if unchanged:
+			return
+	_last_vitals_shield = current_shield
+	_last_vitals_max_shield = max_shield
+	_last_vitals_health = current_health
+	_last_vitals_max_health = max_health
+	_last_vitals_shield_type = shield_type
+	_last_vitals_is_recharging = recharging
+	_has_synced_vitals = true
+	(
+		vitals_changed
+		. emit(
+			current_shield,
+			max_shield,
+			current_health,
+			max_health,
+			shield_type,
+			recharging,
+		)
+	)
+
+
+func _apply_player_damage(damage: float, attack_type: int) -> void:
+	if player_vitals == null or damage <= 0.0:
+		return
+	player_vitals.take_damage(damage, attack_type)
+	if not player_vitals.is_alive():
+		respawn_to_spawn()
+		player_vitals.reset()
+		_suppress_fire_until_release = true
+	_sync_vitals(true)
+
+
+func _apply_hit_vitals_feedback(shield_broken: bool, killed: bool, attack_type: int) -> void:
+	player_vitals.on_enemy_hit(shield_broken, killed)
+	if shield_broken and combat_audio != null:
+		combat_audio.play_shield_break()
+		if attack_type == DamageType.Type.DOPPLER:
+			combat_audio.play_aoc_pulse()
+	_sync_vitals()
+
+
+func _connect_hazard_signals() -> void:
+	HazardLink.bind_tree(get_tree(), self, &"_on_hazard_node_added", &"_on_hazard_tick")
+
+
+func _on_hazard_node_added(node: Node) -> void:
+	HazardLink.bind_node(node, self, &"_on_hazard_tick")
+
+
+func _on_hazard_tick(damage: float, attack_type: int) -> void:
+	_apply_player_damage(damage, attack_type)
+
+
 func fire_weapon() -> bool:
 	if _suppress_fire_until_release:
 		return false
@@ -490,16 +595,22 @@ func fire_weapon() -> bool:
 
 	var was_low_ammo: bool = weapon_state.is_low_ammo()
 	var is_automatic: bool = weapon_data != null and weapon_data.is_automatic
+	var active_type: int = weapon_state.get_active_damage_type()
 	var shot: Dictionary = _trace_shot()
 	var hit: bool = bool(shot.get("hit", false))
 	var end_point: Vector3 = shot.get("end_point", Vector3.INF) as Vector3
 	shot_fired.emit(hit)
 	if combat_audio != null:
 		if is_automatic:
-			combat_audio.play_auto_rifle_shot(was_low_ammo)
+			if active_type == DamageType.Type.DOPPLER:
+				combat_audio.play_doppler_ar_shot(was_low_ammo)
+			else:
+				combat_audio.play_auto_rifle_shot(was_low_ammo)
 		else:
 			combat_audio.play_shot(was_low_ammo)
-	shot_bloom_added.emit(5.0 if is_automatic else 8.0)
+	var bloom_pixels: float = 5.0 if is_automatic else 8.0
+	bloom_pixels *= weapon_state.get_effective_spread_scale()
+	shot_bloom_added.emit(bloom_pixels)
 	_handle_target_hit(shot)
 	if weapon_viewmodel != null:
 		weapon_viewmodel.trigger_shot(end_point)
@@ -515,9 +626,15 @@ func _handle_target_hit(shot: Dictionary) -> void:
 	var damage: float = float(shot.get("damage", 0.0))
 	var is_crit: bool = bool(shot.get("is_crit", false))
 	var killed: bool = bool(shot.get("killed", false))
+	var shield_broken: bool = bool(shot.get("shield_broken", false))
+	var fallback_type: int = (
+		weapon_state.get_active_damage_type() if weapon_state != null else DamageType.Type.MECH
+	)
+	var attack_type: int = int(shot.get("attack_type", fallback_type))
 	hit_landed.emit(hit_position, damage, is_crit, killed)
 	if combat_audio != null:
 		combat_audio.play_hit(is_crit, killed)
+	_apply_hit_vitals_feedback(shield_broken, killed, attack_type)
 	_spawn_damage_number(hit_position, damage, is_crit)
 
 
@@ -581,6 +698,12 @@ func throw_grenade() -> bool:
 	var projectile: GrenadeProjectile = GrenadeProjectile.new()
 	parent.add_child(projectile)
 	var exclude_rids: Array[RID] = [get_rid()]
+	var self_damage_config: Dictionary = {
+		"allows_self_damage": data.allows_self_damage,
+		"self_damage_scale": data.self_damage_scale,
+		"damage_type": data.damage_type,
+		"self_position_provider": Callable(self, "get_global_position"),
+	}
 	(
 		projectile
 		. launch(
@@ -593,11 +716,17 @@ func throw_grenade() -> bool:
 			data.max_bounces,
 			data.detonate_on_target_hit,
 			exclude_rids,
+			self_damage_config,
 		)
 	)
 	projectile.detonated.connect(_on_grenade_detonated)
+	projectile.self_damage_triggered.connect(_on_grenade_self_damage)
 	_emit_ability_changed()
 	return true
+
+
+func _on_grenade_self_damage(damage: float, damage_type: int) -> void:
+	_apply_player_damage(damage, damage_type)
 
 
 func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) -> void:
@@ -608,7 +737,13 @@ func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) ->
 		var damage: float = float(hit.get("damage", 0.0))
 		var is_crit: bool = bool(hit.get("is_crit", false))
 		var killed: bool = bool(hit.get("killed", false))
+		var shield_broken: bool = bool(hit.get("shield_broken", false))
+		var fallback_type: int = (
+			ability_data.damage_type if ability_data != null else DamageType.Type.MECH
+		)
+		var damage_type: int = int(hit.get("damage_type", fallback_type))
 		hit_landed.emit(hit_position, damage, is_crit, killed)
+		_apply_hit_vitals_feedback(shield_broken, killed, damage_type)
 		_spawn_damage_number(hit_position, damage, is_crit)
 
 
@@ -641,7 +776,7 @@ func _update_stick_look(delta: float) -> void:
 
 	if aim_assist_enabled and not _is_weapon_swapping():
 		friction_scale = _update_aim_assist(delta)
-		tracking_delta = _consume_soft_tracking_delta()
+		tracking_delta = _soft_tracking_delta
 
 	if look != Vector2.ZERO:
 		var look_multiplier: float = get_effective_look_multiplier() * friction_scale
@@ -655,48 +790,7 @@ func _update_stick_look(delta: float) -> void:
 
 
 func _update_aim_assist(delta: float) -> float:
-	_soft_tracking_delta = Vector2.ZERO
-	if camera == null or not camera.is_inside_tree() or not is_inside_tree():
-		return 1.0
-	var world: World3D = camera.get_world_3d()
-	if world == null:
-		return 1.0
-	var origin: Vector3 = camera.global_position
-	var forward: Vector3 = -camera.global_transform.basis.z
-	var zones: Array = get_tree().get_nodes_in_group("combat_hitbox")
-	var best: Dictionary = (
-		AimAssist
-		. find_target_zone_in_cone(
-			world.direct_space_state,
-			origin,
-			forward,
-			zones,
-			[get_rid()],
-			FIRE_RANGE_METERS,
-			AimAssist.FRICTION_CONE_DEG,
-		)
-	)
-	if best.is_empty():
-		return 1.0
-	var zone: HitboxZone = best.get("zone", null) as HitboxZone
-	if zone == null:
-		return 1.0
-	var aim_point: Vector3 = zone.get_aim_point()
-	var angle_deg: float = AimAssist.compute_angle_deg(origin, forward, aim_point)
-	_soft_tracking_delta = (
-		AimAssist
-		. compute_soft_tracking_delta(
-			origin,
-			forward,
-			aim_point,
-			delta,
-		)
-	)
-	return AimAssist.compute_reticle_friction(angle_deg)
-
-
-func _consume_soft_tracking_delta() -> Vector2:
-	return _soft_tracking_delta
+	return ShotTracer.update_aim_assist(self, delta)
 
 
 func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -710,6 +804,44 @@ func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
 	_look_delta_accum += Vector2(rad_to_deg(yaw_delta), rad_to_deg(pitch_delta))
 
 
+func _update_reload_input(delta: float) -> void:
+	var supports_toggle: bool = (
+		weapon_state != null
+		and weapon_state.data != null
+		and weapon_state.data.supports_element_toggle
+	)
+	if not supports_toggle:
+		_reset_reload_hold()
+		if Input.is_action_just_pressed("reload"):
+			reload_weapon()
+		return
+
+	if Input.is_action_pressed("reload"):
+		if not _reload_hold_active:
+			_reload_hold_active = true
+			_reload_hold_seconds = 0.0
+			_reload_hold_consumed = false
+		if _reload_hold_consumed:
+			return
+		_reload_hold_seconds += maxf(delta, 0.0)
+		if _reload_hold_seconds >= ELEMENT_TOGGLE_HOLD_SECONDS:
+			toggle_element()
+			_reload_hold_consumed = true
+		return
+
+	if _reload_hold_active:
+		var should_reload: bool = not _reload_hold_consumed
+		_reset_reload_hold()
+		if should_reload:
+			reload_weapon()
+
+
+func _reset_reload_hold() -> void:
+	_reload_hold_seconds = 0.0
+	_reload_hold_consumed = false
+	_reload_hold_active = false
+
+
 func _update_weapon(delta: float) -> void:
 	advance_weapon(delta)
 	if Input.is_action_just_pressed("weapon_slot_1"):
@@ -718,8 +850,7 @@ func _update_weapon(delta: float) -> void:
 		switch_weapon(1)
 	elif Input.is_action_just_pressed("weapon_swap"):
 		cycle_weapon()
-	if Input.is_action_just_pressed("reload"):
-		reload_weapon()
+	_update_reload_input(delta)
 	if _suppress_fire_until_release:
 		if not Input.is_action_pressed("fire"):
 			_suppress_fire_until_release = false
@@ -750,93 +881,7 @@ func _update_aim_input() -> void:
 
 
 func _trace_shot() -> Dictionary:
-	var result: Dictionary = {
-		"hit": false,
-		"end_point": Vector3.INF,
-		"target_hit": false,
-		"hit_position": Vector3.ZERO,
-		"damage": 0.0,
-		"is_crit": false,
-		"killed": false,
-	}
-	if camera == null or not camera.is_inside_tree() or not Engine.is_in_physics_frame():
-		return result
-
-	var world: World3D = camera.get_world_3d()
-	if world == null:
-		return result
-
-	var origin: Vector3 = camera.global_position
-	var forward: Vector3 = -camera.global_transform.basis.z
-	var ray_end: Vector3 = origin + forward * FIRE_RANGE_METERS
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, ray_end)
-	query.exclude = [get_rid()]
-	var space_state: PhysicsDirectSpaceState3D = world.direct_space_state
-	var hit: Dictionary = space_state.intersect_ray(query)
-	var resolved_position: Vector3 = ray_end
-	if not hit.is_empty():
-		result["hit"] = true
-		var hit_position: Variant = hit.get("position", ray_end)
-		if hit_position is Vector3:
-			resolved_position = hit_position
-		result["end_point"] = resolved_position
-
-	var collider: Object = null
-	if not hit.is_empty():
-		collider = hit.get("collider") as Object
-	if collider is HitboxZone and weapon_state != null:
-		var zone: HitboxZone = collider as HitboxZone
-		var hit_result: Dictionary = zone.take_hit(weapon_state.data.damage, resolved_position)
-		result["target_hit"] = true
-		result["hit_position"] = resolved_position
-		result["damage"] = float(hit_result.get("damage", 0.0))
-		result["is_crit"] = bool(hit_result.get("is_crit", false))
-		result["killed"] = bool(hit_result.get("killed", false))
-		return result
-
-	if aim_assist_enabled and weapon_state != null and is_inside_tree():
-		var max_distance: float = FIRE_RANGE_METERS
-		if not hit.is_empty():
-			max_distance = origin.distance_to(resolved_position)
-		var cone_deg: float = (
-			AimAssist.MAGNETISM_ADS_CONE_DEG if _is_aiming else AimAssist.MAGNETISM_HIP_CONE_DEG
-		)
-		var zones: Array = get_tree().get_nodes_in_group("combat_hitbox")
-		var assist: Dictionary = (
-			AimAssist
-			. find_target_zone_in_cone(
-				space_state,
-				origin,
-				forward,
-				zones,
-				[get_rid()],
-				max_distance,
-				cone_deg,
-			)
-		)
-		if not assist.is_empty():
-			var assist_zone: HitboxZone = assist.get("zone", null) as HitboxZone
-			if assist_zone != null:
-				var aim_point: Vector3 = assist_zone.get_aim_point()
-				var assist_hit: Dictionary = (
-					assist_zone
-					. take_hit(
-						weapon_state.data.damage,
-						aim_point,
-					)
-				)
-				result["hit"] = true
-				result["end_point"] = aim_point
-				result["target_hit"] = true
-				result["hit_position"] = aim_point
-				result["damage"] = float(assist_hit.get("damage", 0.0))
-				result["is_crit"] = bool(assist_hit.get("is_crit", false))
-				result["killed"] = bool(assist_hit.get("killed", false))
-				return result
-
-	if hit.is_empty():
-		result["end_point"] = ray_end
-	return result
+	return ShotTracer.trace(self)
 
 
 func _apply_camera_kick() -> void:

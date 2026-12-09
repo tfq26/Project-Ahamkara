@@ -321,10 +321,13 @@ func _respawn() -> void:
 	_respawn_remaining = 0.0
 	_hit_flash_remaining = 0.0
 	_strafe_phase = 0.0
+	if shield_component != null:
+		shield_component.reset()
 	if _visual_root != null:
 		_visual_root.position.x = 0.0
 	_restore_hit_flash_visual()
 	_set_hitboxes_active(true)
 	if _visual_root != null:
 		_visual_root.visible = true
+	_update_shield_visual_ratios()
 	respawned.emit()
