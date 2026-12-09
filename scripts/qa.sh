@@ -37,3 +37,10 @@ godot --headless --path /tmp/godot-qa --import --quit 2>&1 | grep -Ev '^[[:space
 echo "=== Stage 2: GUT headless suite ==="
 godot --headless --path /tmp/godot-qa -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
 EOF
+
+# Headless 300-frame boot soak
+GODOT_CMD="$(command -v godot || command -v godot4 || true)"
+if [ -n "$GODOT_CMD" ]; then
+  echo "=== Headless 300-frame boot soak ==="
+  timeout 25s "$GODOT_CMD" --headless --path godot --quit-after 300
+fi
