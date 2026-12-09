@@ -30,6 +30,12 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
    8-directional clips (decision: turning deferred to Phase 4; Standard
    tier has none).
 
+## Queued (not dispatched)
+- #35 Bullet impact marks on walls/floors (builder-v4pro). Walls, floor,
+  cover and props only (no enemy marks). ~12s fade, ~50 cap with smooth
+  oldest-fade, element sparks (Mech cyan / Photon amber / Doppler violet).
+  DEPENDS ON #34 landing first. Dispatch after the Caligo integration.
+
 ## Watch / Constraints
 - BUDGET REALITY (Dec 9): true month-to-date comes from OpenRouter
   `/api/v1/key` (usage_monthly $35.60 of $50 key cap -> $14.40 API spend
