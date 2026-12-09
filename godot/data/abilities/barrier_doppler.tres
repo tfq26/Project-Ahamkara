@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BarrierData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/abilities/barrier_data.gd" id="1_barrier"]
+
+[resource]
+script = ExtResource("1_barrier")
+element_type = 2
+max_health = 200.0
+deploy_seconds = 1.6
+barrier_size = Vector3(2.0, 1.5, 0.3)
+cooldown_seconds = 25.0
+blind_radius = 0.0
+knockback_radius = 5.0
+knockback_impulse_mps = 14.0
+knockback_full_radius = 2.5
+doppler_charge_threshold = 8
