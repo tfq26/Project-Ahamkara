@@ -21,6 +21,15 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **Match Scale:** Two teams of 6 (20–25 min target), playtested at **3v3/4v4 + bots** first for early iteration.
 - **Progression Boundary:** Persistent credits, loot, cosmetics, and faction standing with capped/sidegrade permanent power (implemented later via `Wish`).
 
+### Damage Types, Shields & Barriers
+- **3 Core Weapon Damage Types:**
+  - **`Mech` (Ballistic/Kinetic):** Unmatched against energy shields (`1.0x`), deals **`1.05x` base damage** vs unshielded targets/health, higher stagger/armor-pierce. `Mech` shields carry higher health pools and allow **`Mech` bullets to ricochet**.
+  - **`Photon` (Focused Thermal Light):** **`2.0x`** vs Photon shields, **`0.8x`** vs Doppler shields, **`1.0x`** vs unshielded; triggers thermal overheat/mark on shield pop. `Photon` deployable barriers deploy fastest and **blind nearby enemies when destroyed**.
+  - **`Doppler` (Acoustic/Wave AoC):** **`2.0x`** vs Doppler shields, **`0.8x`** vs Photon shields, **`1.0x`** vs unshielded; louder, wider spread & Area-of-Consequence shockwave pulse. `Doppler` deployable barriers take longest to deploy, emit a **massive AoE knockback on deploy**, and **repeat the knockback** when charged by enough `Doppler` shots.
+- **Player Health & Shields:**
+  - *Default (Active Vent/Siphon):* `100` Core Plating HP (restored via kills/healing/stations, not passive regen) + `80` Active Capacitor Shield (`2.5s` delay, shaved down by hitting/breaking enemy shields).
+  - *Alternate Playstyle (Future Variant — Momentum Surge):* Low passive shield (`60`) + decaying **Over-Shield segments** earned from crits, slides, and kills.
+
 ## Match Premise: Gather -> Boss -> Evac
 
 | Phase | Core Gameplay Loop |

@@ -17,9 +17,13 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 ---
 
 ## Phase 2 — Core Systems Foundation (Next)
-*Harden core architecture before multiplying enemy types, maps, or multiplayer.*
-- [ ] **2.1 Unified Health, Shields & Weapon Effectiveness Matrix:** Shared `HealthShieldComponent` (health + regenerating energy shield, shield bleed-through/immunity hooks, per-weapon `crit_multiplier`, custom weapon-vs-enemy/shield damage modifiers).
-- [ ] **2.2 Controller Decomposition & Player Vitals:** Split `FpsController` into modular child components (`PlayerVitals`, `WeaponRig`, `AbilityRunner`), centralize the input lockout/priority table, and define server-ready `TeamId` & `MatchPhase` contracts -> **Core Systems Hardening Gate**.
+*Harden core architecture one focused system at a time before multiplying enemy types, maps, or multiplayer.*
+- [ ] **2.1 Damage Matrix (`Mech`/`Photon`/`Doppler`), Player Vitals & AR Element Toggle:**
+  - *Wave 1:* `DamageType` matrix (`2.0x` match / `0.8x` mismatch / `1.05x` Mech flesh), `HealthShieldComponent` + `PlayerVitals` (Active Vent/Siphon), `AbilityData` self-damage radius hook, AR `Photon`/`Doppler` viewmodel flip animation + audio.
+  - *Wave 2 (Playtest Gate):* `V` / Hold-Reload AR element toggle, Photon- & Doppler-shielded Gym targets, Doppler AoC shockwave, player HUD health/shield bar & element indicator.
+- [ ] **2.2 Deployable Element Barriers & Controller Decomposition:**
+  - *Wave 1:* Split `FpsController` into modular components (`WeaponRig`, `AbilityRunner`, `InputLockout`), build `DeployableBarrier` (`Mech` high-HP + ricochet, `Photon` fast deploy + blind-on-break, `Doppler` slow deploy + AoE knockback re-triggered by Doppler hits), plus `TeamId` & `MatchPhase` contracts.
+  - *Wave 2 (Core Systems Hardening Gate):* Wire deployable barrier controls/preview & verify in `combat_gym.tscn` -> **Mac Core Systems Gate**.
 
 ---
 
