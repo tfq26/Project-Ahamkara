@@ -35,6 +35,33 @@ else
   SPEC_TEXT="${SPEC_INPUT}"
 fi
 
+# Hard daily OpenRouter spend brake (default $10/day; override via DAILY_BUDGET_USD)
+DAILY_BUDGET_USD="${DAILY_BUDGET_USD:-10.0}"
+python3 - "${DAILY_BUDGET_USD}" << "PY"
+import json, sys, urllib.request
+from pathlib import Path
+
+cap = float(sys.argv[1])
+auth_path = Path.home() / ".local/share/opencode/auth.json"
+if not auth_path.exists():
+    sys.exit(0)
+auth = json.loads(auth_path.read_text(encoding="utf-8"))
+key = (auth.get("openrouter") or {}).get("key") or (auth.get("openrouter") or {}).get("apiKey") or ""
+if not key:
+    sys.exit(0)
+req = urllib.request.Request("https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"})
+try:
+    with urllib.request.urlopen(req, timeout=10) as r:
+        data = json.loads(r.read().decode("utf-8")).get("data", {})
+    used = float(data.get("usage_daily") or 0.0)
+    print(f"=== [ship.sh] OpenRouter daily spend: ${used:.4f} / ${cap:.2f} cap ===")
+    if used >= cap:
+        print(f"ERROR: OpenRouter daily spend (${used:.4f}) reached DAILY_BUDGET_USD (${cap:.2f}). Aborting.")
+        sys.exit(1)
+except Exception as e:
+    print(f"WARN: Could not verify OpenRouter daily spend ({e}); continuing.")
+PY
+
 # Ensure clean main before branching
 cd "${ROOT_DIR}"
 if [ -n "$(git status --porcelain)" ]; then
@@ -154,12 +181,16 @@ echo "=== [ship.sh] Committing worktree, squash-merging to main, and pushing ===
 git -C "${WT_DIR}" add -A
 git -C "${WT_DIR}" commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
 
-cd "${ROOT_DIR}"
-git merge --squash "${BRANCH}"
-git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
-COMMIT_SHA="$(git rev-parse --short HEAD)"
-
-GIT_TERMINAL_PROMPT=0 git push origin main
+(
+  flock -x 200
+  cd "${ROOT_DIR}"
+  git fetch origin main >/dev/null 2>&1 || true
+  git merge --ff-only origin/main >/dev/null 2>&1 || true
+  git merge --squash "${BRANCH}"
+  git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
+  GIT_TERMINAL_PROMPT=0 git push origin main
+) 200>/tmp/ahamkara-main-merge.lock
+COMMIT_SHA="$(git -C "${ROOT_DIR}" rev-parse --short HEAD)"
 "${ROOT_DIR}/scripts/worktree.sh" clean "${ISSUE_ID}"
 git branch -D "${BRANCH}"
 
