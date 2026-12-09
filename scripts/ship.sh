@@ -20,7 +20,7 @@ mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="${LOG_DIR}/ship-${ISSUE_ID}-${SLUG}-${TS}.log"
 REPORT_FILE="${LOG_DIR}/report-${ISSUE_ID}-${SLUG}-${TS}.md"
-ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log"
+ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log" 2>/dev/null || true
 LEDGER_FILE="${LOG_DIR}/runs.jsonl"
 
 exec > >(tee -a "${LOG_FILE}") 2>&1
@@ -112,7 +112,7 @@ PY
 generate_report() {
   "${ROOT_DIR}/scripts/inspect-run.py" --dir "${WT_DIR}" --out "${REPORT_FILE}" || true
   if [ -f "${REPORT_FILE}" ]; then
-    ln -sfn "${REPORT_FILE}" "${LOG_DIR}/latest-report.md"
+    ln -sfn "${REPORT_FILE}" "${LOG_DIR}/latest-report.md" 2>/dev/null || true
   fi
 }
 
@@ -164,7 +164,7 @@ ${TAIL_LOG}"
       "${WT_DIR}/scripts/snap.sh" "${SNAP_OUT}" 2>&1 | tee -a "${QA_LOG}"
       SNAP_RC="${PIPESTATUS[0]}"
       if [ "${SNAP_RC}" -eq 0 ] && [ -x "${WT_DIR}/scripts/visual-qa.py" ]; then
-        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest"
+        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest" 2>/dev/null || true
         "${WT_DIR}/scripts/visual-qa.py" "${SNAP_OUT}" --context "Issue #${ISSUE_ID}: ${SLUG}" 2>&1 | tee -a "${QA_LOG}"
         SNAP_RC="${PIPESTATUS[0]}"
       fi
