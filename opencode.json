@@ -2,8 +2,9 @@
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
     "AGENTS.md",
-    "docs/ARCHITECTURE.md",
-    "docs/QA.md"
+    "docs/DESIGN.md",
+    "docs/ROADMAP.md",
+    "docs/ARCHITECTURE.md"
   ],
   "skills": {
     "paths": [
@@ -13,9 +14,9 @@
   "default_agent": "builder",
   "agent": {
     "lead": {
-      "description": "Lead Game Director & Architect (Gemini 4 Hydrogen via OpenRouter): /grill-me interviews, parallel-wave Forgejo issue planning, Milestone-Gate playtests, and ./scripts/ship.sh dispatch.",
+      "description": "Lead Game Director & CTO (GLM 5.3 via OpenRouter): /grill-me interviews, CTO team routing, Forgejo issue planning, and ./scripts/ship.sh dispatch.",
       "mode": "primary",
-      "model": "openrouter/google/gemini-4-hydrogen",
+      "model": "openrouter/z-ai/glm-5.3",
       "steps": 15,
       "permission": {
         "edit": "deny",
@@ -276,18 +277,29 @@
           }
         },
         "z-ai/glm-5.3": {
-          "name": "GLM 5.3 (Low-Input Builder)",
+          "name": "GLM 5.3 (Lead / $0.07 in / $1.40 out)",
           "limit": {
             "context": 200000,
             "output": 8192
           },
           "options": {
-            "max_tokens": 8192,
-            "maxOutputTokens": 8192
+            "max_tokens": 4096,
+            "maxOutputTokens": 4096
           }
         },
         "qwen/qwen3.8-flash": {
           "name": "Qwen 3.8 Flash (Lint/Docs)",
+          "limit": {
+            "context": 128000,
+            "output": 8192
+          },
+          "options": {
+            "max_tokens": 4096,
+            "maxOutputTokens": 4096
+          }
+        },
+        "qwen/qwen3.7-plus": {
+          "name": "Qwen 3.7 Plus ($0.22 in / $0.88 out)",
           "limit": {
             "context": 128000,
             "output": 8192
