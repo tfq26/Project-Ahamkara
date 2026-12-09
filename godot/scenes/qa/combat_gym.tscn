@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
+[ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -60,3 +61,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
 current = true
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="CombatHud" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_hud")
+
+[connection signal="ammo_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ammo_changed"]
+[connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
