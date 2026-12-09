@@ -24,3 +24,6 @@
 - **Do** use `@export` with type hints on `Resource` and `Node` properties.
 - **Don't** put leading underscores on local function variables (except loop variables like `_i`) — `gdlint` rejects them (`function-variable-name`).
 - **Don't** use `get_parent().get_parent()`, untyped `Variant` returns, or Godot 3 `KinematicBody` / `yield` / `export var` syntax.
+
+## Vector3.reflect vs Vector3.bounce
+- `reflect(n)` mirrors a vector already pointing AWAY from the plane; feeding it an incoming direction returns it unchanged when head-on. For deflecting an incoming hit/bullet direction, always use `bounce(n)`.

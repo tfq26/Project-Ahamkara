@@ -21,3 +21,11 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 - `builder` (30 steps) ran out mid-integration on the large Wave 2 spec; its handoff note clearly listed ~80% of requirements as "Remaining", yet `ship.sh` proceeded to QA → green (no tests existed for unwritten features) → squash-merge → closed issue.
 - Fixes: (1) `ship.sh` now detects "Maximum steps" in agent output, resumes once with `--continue`, and hard-stops without shipping if truncated twice; (2) `builder` step budget raised to 60; (3) huge integration specs should state explicitly what is already on `main` so resumed/re-dispatched builders don't redo or skip work.
 - Rule of thumb: a green QA suite only proves the code that exists — it says nothing about spec completeness. Completion must be verified by the agent's own declaration plus the truncation guard, not by exit codes.
+
+## 2026-12-09 — Issue #24 barrier module failed QA 3x on test-authored assumptions
+- **Root Cause:** (a) Tests hardcoded `step_barrier(1.0)` against a 1.6s-deploy Doppler barrier — mid-deploy correctly blocks bullets, so damage was legitimately 0; step times must derive from the resource. (b) Ricochet used Godot `reflect()`, which preserves an incoming direction head-on — `bounce()` is the correct semantic.
+- **System Upgrade:** `[GUT invariant]` Fixed tests derive step time from `deploy_seconds` and pin the bounce direction; `[SKILL.md update]` reflect-vs-bounce rule added to `godot4-gdscript-standards`.
+
+## 2026-12-09 — Issue #23 decomposition truncated twice at 60 steps (refactor done, tests unwritten)
+- **Root Cause:** A 995→596-line controller refactor consumed the whole step budget; the builder finished the split but ran out before writing the spec-mandated test suite. The truncation guard correctly hard-stopped and preserved the worktree; lead completed the 6-test suite from the WIP (255/255 green).
+- **System Upgrade:** `[Process rule]` Split large refactors into per-component sequential issues and write each component's tests alongside it, never batched at the end.
