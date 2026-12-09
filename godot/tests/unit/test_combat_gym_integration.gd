@@ -174,9 +174,17 @@ func test_damage_number_setup_motion_fade_and_cleanup() -> void:
 		0.0001,
 		"Damage number should drift upward",
 	)
-	assert_lt(label.modulate.a, 1.0, "Damage number should fade over its lifetime")
+	# Alpha stays opaque during the hold region (0.0 .. HOLD_END_SECONDS).
+	assert_eq(label.modulate.a, 1.0, "Alpha stays 1.0 during hold region")
 
-	number.step_visual(DamageNumber3D.LIFETIME_SECONDS)
+	# Step past hold region into fade.
+	number.step_visual(0.15)
+	assert_lt(label.modulate.a, 1.0, "Damage number should fade after hold region")
+
+	# Finish the remaining lifetime.
+	var remaining: float = DamageNumber3D.LIFETIME_SECONDS - 0.25
+	if remaining > 0.0:
+		number.step_visual(remaining)
 	assert_true(number.is_queued_for_deletion(), "Expired damage number should queue_free")
 	number.free()
 
