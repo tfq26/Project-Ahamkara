@@ -174,14 +174,14 @@ ${TAIL_LOG}"
       (cd "${WT_DIR}" && codex exec --full-auto "${FIX_PROMPT}" < /dev/null) || true
     fi
   elif [ "${ATTEMPT}" -eq 1 ]; then
-    (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
   else
     TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
     FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null) || true
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
@@ -237,7 +237,7 @@ fi
 echo "=== [ship.sh] Running fast Anti-Bandaid Diff Review (lint) ==="
 DIFF_TEXT="$(git -C "${WT_DIR}" diff main | head -n 350)"
 if [ -n "${DIFF_TEXT}" ]; then
-  REVIEW_OUT="$( (cd "${WT_DIR}" && opencode run --agent lint --auto "Inspect this git diff ONLY for: (1) band-aid workarounds/special-case hacks instead of fixing root causes, (2) duplicated logic that should share a helper, or (3) unnecessary/noisy comments. If clean, reply ONLY: CLEAN. If you find a real band-aid or duplication, reply: REJECT: <1-sentence reason>.
+  REVIEW_OUT="$( (cd "${WT_DIR}" && opencode run --archived --agent lint --auto "Inspect this git diff ONLY for: (1) band-aid workarounds/special-case hacks instead of fixing root causes, (2) duplicated logic that should share a helper, or (3) unnecessary/noisy comments. If clean, reply ONLY: CLEAN. If you find a real band-aid or duplication, reply: REJECT: <1-sentence reason>.
 
 ${DIFF_TEXT}" < /dev/null) 2>/dev/null || true )"
   echo "${REVIEW_OUT}"
@@ -247,7 +247,7 @@ ${DIFF_TEXT}" < /dev/null) 2>/dev/null || true )"
       (cd "${WT_DIR}" && codex exec --full-auto "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
 ${REVIEW_OUT}" < /dev/null) || true
     else
-      (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
 ${REVIEW_OUT}" < /dev/null) || true
     fi
     "${WT_DIR}/scripts/qa.sh"
