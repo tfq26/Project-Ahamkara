@@ -234,3 +234,69 @@ jobs:
           butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
           butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
           butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
+
+  notify:
+    name: Notify Discord after CI completes
+    needs: [static-gate, headless-qa, visual-qa, export, deliver]
+    if: always()
+    runs-on: ahamkara-ci
+    steps:
+      - name: Send build result to Jupiter Notify
+        continue-on-error: true
+        env:
+          STATIC_GATE_RESULT: ${{ needs.static-gate.result }}
+          HEADLESS_QA_RESULT: ${{ needs.headless-qa.result }}
+          VISUAL_QA_RESULT: ${{ needs.visual-qa.result }}
+          EXPORT_RESULT: ${{ needs.export.result }}
+          DELIVER_RESULT: ${{ needs.deliver.result }}
+          REPOSITORY: ${{ github.repository }}
+          WORKFLOW: ${{ github.workflow }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.request
+
+          results = {
+              "static-gate": os.environ["STATIC_GATE_RESULT"],
+              "headless-qa": os.environ["HEADLESS_QA_RESULT"],
+              "visual-qa": os.environ["VISUAL_QA_RESULT"],
+              "export": os.environ["EXPORT_RESULT"],
+              "deliver": os.environ["DELIVER_RESULT"],
+          }
+          failed = any(result == "failure" for result in results.values())
+          cancelled = any(result == "cancelled" for result in results.values())
+          status = "failure" if failed else "cancelled" if cancelled else "success"
+          priority = {"success": "success", "failure": "critical", "cancelled": "warning"}[status]
+          emoji = {"success": "✅", "failure": "❌", "cancelled": "⚠️"}[status]
+          repository = os.environ["REPOSITORY"]
+          run_url = f"https://git.2helix.org/{repository}/actions/runs/{os.environ['RUN_ID']}"
+          stage_summary = ", ".join(f"{name}={result}" for name, result in results.items())
+          message = (
+              f"{emoji} Forgejo Actions {status.upper()}\n"
+              f"Repository: {repository}\n"
+              f"Workflow: {os.environ['WORKFLOW']}\n"
+              f"Branch: {os.environ['BRANCH']}\n"
+              f"Commit: {os.environ['COMMIT_SHA'][:10]}\n"
+              f"Stages: {stage_summary}\n"
+              f"Run: {run_url}"
+          )
+          payload = {
+              "message": message,
+              "channel_id": "notifications",
+              "priority": priority,
+              "title": f"{repository} CI {status.upper()}",
+          }
+          request = urllib.request.Request(
+              "http://100.127.143.71:9001/notify",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          with urllib.request.urlopen(request, timeout=15) as response:
+              print(f"Jupiter Notify accepted the run ({response.status}): {response.read().decode()}")
+          PY
