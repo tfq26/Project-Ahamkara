@@ -36,6 +36,7 @@ var _is_deploying: bool = true
 var _doppler_charge_hits: int = 0
 var _collision_shape: CollisionShape3D = null
 var _original_scale: Vector3 = Vector3.ONE
+var _visual_shell: BarrierVisualShell = null
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func _configure_from_data() -> void:
 			box = BoxShape3D.new()
 			_collision_shape.shape = box
 		box.size = data.barrier_size
+	_refresh_visual_shell()
 
 
 func is_deploying() -> bool:
@@ -127,6 +129,8 @@ func take_damage(amount: float, attack_type: int) -> Dictionary:
 	result["remaining_health"] = current_health
 
 	var ratio: float = current_health / data.max_health if data.max_health > 0.0 else 0.0
+	if _visual_shell != null:
+		_visual_shell.update_health_ratio(ratio)
 	damaged.emit(damage_amount, ratio)
 
 	if current_health <= 0.0:
@@ -180,6 +184,8 @@ func _step_deploy(delta: float) -> void:
 
 	var deploy_rate: float = 1.0 / maxf(data.deploy_seconds, 0.001)
 	_deploy_progress = minf(1.0, _deploy_progress + deploy_rate * delta)
+	if _visual_shell != null:
+		_visual_shell.set_deploy_progress(_deploy_progress)
 
 	if _collision_shape != null:
 		var scale_y: float = lerpf(DEPLOY_START_SCALE_Y, _original_scale.y, _deploy_progress)
@@ -228,10 +234,25 @@ func _compute_ricochet_direction(hit_direction: Vector3, _hit_position: Vector3)
 	return norm_dir.bounce(surface_normal).normalized()
 
 
+func _refresh_visual_shell() -> void:
+	if data == null:
+		return
+	if _visual_shell == null:
+		_visual_shell = BarrierVisualShell.new()
+		_visual_shell.name = "BarrierVisualShell"
+		add_child(_visual_shell)
+	_visual_shell.configure_shell(data.barrier_size, data.element_type)
+	_visual_shell.set_deploy_progress(_deploy_progress)
+	if data.max_health > 0.0:
+		_visual_shell.update_health_ratio(current_health / data.max_health)
+
+
 func _destroy() -> void:
 	if is_dead:
 		return
 	is_dead = true
+	if _visual_shell != null:
+		_visual_shell.hide_shell()
 	_disable_collision()
 
 	destroyed.emit(data.element_type, global_position)
