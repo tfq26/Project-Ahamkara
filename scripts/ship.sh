@@ -128,6 +128,31 @@ Rules:
 Spec:
 ${SPEC_TEXT}"
 
+run_agent() {
+  # $1 = prompt, $2 = 1 when continuing an existing session
+  local prompt="$1"
+  local use_continue="$2"
+  local offset
+  offset="$(wc -l < "${LOG_FILE}" 2>/dev/null || echo 0)"
+  if [ "${use_continue}" = "1" ]; then
+    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "${prompt}" < /dev/null) || true
+  else
+    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${prompt}" < /dev/null) || true
+  fi
+  sleep 1
+  if tail -n +"$((offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -q "Maximum steps for this agent has been reached"; then
+    echo "=== [ship.sh] Agent hit its step limit mid-run — resuming once with --continue ==="
+    local resume_offset
+    resume_offset="$(wc -l < "${LOG_FILE}" 2>/dev/null || echo 0)"
+    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "You ran out of steps mid-run. Review the current worktree state against the original spec, complete ALL remaining requirements, run ./scripts/qa.sh until it exits 0, then output a concise summary and STOP. Do NOT run git commit or git push." < /dev/null) || true
+    sleep 1
+    if tail -n +"$((resume_offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -q "Maximum steps for this agent has been reached"; then
+      echo "=== [ship.sh] ESCALATED: step limit hit twice on attempt ${ATTEMPT}. Worktree preserved at ${WT_DIR} for lead review. ==="
+      exit 1
+    fi
+  fi
+}
+
 QA_PASSED=0
 ATTEMPTS_USED=0
 
@@ -136,14 +161,14 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   echo ""
   echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running opencode (${AGENT}) ==="
   if [ "${ATTEMPT}" -eq 1 ]; then
-    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+    run_agent "${INITIAL_PROMPT}" 0
   else
     TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
     FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "${FIX_PROMPT}" < /dev/null) || true
+    run_agent "${FIX_PROMPT}" 1
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"

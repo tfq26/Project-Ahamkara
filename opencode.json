@@ -56,7 +56,7 @@
       "description": "Primary Builder (Amazon Ergo-1.0 via OpenRouter): executes 1 Forgejo issue in an isolated worktree, writes strict GDScript + GUT tests. Max 3 retries.",
       "mode": "primary",
       "model": "openrouter/amazon/ergo-1.0",
-      "steps": 30,
+      "steps": 60,
       "permission": {
         "edit": "allow",
         "websearch": "ask",
