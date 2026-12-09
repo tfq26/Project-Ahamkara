@@ -131,9 +131,9 @@ static func find_target_zone_in_cone(
 		if not is_instance_valid(zone_variant):
 			continue
 		var zone: HitboxZone = zone_variant as HitboxZone
-		if zone == null:
+		if zone == null or not zone.is_active():
 			continue
-		var zone_pos: Vector3 = zone.global_position
+		var zone_pos: Vector3 = zone.get_aim_point()
 		var angle_deg: float = compute_angle_deg(origin, forward, zone_pos)
 		if angle_deg > max_cone_deg:
 			continue
@@ -153,8 +153,12 @@ static func find_target_zone_in_cone(
 		var result: Dictionary = space_state.intersect_ray(ray_query)
 		if not result.is_empty():
 			var collider: Object = result.get("collider", null)
-			# We hit something — check if it's a child of the zone
-			if collider != null and (collider == zone or zone.is_ancestor_of(collider)):
+			var collider_node: Node = collider as Node
+			# We hit something — check if it's the zone or one of its children.
+			if (
+				collider_node != null
+				and (collider_node == zone or zone.is_ancestor_of(collider_node))
+			):
 				(
 					candidates
 					. append(
@@ -167,8 +171,9 @@ static func find_target_zone_in_cone(
 						}
 					)
 				)
-		else:
-			# No obstacle — clear line to the zone center, include it
+		elif dist <= 0.5:
+			# No obstacle — only trust a clear ray at point-blank range. Beyond
+			# that, an empty ray usually means the aim point missed the collider.
 			(
 				candidates
 				. append(

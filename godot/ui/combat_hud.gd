@@ -13,11 +13,17 @@ const LOW_AMMO_RATIO: float = 0.2
 
 var _crosshair_label: Label
 var _ammo_label: Label
+var _active_weapon_label: Label
+var _holstered_label: Label
 var _hitmarker_label: Label
 var _hitmarker_timer: Timer
 var _current_ammo: int = 12
 var _max_ammo: int = 12
 var _is_reloading: bool = false
+var _active_weapon_name: String = ""
+var _holstered_name: String = ""
+var _holstered_ammo: int = 0
+var _holstered_max: int = 0
 var _hitmarker_pending: bool = false
 var _pending_hitmarker_color: Color = HITMARKER_BODY_COLOR
 var _pending_hitmarker_font_size: int = HITMARKER_BODY_FONT_SIZE
@@ -26,6 +32,7 @@ var _pending_hitmarker_font_size: int = HITMARKER_BODY_FONT_SIZE
 func _ready() -> void:
 	_build_ui()
 	_refresh_ammo()
+	_refresh_loadout()
 	if _hitmarker_pending:
 		_show_hitmarker()
 
@@ -36,6 +43,21 @@ func on_ammo_changed(current: int, max_ammo: int, is_reloading: bool) -> void:
 	_is_reloading = is_reloading
 	if _ammo_label != null:
 		_refresh_ammo()
+
+
+func on_loadout_changed(
+	_active_index: int,
+	active_name: String,
+	holstered_name: String,
+	holstered_ammo: int,
+	holstered_max: int,
+) -> void:
+	_active_weapon_name = active_name
+	_holstered_name = holstered_name
+	_holstered_ammo = holstered_ammo
+	_holstered_max = holstered_max
+	if _active_weapon_label != null:
+		_refresh_loadout()
 
 
 func on_shot_fired(hit: bool) -> void:
@@ -81,6 +103,22 @@ func get_ammo_text() -> String:
 	return _format_ammo()
 
 
+func get_active_weapon_text() -> String:
+	if _active_weapon_label != null:
+		return _active_weapon_label.text
+	return _active_weapon_name
+
+
+func get_holstered_text() -> String:
+	if _holstered_label != null:
+		return _holstered_label.text
+	return _format_holstered()
+
+
+func get_holstered_ammo_text() -> String:
+	return "%d / %d" % [_holstered_ammo, _holstered_max]
+
+
 func is_hitmarker_visible() -> bool:
 	return _hitmarker_label != null and _hitmarker_label.visible
 
@@ -122,6 +160,8 @@ func _build_ui() -> void:
 	_ammo_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ammo_label.add_theme_font_size_override("font_size", 24)
 	_ammo_label.add_theme_color_override("font_color", Color.WHITE)
+	_ammo_label.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.1, 0.92))
+	_ammo_label.add_theme_constant_override("outline_size", 4)
 	_ammo_label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_ammo_label.offset_left = -260.0
 	_ammo_label.offset_top = -72.0
@@ -129,12 +169,42 @@ func _build_ui() -> void:
 	_ammo_label.offset_bottom = -32.0
 	add_child(_ammo_label)
 
+	_active_weapon_label = _make_loadout_label("ActiveWeaponLabel", 20, -116.0, -78.0)
+	_active_weapon_label.add_theme_color_override("font_color", Color.WHITE)
+	add_child(_active_weapon_label)
+
+	_holstered_label = _make_loadout_label("HolsteredWeaponLabel", 16, -152.0, -118.0)
+	_holstered_label.add_theme_color_override("font_color", Color(0.86, 0.91, 0.97))
+	add_child(_holstered_label)
+
 	_hitmarker_timer = Timer.new()
 	_hitmarker_timer.name = "HitmarkerTimer"
 	_hitmarker_timer.wait_time = HITMARKER_SECONDS
 	_hitmarker_timer.one_shot = true
 	_hitmarker_timer.timeout.connect(_on_hitmarker_timeout)
 	add_child(_hitmarker_timer)
+
+
+func _make_loadout_label(
+	label_name: String,
+	font_size: int,
+	top: float,
+	bottom: float,
+) -> Label:
+	var label: Label = Label.new()
+	label.name = label_name
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_outline_color", Color(0.05, 0.07, 0.1, 0.92))
+	label.add_theme_constant_override("outline_size", 4)
+	label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	label.offset_left = -460.0
+	label.offset_top = top
+	label.offset_right = -32.0
+	label.offset_bottom = bottom
+	return label
 
 
 func _make_centered_label(label_name: String, text: String, font_size: int) -> Label:
@@ -164,6 +234,19 @@ func _refresh_ammo() -> void:
 		and float(_current_ammo) / float(_max_ammo) <= LOW_AMMO_RATIO
 	)
 	_ammo_label.add_theme_color_override("font_color", LOW_AMMO_TINT if low_ammo else Color.WHITE)
+
+
+func _refresh_loadout() -> void:
+	if _active_weapon_label != null:
+		_active_weapon_label.text = _active_weapon_name
+	if _holstered_label != null:
+		_holstered_label.text = _format_holstered()
+
+
+func _format_holstered() -> String:
+	if _holstered_name.is_empty():
+		return ""
+	return "%s  %d / %d" % [_holstered_name, _holstered_ammo, _holstered_max]
 
 
 func _format_ammo() -> String:

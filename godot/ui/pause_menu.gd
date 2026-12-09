@@ -29,6 +29,7 @@ var _deadzone_slider: HSlider
 var _master_volume_slider: HSlider
 var _invert_y_check: CheckButton
 var _ads_toggle_check: CheckButton
+var _aim_assist_check: CheckButton
 var _is_refreshing_settings: bool = false
 var _fallback_settings: PlayerSettings = PlayerSettings.new()
 
@@ -190,6 +191,7 @@ func _build_controls_panel(parent: Control) -> void:
 	_add_control_row(grid, "Fire", "Left Mouse", "RT / R2")
 	_add_control_row(grid, "Aim / ADS", "Right Mouse", "LT / L2")
 	_add_control_row(grid, "Reload", "R", "X / Square")
+	_add_control_row(grid, "Switch Weapon", "1 / 2 / Q / Scroll", "Y / Triangle")
 	_add_control_row(grid, "Pause", "Esc", "Start / Menu")
 
 	_controls_back_button = _make_button("Back", _on_back_to_main_pressed)
@@ -247,6 +249,7 @@ func _build_settings_panel(parent: Control) -> void:
 	)
 	_invert_y_check = _add_toggle_row(grid, "Invert Look Y", _on_invert_y_toggled)
 	_ads_toggle_check = _add_toggle_row(grid, "Toggle ADS", _on_ads_toggle_toggled)
+	_aim_assist_check = _add_toggle_row(grid, "Aim Assist", _on_aim_assist_toggled)
 	_master_volume_slider = _add_slider_row(
 		grid,
 		"Master Volume",
@@ -407,6 +410,7 @@ func _refresh_settings_ui() -> void:
 	_deadzone_slider.value = settings.stick_deadzone
 	_invert_y_check.button_pressed = settings.invert_y
 	_ads_toggle_check.button_pressed = settings.ads_toggle
+	_aim_assist_check.button_pressed = settings.aim_assist_enabled
 	_master_volume_slider.value = settings.master_volume
 	_is_refreshing_settings = false
 
@@ -442,6 +446,14 @@ func _on_ads_toggle_toggled(pressed: bool) -> void:
 		return
 	var settings: PlayerSettings = _current_settings()
 	settings.ads_toggle = pressed
+	_commit_settings(settings)
+
+
+func _on_aim_assist_toggled(pressed: bool) -> void:
+	if _is_refreshing_settings:
+		return
+	var settings: PlayerSettings = _current_settings()
+	settings.aim_assist_enabled = pressed
 	_commit_settings(settings)
 
 

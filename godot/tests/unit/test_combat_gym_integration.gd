@@ -254,11 +254,119 @@ func test_fall_catch_zone_respawns_entering_player() -> void:
 	assert_eq(controller.velocity, Vector3.ZERO)
 
 
+func test_two_slot_weapon_switching_preserves_ammo_and_gates_fire() -> void:
+	var controller: FpsController = _make_controller(_make_weapon_data(12))
+	assert_not_null(controller.loadout)
+	assert_eq(controller.loadout.get_slot_count(), 2)
+	assert_eq(controller.weapon_data.weapon_id, &"test_hand_cannon")
+
+	controller.weapon_state.cooldown_remaining = 0.0
+	assert_true(controller.fire_weapon())
+	assert_eq(controller.weapon_state.ammo_in_mag, 11)
+
+	assert_true(controller.switch_weapon(1))
+	assert_true(controller.loadout.is_swapping_weapons())
+	assert_false(controller.fire_weapon(), "Swap must gate firing")
+	assert_eq(controller.weapon_data.weapon_id, &"auto_rifle_proto")
+	assert_eq(controller.weapon_state.ammo_in_mag, 32)
+	assert_eq(controller.loadout.get_slot_state(0).ammo_in_mag, 11)
+
+	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
+	assert_false(controller.loadout.is_swapping_weapons())
+	assert_true(controller.switch_weapon(0))
+	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
+	assert_eq(controller.weapon_state.ammo_in_mag, 11, "Hand cannon ammo must survive holstering")
+	assert_true(controller.cycle_weapon())
+	assert_eq(controller.loadout.get_active_index(), 1)
+
+
+func test_hitbox_aim_points_use_collision_shape_centers() -> void:
+	var target: CombatTarget = _make_target()
+	var body: HitboxZone = target.get_node("VisualRoot/BodyHitbox") as HitboxZone
+	var head: HitboxZone = target.get_node("VisualRoot/HeadHitbox") as HitboxZone
+
+	assert_true(body.is_in_group("combat_hitbox"))
+	assert_true(head.is_in_group("combat_hitbox"))
+	assert_true(body.is_active())
+	assert_true(head.is_active())
+	assert_almost_eq(body.get_aim_point().y, 0.7, 0.0001)
+	assert_almost_eq(head.get_aim_point().y, 1.55, 0.0001)
+
+
+func test_bullet_magnetism_hits_nearby_target_and_respects_walls_and_toggle() -> void:
+	var controller: FpsController = _make_controller(
+		_make_weapon_data(12),
+		Vector3(0.0, 1.0, 0.0),
+	)
+	var target: CombatTarget = _make_aim_target(Vector3(0.5, 0.0, -20.0))
+	await get_tree().physics_frame
+
+	var shot: Dictionary = controller._trace_shot()
+	assert_true(bool(shot.get("target_hit", false)), "Magnetism should redirect the shot")
+	assert_lt(target.get_current_health(), 150.0)
+
+	var wall_controller: FpsController = _make_controller(
+		_make_weapon_data(12),
+		Vector3(0.0, 1.0, 0.0),
+	)
+	var wall_target: CombatTarget = _make_aim_target(Vector3(0.5, 0.0, -20.0))
+	_make_wall(Vector3(0.0, 1.0, -5.0))
+	await get_tree().physics_frame
+
+	var wall_shot: Dictionary = wall_controller._trace_shot()
+	assert_false(bool(wall_shot.get("target_hit", false)), "Walls must block magnetism")
+	assert_eq(wall_target.get_current_health(), 150.0)
+
+	var disabled_controller: FpsController = _make_controller(
+		_make_weapon_data(12),
+		Vector3(0.0, 1.0, 0.0),
+	)
+	disabled_controller.aim_assist_enabled = false
+	var disabled_target: CombatTarget = _make_aim_target(Vector3(0.5, 0.0, -20.0))
+	await get_tree().physics_frame
+
+	var disabled_shot: Dictionary = disabled_controller._trace_shot()
+	assert_false(
+		bool(disabled_shot.get("target_hit", false)),
+		"Disabled aim assist must not redirect shots",
+	)
+	assert_eq(disabled_target.get_current_health(), 150.0)
+
+
+func test_combat_hud_loadout_text_shows_active_and_holstered() -> void:
+	var hud: CombatHud = CombatHud.new()
+	add_child_autofree(hud)
+
+	hud.on_loadout_changed(1, "Prototype Auto Rifle", "Prototype Hand Cannon", 12, 12)
+	assert_eq(hud.get_active_weapon_text(), "Prototype Auto Rifle")
+	assert_eq(hud.get_holstered_text(), "Prototype Hand Cannon  12 / 12")
+	assert_eq(hud.get_holstered_ammo_text(), "12 / 12")
+
+
 func _make_target() -> CombatTarget:
 	var target: CombatTarget = TARGET_SCENE.instantiate() as CombatTarget
 	add_child_autofree(target)
 	target.set_process(false)
 	return target
+
+
+func _make_aim_target(target_position: Vector3) -> CombatTarget:
+	var target: CombatTarget = TARGET_SCENE.instantiate() as CombatTarget
+	target.position = target_position
+	add_child_autofree(target)
+	target.set_process(false)
+	return target
+
+
+func _make_wall(wall_position: Vector3) -> void:
+	var wall: StaticBody3D = StaticBody3D.new()
+	wall.position = wall_position
+	var shape_node: CollisionShape3D = CollisionShape3D.new()
+	var box: BoxShape3D = BoxShape3D.new()
+	box.size = Vector3(4.0, 3.0, 1.0)
+	shape_node.shape = box
+	wall.add_child(shape_node)
+	add_child_autofree(wall)
 
 
 func _find_targets(root: Node) -> Array[CombatTarget]:

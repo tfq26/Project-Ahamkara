@@ -8,8 +8,23 @@ extends StaticBody3D
 var _target: CombatTarget = null
 
 
+func _ready() -> void:
+	add_to_group("combat_hitbox")
+
+
 func configure_target(target: CombatTarget) -> void:
 	_target = target
+
+
+func is_active() -> bool:
+	return collision_layer != 0 and is_instance_valid(_target) and _target.is_alive()
+
+
+func get_aim_point() -> Vector3:
+	var shape: CollisionShape3D = get_node_or_null("CollisionShape3D") as CollisionShape3D
+	if shape != null:
+		return shape.global_position
+	return global_position
 
 
 func take_hit(base_damage: float, hit_position: Vector3 = Vector3.ZERO) -> Dictionary:

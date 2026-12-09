@@ -26,6 +26,7 @@ const SILENT_VOLUME_THRESHOLD: float = 0.001
 @export_range(0.05, 0.30, 0.01) var stick_deadzone: float = 0.12
 @export var invert_y: bool = false
 @export var ads_toggle: bool = false
+@export var aim_assist_enabled: bool = true
 @export_range(0.0, 1.0, 0.01) var master_volume: float = 1.0
 
 
@@ -76,6 +77,7 @@ func reset_to_defaults() -> void:
 	stick_deadzone = defaults.stick_deadzone
 	invert_y = defaults.invert_y
 	ads_toggle = defaults.ads_toggle
+	aim_assist_enabled = defaults.aim_assist_enabled
 	master_volume = defaults.master_volume
 
 
@@ -88,6 +90,7 @@ func to_config_file() -> ConfigFile:
 	config.set_value(CONFIG_SECTION, "stick_deadzone", stick_deadzone)
 	config.set_value(CONFIG_SECTION, "invert_y", invert_y)
 	config.set_value(CONFIG_SECTION, "ads_toggle", ads_toggle)
+	config.set_value(CONFIG_SECTION, "aim_assist_enabled", aim_assist_enabled)
 	config.set_value(CONFIG_SECTION, "master_volume", master_volume)
 	return config
 
@@ -120,6 +123,9 @@ static func from_config_file(config: ConfigFile) -> PlayerSettings:
 	)
 	settings.invert_y = bool(config.get_value(CONFIG_SECTION, "invert_y", settings.invert_y))
 	settings.ads_toggle = bool(config.get_value(CONFIG_SECTION, "ads_toggle", settings.ads_toggle))
+	settings.aim_assist_enabled = bool(
+		config.get_value(CONFIG_SECTION, "aim_assist_enabled", settings.aim_assist_enabled)
+	)
 	settings.master_volume = float(
 		config.get_value(CONFIG_SECTION, "master_volume", settings.master_volume)
 	)

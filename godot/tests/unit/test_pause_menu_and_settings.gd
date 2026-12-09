@@ -94,6 +94,7 @@ func test_reset_to_defaults_restores_every_field() -> void:
 	settings.stick_deadzone = 0.25
 	settings.invert_y = true
 	settings.ads_toggle = true
+	settings.aim_assist_enabled = false
 	settings.master_volume = 0.2
 
 	settings.reset_to_defaults()
@@ -109,6 +110,7 @@ func test_reset_to_defaults_restores_every_field() -> void:
 	assert_almost_eq(settings.stick_deadzone, defaults.stick_deadzone, 0.000001)
 	assert_eq(settings.invert_y, defaults.invert_y)
 	assert_eq(settings.ads_toggle, defaults.ads_toggle)
+	assert_eq(settings.aim_assist_enabled, defaults.aim_assist_enabled)
 	assert_almost_eq(settings.master_volume, defaults.master_volume, 0.000001)
 
 
@@ -121,6 +123,7 @@ func test_settings_save_and_load_round_trip() -> void:
 	settings.stick_deadzone = 0.18
 	settings.invert_y = true
 	settings.ads_toggle = true
+	settings.aim_assist_enabled = false
 	settings.master_volume = 0.35
 
 	assert_eq(settings.save_to_path(TEST_SETTINGS_PATH), OK)
@@ -136,6 +139,7 @@ func test_settings_save_and_load_round_trip() -> void:
 	assert_almost_eq(loaded.stick_deadzone, settings.stick_deadzone, 0.000001)
 	assert_eq(loaded.invert_y, settings.invert_y)
 	assert_eq(loaded.ads_toggle, settings.ads_toggle)
+	assert_eq(loaded.aim_assist_enabled, settings.aim_assist_enabled)
 	assert_almost_eq(loaded.master_volume, settings.master_volume, 0.000001)
 	_remove_test_settings()
 
@@ -248,6 +252,7 @@ func _copy_settings(source: PlayerSettings) -> PlayerSettings:
 	copy.stick_deadzone = source.stick_deadzone
 	copy.invert_y = source.invert_y
 	copy.ads_toggle = source.ads_toggle
+	copy.aim_assist_enabled = source.aim_assist_enabled
 	copy.master_volume = source.master_volume
 	return copy
 

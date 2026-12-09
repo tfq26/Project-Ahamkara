@@ -8,6 +8,9 @@ const TRACER_THICKNESS_METERS: float = 0.004
 const MIN_TRACER_LENGTH_METERS: float = 0.01
 const NOMINAL_INDICATOR_COLOR: Color = Color(0.35, 0.97, 1.0, 1.0)
 const LOW_AMMO_INDICATOR_COLOR: Color = Color(1.0, 0.2, 0.2, 1.0)
+const SWAP_BLEND_SPEED: float = 14.0
+const SWAP_DIP_METERS: float = 0.14
+const SWAP_TILT_DEGREES: float = 18.0
 
 var data: ViewmodelData = preload("res://data/weapons/magnum_viewmodel.tres")
 
@@ -28,6 +31,8 @@ var _idle_time: float = 0.0
 var _ads_blend: float = 0.0
 var _aiming: bool = false
 var _low_ammo: bool = false
+var _swapping: bool = false
+var _swap_blend: float = 0.0
 var _tracers: Array[TracerStreak] = []
 
 @onready var pivot: Node3D = get_node_or_null("Pivot") as Node3D
@@ -100,6 +105,14 @@ func set_aiming(aiming: bool) -> void:
 	_aiming = aiming
 
 
+func set_swapping(swapping: bool) -> void:
+	_swapping = swapping
+
+
+func get_swap_blend() -> float:
+	return _swap_blend
+
+
 func get_ads_blend() -> float:
 	return _ads_blend
 
@@ -122,6 +135,7 @@ func step_animation(delta: float) -> void:
 
 	var step: float = maxf(delta, 0.0)
 	_update_ads(step)
+	_update_swap(step)
 	_update_recoil(step)
 	_update_reload(step)
 	_update_muzzle_flash(step)
@@ -176,10 +190,17 @@ func get_status_strip_color() -> Color:
 
 
 func _update_ads(delta: float) -> void:
-	var target_blend: float = 1.0 if (_aiming and not _reloading) else 0.0
+	var target_blend: float = 1.0 if (_aiming and not _reloading and not _swapping) else 0.0
 	_ads_blend = clampf(_damp(_ads_blend, target_blend, data.ads_blend_speed, delta), 0.0, 1.0)
 	if absf(_ads_blend - target_blend) < 0.0001:
 		_ads_blend = target_blend
+
+
+func _update_swap(delta: float) -> void:
+	var target_blend: float = 1.0 if _swapping else 0.0
+	_swap_blend = clampf(_damp(_swap_blend, target_blend, SWAP_BLEND_SPEED, delta), 0.0, 1.0)
+	if absf(_swap_blend - target_blend) < 0.0001:
+		_swap_blend = target_blend
 
 
 func _update_recoil(delta: float) -> void:
@@ -247,7 +268,8 @@ func _apply_pose() -> void:
 	var breath_y: float = (
 		sin(_idle_time * TAU * BREATH_CYCLES_PER_SECOND) * data.idle_breath_amplitude * bob_scale
 	)
-	var base_position: Vector3 = data.hip_position.lerp(data.ads_position, _ads_blend)
+	var ads_blend: float = _ads_blend * (1.0 - _swap_blend)
+	var base_position: Vector3 = data.hip_position.lerp(data.ads_position, ads_blend)
 	var reload_position: Vector3 = data.reload_offset * _reload_blend
 	var reload_rotation: Vector3 = _reload_rotation()
 
@@ -260,7 +282,9 @@ func _apply_pose() -> void:
 		)
 		+ reload_position
 	)
+	pivot.position.y -= SWAP_DIP_METERS * _swap_blend
 	pivot.rotation = Vector3(deg_to_rad(get_recoil_pitch_deg()), 0.0, 0.0) + reload_rotation
+	pivot.rotation.x -= deg_to_rad(SWAP_TILT_DEGREES) * _swap_blend
 
 	if slide_node != null:
 		slide_node.position = _slide_rest_position + Vector3(0.0, 0.0, _slide_offset_z)

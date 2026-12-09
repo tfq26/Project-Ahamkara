@@ -1,6 +1,7 @@
 extends GutTest
 
-const MAGNUM_DAMAGE: float = 48.0
+const MAGNUM_DAMAGE: float = 40.0
+const AUTO_RIFLE_DAMAGE: float = 20.0
 const TARGET_SCENE: PackedScene = preload("res://scenes/combat/combat_target.tscn")
 const TARGET_DATA: TargetData = preload("res://data/combat/target_standard.tres")
 
@@ -30,14 +31,14 @@ func test_three_magnum_crits_eliminate_target() -> void:
 
 	var first: Dictionary = head.take_hit(MAGNUM_DAMAGE)
 	assert_true(bool(first["accepted"]))
-	assert_eq(float(first["damage"]), 72.0)
+	assert_eq(float(first["damage"]), 60.0)
 	assert_true(bool(first["is_crit"]))
 	assert_false(bool(first["killed"]))
-	assert_eq(float(first["remaining_health"]), 78.0)
+	assert_eq(float(first["remaining_health"]), 90.0)
 
 	var second: Dictionary = head.take_hit(MAGNUM_DAMAGE)
-	assert_eq(float(second["damage"]), 72.0)
-	assert_eq(float(second["remaining_health"]), 6.0)
+	assert_eq(float(second["damage"]), 60.0)
+	assert_eq(float(second["remaining_health"]), 30.0)
 
 	var third: Dictionary = head.take_hit(MAGNUM_DAMAGE, Vector3(0.0, 1.55, 0.0))
 	assert_true(bool(third["killed"]))
@@ -47,6 +48,24 @@ func test_three_magnum_crits_eliminate_target() -> void:
 	assert_signal_emitted_with_parameters(target, "eliminated", [Vector3(0.0, 1.55, 0.0)])
 
 
+func test_five_auto_rifle_crits_eliminate_target() -> void:
+	var target: CombatTarget = _make_target()
+	var head: HitboxZone = target.get_node("VisualRoot/HeadHitbox") as HitboxZone
+
+	for shot_index: int in range(4):
+		var result: Dictionary = head.take_hit(AUTO_RIFLE_DAMAGE)
+		assert_true(bool(result["accepted"]))
+		assert_eq(float(result["damage"]), 30.0)
+		assert_true(bool(result["is_crit"]))
+		assert_false(bool(result["killed"]), "Shot %d should not kill" % (shot_index + 1))
+		assert_eq(float(result["remaining_health"]), 150.0 - 30.0 * float(shot_index + 1))
+
+	var final_shot: Dictionary = head.take_hit(AUTO_RIFLE_DAMAGE)
+	assert_true(bool(final_shot["killed"]))
+	assert_eq(float(final_shot["remaining_health"]), 0.0)
+	assert_false(target.is_alive())
+
+
 func test_four_body_shots_eliminate_target() -> void:
 	var target: CombatTarget = _make_target()
 	var body: HitboxZone = target.get_node("VisualRoot/BodyHitbox") as HitboxZone
@@ -54,10 +73,10 @@ func test_four_body_shots_eliminate_target() -> void:
 	for shot_index: int in range(3):
 		var result: Dictionary = body.take_hit(MAGNUM_DAMAGE)
 		assert_true(bool(result["accepted"]))
-		assert_eq(float(result["damage"]), 48.0)
+		assert_eq(float(result["damage"]), 40.0)
 		assert_false(bool(result["is_crit"]))
 		assert_false(bool(result["killed"]), "Shot %d should not kill" % (shot_index + 1))
-		assert_eq(float(result["remaining_health"]), 150.0 - 48.0 * float(shot_index + 1))
+		assert_eq(float(result["remaining_health"]), 150.0 - 40.0 * float(shot_index + 1))
 
 	var final_shot: Dictionary = body.take_hit(MAGNUM_DAMAGE)
 	assert_true(bool(final_shot["killed"]))
@@ -107,7 +126,7 @@ func test_respawn_restores_full_health_and_emits_signal() -> void:
 
 	var result: Dictionary = body.take_hit(MAGNUM_DAMAGE)
 	assert_true(bool(result["accepted"]), "Respawned target should accept hits")
-	assert_eq(float(result["remaining_health"]), 102.0)
+	assert_eq(float(result["remaining_health"]), 110.0)
 
 
 func test_strafe_distance_moves_visual_root_laterally() -> void:

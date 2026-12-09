@@ -6,7 +6,7 @@
 script = ExtResource("1_wd")
 weapon_id = &"hand_cannon_proto"
 display_name = "Prototype Hand Cannon"
-damage = 48.0
+damage = 40.0
 fire_rate_rps = 2.33
 mag_size = 12
 reload_seconds = 1.35

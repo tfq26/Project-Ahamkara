@@ -18,6 +18,9 @@ func test_input_actions_are_registered() -> void:
 		&"move_forward",
 		&"move_backward",
 		&"jump",
+		&"weapon_slot_1",
+		&"weapon_slot_2",
+		&"weapon_swap",
 	]
 	for action: StringName in actions:
 		assert_true(InputMap.has_action(action), "InputMap should define %s" % action)
