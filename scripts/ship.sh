@@ -47,13 +47,17 @@ else
   SPEC_TEXT="${SPEC_INPUT}"
 fi
 
-# Hard daily OpenRouter spend brake (default $10/day; override via DAILY_BUDGET_USD)
-DAILY_BUDGET_USD="${DAILY_BUDGET_USD:-10.0}"
-python3 - "${DAILY_BUDGET_USD}" << "PY"
-import json, sys, urllib.request
+# Hard spend brakes (dispatch spend only; lead turns and local models are free).
+# Daily cap from the authoritative OpenRouter API; monthly cap from the
+# per-day snapshot accumulator in logs/monthly-spend.json (refreshed each run).
+DAILY_BUDGET_USD="${DAILY_BUDGET_USD:-8.0}"
+MONTHLY_BUDGET_USD="${MONTHLY_BUDGET_USD:-50.0}"
+SPEND_SNAPSHOT="${LOG_DIR}/monthly-spend.json"
+python3 - "${DAILY_BUDGET_USD}" "${MONTHLY_BUDGET_USD}" "${SPEND_SNAPSHOT}" << "PY"
+import datetime, json, sys, urllib.request
 from pathlib import Path
 
-cap = float(sys.argv[1])
+daily_cap, monthly_cap, snapshot_path = float(sys.argv[1]), float(sys.argv[2]), Path(sys.argv[3])
 auth_path = Path.home() / ".local/share/opencode/auth.json"
 if not auth_path.exists():
     sys.exit(0)
@@ -66,12 +70,33 @@ try:
     with urllib.request.urlopen(req, timeout=10) as r:
         data = json.loads(r.read().decode("utf-8")).get("data", {})
     used = float(data.get("usage_daily") or 0.0)
-    print(f"=== [ship.sh] OpenRouter daily spend: ${used:.4f} / ${cap:.2f} cap ===")
-    if used >= cap:
-        print(f"ERROR: OpenRouter daily spend (${used:.4f}) reached DAILY_BUDGET_USD (${cap:.2f}). Aborting.")
+    print(f"=== [ship.sh] OpenRouter daily spend: ${used:.4f} / ${daily_cap:.2f} cap ===")
+    if used >= daily_cap:
+        print(f"ERROR: OpenRouter daily spend (${used:.4f}) reached DAILY_BUDGET_USD (${daily_cap:.2f}). Aborting.")
         sys.exit(1)
+
+    # Monthly accumulator: keep the latest authoritative daily figure per UTC
+    # day, then sum the current month. Days without a dispatch run are not
+    # captured (lead-only days cost cents) — deliberately errs cheap, not blind.
+    snapshots = {}
+    if snapshot_path.exists():
+        try:
+            snapshots = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, OSError):
+            snapshots = {}
+    today = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+    snapshots[today] = round(used, 4)
+    month_prefix = today[:7]
+    month_spend = sum(v for k, v in snapshots.items() if k.startswith(month_prefix))
+    snapshot_path.write_text(json.dumps(snapshots, indent=2, sort_keys=True), encoding="utf-8")
+    print(f"=== [ship.sh] OpenRouter month-to-date (dispatch days): ${month_spend:.2f} / ${monthly_cap:.2f} cap ===")
+    if month_spend >= monthly_cap:
+        print(f"ERROR: Monthly dispatch spend (${month_spend:.2f}) reached MONTHLY_BUDGET_USD (${monthly_cap:.2f}). Aborting.")
+        sys.exit(1)
+except SystemExit:
+    raise
 except Exception as e:
-    print(f"WARN: Could not verify OpenRouter daily spend ({e}); continuing.")
+    print(f"WARN: Could not verify OpenRouter spend ({e}); continuing.")
 PY
 
 cd "${ROOT_DIR}"
@@ -172,6 +197,9 @@ Rules:
 - Use ./scripts/fmt.sh to format GDScript and ./scripts/qa.sh to verify Stage 1 + Stage 2.
 - Stop-on-Green: Once ./scripts/qa.sh exits 0 and all spec requirements are implemented, immediately output a concise summary and STOP. Do NOT write throwaway /tmp verification scripts.
 - Do NOT run git commit or git push — ship.sh handles committing, merging, and pushing after QA passes.
+- The spec is complete and self-contained — budget your steps for implementation, minimal exploration.
+- Never modify, refactor, or restyle any file outside the spec's scope. If a change outside it seems necessary, note it in your summary instead of making it.
+- Every gameplay code change ships with its test in the same run (ship.sh rejects gameplay diffs with no test delta).
 
 Spec:
 ${SPEC_TEXT}"
@@ -254,6 +282,12 @@ ${TAIL_LOG}"
   set -e
 
   if [ "${QA_RC}" -eq 0 ]; then
+    GAMEPLAY_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/(core|gameplay|ui)/.*\.gd$' || true)"
+    TESTS_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/tests/' || true)"
+    if [ -n "${GAMEPLAY_CHANGED}" ] && [ -z "${TESTS_CHANGED}" ]; then
+      echo "ERROR: Test-delta gate — gameplay code changed but no tests under godot/tests/. Aborting merge."
+      exit 1
+    fi
     VISUAL_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/(scenes|ui|assets|gameplay/player|gameplay/weapons)/|^godot/project\.godot$' || true)"
     if [ -n "${VISUAL_CHANGED}" ] && [ -x "${WT_DIR}/scripts/snap.sh" ]; then
       echo "=== [ship.sh] Visual files changed — running Stage 3 Visual QA (snap.sh + muse-ember) ==="
