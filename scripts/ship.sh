@@ -20,7 +20,7 @@ mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="${LOG_DIR}/ship-${ISSUE_ID}-${SLUG}-${TS}.log"
 REPORT_FILE="${LOG_DIR}/report-${ISSUE_ID}-${SLUG}-${TS}.md"
-ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log" 2>/dev/null || true
+ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log"
 LEDGER_FILE="${LOG_DIR}/runs.jsonl"
 
 exec > >(tee -a "${LOG_FILE}") 2>&1
@@ -62,7 +62,6 @@ except Exception as e:
     print(f"WARN: Could not verify OpenRouter daily spend ({e}); continuing.")
 PY
 
-# Ensure clean main before branching
 cd "${ROOT_DIR}"
 if [ -n "$(git status --porcelain)" ]; then
   echo "ERROR: Root working tree ${ROOT_DIR} is dirty. Commit or stash changes first."
@@ -86,10 +85,11 @@ record_ledger() {
   local status="$1"
   local attempts="$2"
   local commit_sha="$3"
+  local final_agent="$4"
   local end_epoch
   end_epoch="$(date +%s)"
   local dur=$((end_epoch - START_EPOCH))
-  python3 - "$LEDGER_FILE" "$TS" "$ISSUE_ID" "$SLUG" "$AGENT" "$status" "$attempts" "$dur" "$commit_sha" "$LOG_FILE" "$REPORT_FILE" << "PY"
+  python3 - "$LEDGER_FILE" "$TS" "$ISSUE_ID" "$SLUG" "$final_agent" "$status" "$attempts" "$dur" "$commit_sha" "$LOG_FILE" "$REPORT_FILE" << "PY"
 import json, sys
 _, ledger, ts, issue_id, slug, agent, status, attempts, dur, sha, logf, repf = sys.argv
 rec = {
@@ -110,10 +110,27 @@ PY
 }
 
 generate_report() {
-  "${ROOT_DIR}/scripts/inspect-run.py" --dir "${WT_DIR}" --out "${REPORT_FILE}" || true
-  if [ -f "${REPORT_FILE}" ]; then
-    ln -sfn "${REPORT_FILE}" "${LOG_DIR}/latest-report.md" 2>/dev/null || true
+  if [ "${ACTIVE_AGENT}" != "codex" ]; then
+    "${ROOT_DIR}/scripts/inspect-run.py" --dir "${WT_DIR}" --out "${REPORT_FILE}" || true
+    if [ -f "${REPORT_FILE}" ]; then
+      ln -sfn "${REPORT_FILE}" "${LOG_DIR}/latest-report.md"
+    fi
   fi
+}
+
+escalate_agent() {
+  local current="$1"
+  case "${current}" in
+    builder-cheap)
+      echo "builder-v4pro"
+      ;;
+    builder-v4pro|builder)
+      if command -v codex >/dev/null 2>&1; then echo "codex"; else echo "builder"; fi
+      ;;
+    *)
+      echo "${current}"
+      ;;
+  esac
 }
 
 INITIAL_PROMPT="You are executing Issue #${ISSUE_ID} (${SLUG}) inside an isolated Git worktree.
@@ -121,67 +138,62 @@ INITIAL_PROMPT="You are executing Issue #${ISSUE_ID} (${SLUG}) inside an isolate
 Rules:
 - Read AGENTS.md and load only the skills named in the spec below.
 - Write Godot 4.4.1 GDScript with strict static typing and follow Call Down / Signal Up.
+- Fix root causes cleanly (no band-aid hacks, gdlint:disable, or comment spam).
 - Use ./scripts/fmt.sh to format GDScript and ./scripts/qa.sh to verify Stage 1 + Stage 2.
-- Stop-on-Green: Once ./scripts/qa.sh exits 0 and all spec requirements are implemented, immediately output a concise summary and STOP. Do NOT write throwaway /tmp verification scripts or run extra manual docker run probes.
-- Do NOT run git commit or git push — the outer ship.sh script handles committing, merging, and pushing after QA passes.
+- Stop-on-Green: Once ./scripts/qa.sh exits 0 and all spec requirements are implemented, immediately output a concise summary and STOP. Do NOT write throwaway /tmp verification scripts.
+- Do NOT run git commit or git push — ship.sh handles committing, merging, and pushing after QA passes.
 
 Spec:
 ${SPEC_TEXT}"
 
-run_agent() {
-  # $1 = prompt, $2 = 1 when continuing an existing session
-  local prompt="$1"
-  local use_continue="$2"
-  local offset
-  offset="$(wc -l < "${LOG_FILE}" 2>/dev/null || echo 0)"
-  if [ "${use_continue}" = "1" ]; then
-    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "${prompt}" < /dev/null) || true
-  else
-    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${prompt}" < /dev/null) || true
-  fi
-  sleep 1
-  if tail -n +"$((offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -qE "Maximum.*steps.*reached"; then
-    echo "=== [ship.sh] Agent hit its step limit mid-run — resuming once with --continue ==="
-    local resume_offset
-    resume_offset="$(wc -l < "${LOG_FILE}" 2>/dev/null || echo 0)"
-    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "You ran out of steps mid-run. Review the current worktree state against the original spec, complete ALL remaining requirements, run ./scripts/qa.sh until it exits 0, then output a concise summary and STOP. Do NOT run git commit or git push." < /dev/null) || true
-    sleep 1
-    if tail -n +"$((resume_offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -qE "Maximum.*steps.*reached"; then
-      echo "=== [ship.sh] ESCALATED: step limit hit twice on attempt ${ATTEMPT}. Worktree preserved at ${WT_DIR} for lead review. ==="
-      exit 1
-    fi
-  fi
-}
-
 QA_PASSED=0
 ATTEMPTS_USED=0
+ACTIVE_AGENT="${AGENT}"
 
 for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   ATTEMPTS_USED="${ATTEMPT}"
+  if [ "${ATTEMPT}" -gt 1 ]; then
+    NEXT_AGENT="$(escalate_agent "${ACTIVE_AGENT}")"
+    if [ "${NEXT_AGENT}" != "${ACTIVE_AGENT}" ]; then
+      echo "=== [ship.sh] Auto-escalating ${ACTIVE_AGENT} -> ${NEXT_AGENT} to prevent thrashing ==="
+      ACTIVE_AGENT="${NEXT_AGENT}"
+    fi
+  fi
+
   echo ""
-  echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running opencode (${AGENT}) ==="
-  if [ "${ATTEMPT}" -eq 1 ]; then
-    run_agent "${INITIAL_PROMPT}" 0
-  else
-    TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
-    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
+  echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running agent=${ACTIVE_AGENT} ==="
+  if [ "${ACTIVE_AGENT}" = "codex" ]; then
+    if [ "${ATTEMPT}" -eq 1 ]; then
+      (cd "${WT_DIR}" && codex exec --full-auto "${INITIAL_PROMPT}" < /dev/null) || true
+    else
+      TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
+      FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    run_agent "${FIX_PROMPT}" 1
+      (cd "${WT_DIR}" && codex exec --full-auto "${FIX_PROMPT}" < /dev/null) || true
+    fi
+  elif [ "${ATTEMPT}" -eq 1 ]; then
+    (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+  else
+    TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
+    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
+
+Failing QA output (last 120 lines):
+${TAIL_LOG}"
+    (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null) || true
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
   echo ""
   echo "=== [ship.sh] Running ${WT_DIR}/scripts/qa.sh (attempt ${ATTEMPT}) ==="
   set +e
-  "${WT_DIR}/scripts/fmt.sh" >/dev/null 2>&1 || true
   "${WT_DIR}/scripts/qa.sh" 2>&1 | tee "${QA_LOG}"
   QA_RC="${PIPESTATUS[0]}"
   set -e
 
   if [ "${QA_RC}" -eq 0 ]; then
-    VISUAL_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/(scenes|ui|assets|project\.godot|gameplay/player|gameplay/weapons)/|^godot/project\.godot$' || true)"
+    VISUAL_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/(scenes|ui|assets|gameplay/player|gameplay/weapons)/|^godot/project\.godot$' || true)"
     if [ -n "${VISUAL_CHANGED}" ] && [ -x "${WT_DIR}/scripts/snap.sh" ]; then
       echo "=== [ship.sh] Visual files changed — running Stage 3 Visual QA (snap.sh + muse-ember) ==="
       SNAP_OUT="${LOG_DIR}/snap-${ISSUE_ID}-${SLUG}-${TS}"
@@ -189,7 +201,7 @@ ${TAIL_LOG}"
       "${WT_DIR}/scripts/snap.sh" "${SNAP_OUT}" 2>&1 | tee -a "${QA_LOG}"
       SNAP_RC="${PIPESTATUS[0]}"
       if [ "${SNAP_RC}" -eq 0 ] && [ -x "${WT_DIR}/scripts/visual-qa.py" ]; then
-        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest" 2>/dev/null || true
+        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest"
         "${WT_DIR}/scripts/visual-qa.py" "${SNAP_OUT}" --context "Issue #${ISSUE_ID}: ${SLUG}" 2>&1 | tee -a "${QA_LOG}"
         SNAP_RC="${PIPESTATUS[0]}"
       fi
@@ -212,14 +224,34 @@ generate_report
 
 if [ "${QA_PASSED}" -ne 1 ]; then
   echo "=== [ship.sh] ESCALATED: Failed ${MAX_ATTEMPTS} QA attempts. Worktree preserved at ${WT_DIR} for lead review. ==="
-  record_ledger "escalated" "${ATTEMPTS_USED}" ""
+  record_ledger "escalated" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
   exit 1
 fi
 
 if [ -z "$(git -C "${WT_DIR}" status --porcelain)" ]; then
   echo "ERROR: Builder exited with no file changes in ${WT_DIR}."
-  record_ledger "empty" "${ATTEMPTS_USED}" ""
+  record_ledger "empty" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
   exit 1
+fi
+
+echo "=== [ship.sh] Running fast Anti-Bandaid Diff Review (lint) ==="
+DIFF_TEXT="$(git -C "${WT_DIR}" diff main | head -n 350)"
+if [ -n "${DIFF_TEXT}" ]; then
+  REVIEW_OUT="$( (cd "${WT_DIR}" && opencode run --agent lint --auto "Inspect this git diff ONLY for: (1) band-aid workarounds/special-case hacks instead of fixing root causes, (2) duplicated logic that should share a helper, or (3) unnecessary/noisy comments. If clean, reply ONLY: CLEAN. If you find a real band-aid or duplication, reply: REJECT: <1-sentence reason>.
+
+${DIFF_TEXT}" < /dev/null) 2>/dev/null || true )"
+  echo "${REVIEW_OUT}"
+  if echo "${REVIEW_OUT}" | grep -q "^REJECT:"; then
+    echo "=== [ship.sh] Diff Review flagged band-aid/duplication; running one clean refactor pass ==="
+    if [ "${ACTIVE_AGENT}" = "codex" ]; then
+      (cd "${WT_DIR}" && codex exec --full-auto "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
+${REVIEW_OUT}" < /dev/null) || true
+    else
+      (cd "${WT_DIR}" && opencode run --agent "${ACTIVE_AGENT}" --auto --thinking "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
+${REVIEW_OUT}" < /dev/null) || true
+    fi
+    "${WT_DIR}/scripts/qa.sh"
+  fi
 fi
 
 echo ""
@@ -252,7 +284,7 @@ if [ "${MERGE_RC}" -eq 42 ]; then
   if ! git -C "${WT_DIR}" rebase main; then
     git -C "${WT_DIR}" rebase --abort || true
     echo "=== [ship.sh] CONFLICT: Rebase failed; preserving worktree ${WT_DIR} for lead review ==="
-    record_ledger "conflict" "${ATTEMPTS_USED}" ""
+    record_ledger "conflict" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
     exit 1
   fi
   "${WT_DIR}/scripts/qa.sh"
@@ -260,12 +292,13 @@ if [ "${MERGE_RC}" -eq 42 ]; then
 elif [ "${MERGE_RC}" -ne 0 ]; then
   exit "${MERGE_RC}"
 fi
+
 COMMIT_SHA="$(git -C "${ROOT_DIR}" rev-parse --short HEAD)"
 "${ROOT_DIR}/scripts/worktree.sh" clean "${ISSUE_ID}"
-git branch -D "${BRANCH}"
+git -C "${ROOT_DIR}" branch -D "${BRANCH}"
 
-record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}"
+record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}" "${ACTIVE_AGENT}"
 if [ -x "${ROOT_DIR}/scripts/forgejo-issue.sh" ]; then
-  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
+  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (agent: ${ACTIVE_AGENT}, attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
 fi
 echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Report: ${REPORT_FILE} ==="

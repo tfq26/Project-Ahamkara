@@ -26,6 +26,11 @@ if grep -rn "get_parent().get_parent()" /tmp/godot-qa/gameplay /tmp/godot-qa/ui 
   echo "ERROR: Forbidden get_parent().get_parent() chain detected."
   exit 1
 fi
+echo "=== Stage 1: Anti-Bandaid guard ==="
+if grep -rnE "gdlint:\s*disable|HACK:|WORKAROUND:|BANDAID|assert_true\(true\)" /tmp/godot-qa/gameplay /tmp/godot-qa/ui /tmp/godot-qa/core /tmp/godot-qa/tests 2>/dev/null; then
+  echo "ERROR: Bandaid suppression, workaround comment, or dummy assert_true(true) detected."
+  exit 1
+fi
 echo "=== Stage 1: godot --import ==="
 godot --headless --path /tmp/godot-qa --import --quit 2>&1 | grep -Ev '^[[:space:]]*[a-z_]+: step [0-9]+:' || true
 echo "=== Stage 2: GUT headless suite ==="

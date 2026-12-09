@@ -25,3 +25,7 @@
 ./scripts/qa.sh                                   # Stage 1 + Stage 2 CI parity check
 ./scripts/inspect-run.py --out logs/report.md     # Inspect latest OpenCode turns, cost & thinking
 ```
+
+## Anti-Bandaid & Clean Diff Rules
+- **No Bandaid Fixes:** Fix the root cause, never stack special-case `if` patches, `gdlint:disable` pragmas, or `HACK`/`WORKAROUND` comments. If a similar bug appears twice, extract/refactor the shared helper.
+- **No Comment Spam:** Only add concise docstrings on public classes/methods and brief *why* comments for non-obvious invariants. Never narrate obvious code or leave apologetic/temporary comments.

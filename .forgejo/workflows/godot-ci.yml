@@ -34,6 +34,13 @@ jobs:
             exit 1
           fi
 
+      - name: Enforce Anti-Bandaid guard
+        run: |
+          if grep -rnE "gdlint:\\s*disable|HACK:|WORKAROUND:|BANDAID|assert_true\\(true\\)" godot/gameplay godot/ui godot/core godot/tests 2>/dev/null; then
+            echo "ERROR: Bandaid suppression, workaround comment, or dummy assert_true(true) detected."
+            exit 1
+          fi
+
       - name: Ensure GUT addon is present for script parsing
         run: |
           if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ]; then
