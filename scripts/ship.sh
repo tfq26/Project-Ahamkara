@@ -150,6 +150,7 @@ ${TAIL_LOG}"
   echo ""
   echo "=== [ship.sh] Running ${WT_DIR}/scripts/qa.sh (attempt ${ATTEMPT}) ==="
   set +e
+  "${WT_DIR}/scripts/fmt.sh" >/dev/null 2>&1 || true
   "${WT_DIR}/scripts/qa.sh" 2>&1 | tee "${QA_LOG}"
   QA_RC="${PIPESTATUS[0]}"
   set -e
