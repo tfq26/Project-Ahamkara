@@ -23,7 +23,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
    #34 locks: dusk/fog mood (low sun, cool fog, warm emissive outpost/
    objective accents), ~10 crimson targets (per lane + objective guards +
    outpost, mixed shields), boot into Caligo with F8 debug swap to gym,
-   sightline tweaks only — no lane re-flow.
+   sightline tweaks only — no lane re-flow. ALSO in #34 (amendment comment):
+   UI scaling fix — HUD auto-fits the window (canvas stretch), UI Scale slider
+   scales all 2D UI, range 50-200% with 100% neutral, saved 1.5 migrates to 1.0.
 3. Phase 4 note: buy Quaternius Pro ($9.99, CC0) for turn-in-place and
    8-directional clips (decision: turning deferred to Phase 4; Standard
    tier has none).
