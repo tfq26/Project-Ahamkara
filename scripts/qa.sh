@@ -2,6 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+echo "qa.sh: testing ${ROOT_DIR}"
 IMAGE="${AHAMKARA_CI_IMAGE:-ahamkara-ci:4.4.1}"
 
 docker run --rm -i -v "${ROOT_DIR}:/workspace:ro" "${IMAGE}" bash -s <<'EOF'

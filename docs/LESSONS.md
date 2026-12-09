@@ -53,3 +53,11 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — Parallel wave streams interleave; triage per-issue logs only
 - **Root Cause:** Three concurrent `opencode run` streams merged in the wave output, making it impossible to attribute failures (one issue's QA lines appeared under another's tail). Per-issue `logs/ship-<id>-*.log` files were unambiguous.
 - **System Upgrade:** `[process rule]` On wave failure, read the per-issue log files; treat the merged wave stream as noise.
+
+## 2026-12-09 — Godot glTF import strips the "_Loop" suffix from animation names
+- **Root Cause:** The glTF convention marks looping via name suffix; Godot's importer strips `_Loop` from clip names and bakes it into `Animation.loop_mode`. The Quaternius UAL clips imported as `Idle`/`Walk` (default library, LOOP_LINEAR), so every `has_animation("Idle_Loop")` check failed even though the library-path resolver was correct.
+- **System Upgrade:** `[godot gotcha]` Assert against imported names, not source-file names - dump `get_animation_library_list()` through the containerized Godot before wiring imported GLB animations.
+
+## 2026-12-09 — qa.sh run from the wrong tree reports main as a false green
+- **Root Cause:** qa.sh tests the repo its own path resolves to; running it from the main checkout while intending to test a worktree silently QA'd the wrong tree (three false greens in one session). qa.sh now prints a `Testing: <root>` banner so mismatches are visible.
+- **System Upgrade:** `[process rule]` Invoke worktree QA by absolute path (`<worktree>/scripts/qa.sh`) and read the banner.
