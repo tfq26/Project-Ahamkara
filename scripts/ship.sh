@@ -136,14 +136,14 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   echo ""
   echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running opencode (${AGENT}) ==="
   if [ "${ATTEMPT}" -eq 1 ]; then
-    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
   else
     TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
     FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --thinking --continue "${FIX_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "${FIX_PROMPT}" < /dev/null) || true
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
