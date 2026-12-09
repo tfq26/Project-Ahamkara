@@ -284,6 +284,7 @@ func _collect_splash_hits(center: Vector3, out_hits: Array[Dictionary]) -> void:
 					"is_crit": false,
 					"killed": bool(result.get("killed", false)),
 					"shield_broken": bool(result.get("shield_broken", false)),
+					"shield_type": int(result.get("shield_type", -1)),
 					"damage_type": _damage_type,
 				}
 			)

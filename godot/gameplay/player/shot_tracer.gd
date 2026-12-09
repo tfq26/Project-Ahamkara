@@ -14,6 +14,8 @@ static func trace(controller: FpsController) -> Dictionary:
 		"is_crit": false,
 		"killed": false,
 		"shield_broken": false,
+		"shield_type": -1,
+		"accepted": false,
 		"attack_type": DamageType.Type.MECH,
 	}
 	var camera: Camera3D = controller.camera
@@ -203,3 +205,5 @@ static func _fill_hit_result(
 	result["is_crit"] = bool(hit_result.get("is_crit", false))
 	result["killed"] = bool(hit_result.get("killed", false))
 	result["shield_broken"] = bool(hit_result.get("shield_broken", false))
+	result["shield_type"] = int(hit_result.get("shield_type", -1))
+	result["accepted"] = bool(hit_result.get("accepted", false))

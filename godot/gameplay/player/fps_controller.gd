@@ -50,6 +50,7 @@ const GRENADE_KEY_HINT: String = "G / LB"
 const GRENADE_SPAWN_HEIGHT_METERS: float = 1.4
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
+const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -563,11 +564,11 @@ func _apply_player_damage(damage: float, attack_type: int) -> void:
 	_sync_vitals(true)
 
 
-func _apply_hit_vitals_feedback(shield_broken: bool, killed: bool, attack_type: int) -> void:
+func _apply_hit_vitals_feedback(shield_broken: bool, killed: bool, shield_type: int) -> void:
 	player_vitals.on_enemy_hit(shield_broken, killed)
 	if shield_broken and combat_audio != null:
 		combat_audio.play_shield_break()
-		if attack_type == DamageType.Type.DOPPLER:
+		if shield_type == DamageType.Type.DOPPLER:
 			combat_audio.play_aoc_pulse()
 	_sync_vitals()
 
@@ -631,10 +632,13 @@ func _handle_target_hit(shot: Dictionary) -> void:
 		weapon_state.get_active_damage_type() if weapon_state != null else DamageType.Type.MECH
 	)
 	var attack_type: int = int(shot.get("attack_type", fallback_type))
+	var shield_type: int = int(shot.get("shield_type", -1))
 	hit_landed.emit(hit_position, damage, is_crit, killed)
 	if combat_audio != null:
 		combat_audio.play_hit(is_crit, killed)
-	_apply_hit_vitals_feedback(shield_broken, killed, attack_type)
+	_apply_hit_vitals_feedback(shield_broken, killed, shield_type)
+	if bool(shot.get("accepted", true)):
+		_apply_aoc_knockback(hit_position, shield_type, attack_type, shield_broken)
 	_spawn_damage_number(hit_position, damage, is_crit)
 
 
@@ -742,9 +746,29 @@ func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) ->
 			ability_data.damage_type if ability_data != null else DamageType.Type.MECH
 		)
 		var damage_type: int = int(hit.get("damage_type", fallback_type))
+		var shield_type: int = int(hit.get("shield_type", -1))
 		hit_landed.emit(hit_position, damage, is_crit, killed)
-		_apply_hit_vitals_feedback(shield_broken, killed, damage_type)
+		_apply_hit_vitals_feedback(shield_broken, killed, shield_type)
+		_apply_aoc_knockback(hit_position, shield_type, damage_type, shield_broken)
 		_spawn_damage_number(hit_position, damage, is_crit)
+
+
+func _apply_aoc_knockback(
+	hit_position: Vector3, shield_type: int, attack_type: int, shield_broken: bool
+) -> void:
+	if shield_type != DamageType.Type.DOPPLER or not player_vitals.is_alive():
+		return
+	var impulse: Vector3 = AocImpulse.compute_charge_nudge(
+		global_position, hit_position, attack_type, shield_broken
+	)
+	if impulse.is_zero_approx():
+		return
+	velocity += impulse
+	if shield_broken:
+		_camera_kick_rad = minf(
+			_camera_kick_rad + deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES),
+			deg_to_rad(MAX_CAMERA_KICK_DEGREES)
+		)
 
 
 func advance_weapon(delta: float) -> void:

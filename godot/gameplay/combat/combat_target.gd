@@ -144,6 +144,7 @@ func _apply_shielded_hit(
 	result["killed"] = killed
 	result["remaining_health"] = _current_health
 	result["shield_broken"] = shield_broken
+	result["shield_type"] = shield_type
 	result["multiplier_applied"] = float(shield_result.get("multiplier_applied", 1.0))
 
 	_trigger_hit_flash(is_crit)
@@ -155,6 +156,8 @@ func _apply_shielded_hit(
 	if shield_broken:
 		if _shield_visual != null:
 			_shield_visual.trigger_shield_break()
+			if shield_type == DamageType.Type.DOPPLER:
+				_shield_visual.trigger_aoc_pulse(0.5, ShieldShellVisual.DOPPLER_COLOR)
 		shield_broken_changed.emit(shield_type, hit_position)
 
 	if killed:
@@ -183,6 +186,7 @@ func _setup_shield() -> void:
 	add_child(_shield_visual)
 	_shield_visual.configure_shield(shield_type, true)
 	_update_shield_visual_ratios()
+	_sync_shield_visual_transform()
 
 
 func _update_shield_visual_ratios() -> void:
@@ -220,6 +224,7 @@ func step_target(delta: float) -> void:
 		return
 
 	_update_strafe(delta)
+	_sync_shield_visual_transform()
 	_update_hit_flash(delta)
 
 
@@ -233,6 +238,12 @@ func _update_strafe(delta: float) -> void:
 		_visual_root.position.x = sin(_strafe_phase) * distance
 	else:
 		_visual_root.position.x = 0.0
+
+
+func _sync_shield_visual_transform() -> void:
+	if _shield_visual == null or _visual_root == null:
+		return
+	_shield_visual.transform = _visual_root.transform
 
 
 func _effective_strafe_distance() -> float:
@@ -325,6 +336,7 @@ func _respawn() -> void:
 		shield_component.reset()
 	if _visual_root != null:
 		_visual_root.position.x = 0.0
+	_sync_shield_visual_transform()
 	_restore_hit_flash_visual()
 	_set_hitboxes_active(true)
 	if _visual_root != null:
