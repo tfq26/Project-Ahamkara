@@ -105,6 +105,8 @@ func apply_hit(
 		_respawn_remaining = maxf(data.respawn_seconds, 0.0)
 		_set_hitboxes_active(false)
 		_restore_hit_flash_visual()
+		if _visual_root != null:
+			_visual_root.visible = false
 		eliminated.emit(hit_position)
 	return result
 
@@ -232,4 +234,6 @@ func _respawn() -> void:
 		_visual_root.position.x = 0.0
 	_restore_hit_flash_visual()
 	_set_hitboxes_active(true)
+	if _visual_root != null:
+		_visual_root.visible = true
 	respawned.emit()

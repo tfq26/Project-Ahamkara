@@ -4,9 +4,11 @@ extends CharacterBody3D
 
 signal ammo_changed(current: int, max_ammo: int, is_reloading: bool)
 signal shot_fired(hit: bool)
+signal hit_landed(hit_position: Vector3, damage: float, is_crit: bool, killed: bool)
 signal ads_changed(ads_blend: float, is_aiming: bool)
 
 const FIRE_RANGE_METERS: float = 120.0
+const FALL_RESPAWN_Y: float = -6.0
 const PITCH_LIMIT_DEGREES: float = 85.0
 const DEFAULT_CAMERA_KICK_RECOVERY_SPEED: float = 14.0
 const MAX_CAMERA_KICK_DEGREES: float = 8.0
@@ -34,15 +36,18 @@ var _suppress_jump_until_release: bool = false
 var _base_fov_degrees: float = 90.0
 var _is_aiming: bool = false
 var _ads_blend: float = 0.0
+var _spawn_transform: Transform3D = Transform3D.IDENTITY
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
 @onready var weapon_viewmodel: WeaponViewmodel = (
 	get_node_or_null("CameraPivot/Camera3D/WeaponViewmodel") as WeaponViewmodel
 )
+@onready var combat_audio: CombatAudio = get_node_or_null("CombatAudio") as CombatAudio
 
 
 func _ready() -> void:
+	_spawn_transform = global_transform
 	if weapon_state == null:
 		weapon_state = WeaponState.new(weapon_data)
 	_sync_ammo(true)
@@ -55,6 +60,14 @@ func _ready() -> void:
 		apply_settings(settings_store.get_settings())
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func respawn_to_spawn() -> void:
+	global_transform = _spawn_transform
+	velocity = Vector3.ZERO
+	_camera_kick_rad = 0.0
+	if camera != null:
+		camera.rotation.x = 0.0
 
 
 func apply_settings(settings: PlayerSettings) -> void:
@@ -172,6 +185,8 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed)
 
 	move_and_slide()
+	if global_position.y < FALL_RESPAWN_Y:
+		respawn_to_spawn()
 	_update_weapon(delta)
 	_update_aim_input()
 	advance_ads(delta)
@@ -191,15 +206,46 @@ func fire_weapon() -> bool:
 	if weapon_state == null or not weapon_state.try_fire():
 		return false
 
+	var was_low_ammo: bool = weapon_state.is_low_ammo()
 	var shot: Dictionary = _trace_shot()
 	var hit: bool = bool(shot.get("hit", false))
 	var end_point: Vector3 = shot.get("end_point", Vector3.INF) as Vector3
 	shot_fired.emit(hit)
+	if combat_audio != null:
+		combat_audio.play_shot(was_low_ammo)
+	_handle_target_hit(shot)
 	if weapon_viewmodel != null:
 		weapon_viewmodel.trigger_shot(end_point)
 		_apply_camera_kick()
 	_sync_ammo()
 	return true
+
+
+func _handle_target_hit(shot: Dictionary) -> void:
+	if not bool(shot.get("target_hit", false)):
+		return
+	var hit_position: Vector3 = shot.get("hit_position", Vector3.ZERO) as Vector3
+	var damage: float = float(shot.get("damage", 0.0))
+	var is_crit: bool = bool(shot.get("is_crit", false))
+	var killed: bool = bool(shot.get("killed", false))
+	hit_landed.emit(hit_position, damage, is_crit, killed)
+	if combat_audio != null:
+		combat_audio.play_hit(is_crit, killed)
+	_spawn_damage_number(hit_position, damage, is_crit)
+
+
+func _spawn_damage_number(hit_position: Vector3, damage: float, is_crit: bool) -> void:
+	if not is_inside_tree():
+		return
+	var parent: Node = get_tree().current_scene
+	if parent == null:
+		parent = get_parent()
+	if parent == null:
+		return
+	var damage_number: DamageNumber3D = DamageNumber3D.new()
+	parent.add_child(damage_number)
+	damage_number.global_position = hit_position + DamageNumber3D.SPAWN_OFFSET
+	damage_number.setup(damage, is_crit)
 
 
 func reload_weapon() -> bool:
@@ -275,6 +321,11 @@ func _trace_shot() -> Dictionary:
 	var result: Dictionary = {
 		"hit": false,
 		"end_point": Vector3.INF,
+		"target_hit": false,
+		"hit_position": Vector3.ZERO,
+		"damage": 0.0,
+		"is_crit": false,
+		"killed": false,
 	}
 	if camera == null or not camera.is_inside_tree() or not Engine.is_in_physics_frame():
 		return result
@@ -296,10 +347,20 @@ func _trace_shot() -> Dictionary:
 
 	result["hit"] = true
 	var hit_position: Variant = hit.get("position", ray_end)
+	var resolved_position: Vector3 = ray_end
 	if hit_position is Vector3:
-		result["end_point"] = hit_position
-	else:
-		result["end_point"] = ray_end
+		resolved_position = hit_position
+	result["end_point"] = resolved_position
+
+	var collider: Object = hit.get("collider") as Object
+	if collider is HitboxZone and weapon_state != null:
+		var zone: HitboxZone = collider as HitboxZone
+		var hit_result: Dictionary = zone.take_hit(weapon_state.data.damage, resolved_position)
+		result["target_hit"] = true
+		result["hit_position"] = resolved_position
+		result["damage"] = float(hit_result.get("damage", 0.0))
+		result["is_crit"] = bool(hit_result.get("is_crit", false))
+		result["killed"] = bool(hit_result.get("killed", false))
 	return result
 
 
@@ -378,9 +439,13 @@ func _sync_ammo(force: bool = false) -> void:
 	var current_ammo: int = weapon_state.ammo_in_mag
 	var max_ammo: int = weapon_state.data.mag_size
 	var reloading: bool = weapon_state.is_reloading
+	var was_reloading: bool = _last_is_reloading
 	if force or current_ammo != _last_ammo or reloading != _last_is_reloading:
 		_last_ammo = current_ammo
 		_last_is_reloading = reloading
 		ammo_changed.emit(current_ammo, max_ammo, reloading)
+	if reloading and not was_reloading and combat_audio != null:
+		combat_audio.play_reload()
 	if weapon_viewmodel != null:
 		weapon_viewmodel.set_reloading(reloading)
+		weapon_viewmodel.set_low_ammo(weapon_state.is_low_ammo())

@@ -2,6 +2,14 @@ class_name CombatHud
 extends Control
 
 const HITMARKER_SECONDS: float = 0.12
+const HITMARKER_BODY_COLOR: Color = Color(1.0, 0.95, 0.85)
+const HITMARKER_CRIT_COLOR: Color = Color(1.0, 0.85, 0.2)
+const HITMARKER_KILL_COLOR: Color = Color(1.0, 0.35, 0.25)
+const HITMARKER_BODY_FONT_SIZE: int = 30
+const HITMARKER_CRIT_FONT_SIZE: int = 40
+const HITMARKER_KILL_FONT_SIZE: int = 46
+const LOW_AMMO_TINT: Color = Color(1.0, 0.3, 0.3)
+const LOW_AMMO_RATIO: float = 0.2
 
 var _crosshair_label: Label
 var _ammo_label: Label
@@ -11,6 +19,8 @@ var _current_ammo: int = 12
 var _max_ammo: int = 12
 var _is_reloading: bool = false
 var _hitmarker_pending: bool = false
+var _pending_hitmarker_color: Color = HITMARKER_BODY_COLOR
+var _pending_hitmarker_font_size: int = HITMARKER_BODY_FONT_SIZE
 
 
 func _ready() -> void:
@@ -31,8 +41,25 @@ func on_ammo_changed(current: int, max_ammo: int, is_reloading: bool) -> void:
 func on_shot_fired(hit: bool) -> void:
 	if not hit:
 		return
+	_flash_hitmarker(HITMARKER_BODY_COLOR, HITMARKER_BODY_FONT_SIZE)
 
+
+func on_hit_landed(_hit_position: Vector3, _damage: float, is_crit: bool, killed: bool) -> void:
+	var color: Color = HITMARKER_BODY_COLOR
+	var font_size: int = HITMARKER_BODY_FONT_SIZE
+	if killed:
+		color = HITMARKER_KILL_COLOR
+		font_size = HITMARKER_KILL_FONT_SIZE
+	elif is_crit:
+		color = HITMARKER_CRIT_COLOR
+		font_size = HITMARKER_CRIT_FONT_SIZE
+	_flash_hitmarker(color, font_size)
+
+
+func _flash_hitmarker(color: Color, font_size: int) -> void:
 	_hitmarker_pending = true
+	_pending_hitmarker_color = color
+	_pending_hitmarker_font_size = font_size
 	if _hitmarker_label != null:
 		_show_hitmarker()
 
@@ -56,6 +83,24 @@ func get_ammo_text() -> String:
 
 func is_hitmarker_visible() -> bool:
 	return _hitmarker_label != null and _hitmarker_label.visible
+
+
+func get_hitmarker_color() -> Color:
+	if _hitmarker_label != null:
+		return _hitmarker_label.modulate
+	return Color.WHITE
+
+
+func get_hitmarker_font_size() -> int:
+	if _hitmarker_label != null:
+		return _hitmarker_label.get_theme_font_size("font_size")
+	return 0
+
+
+func get_ammo_color() -> Color:
+	if _ammo_label != null:
+		return _ammo_label.get_theme_color("font_color")
+	return Color.WHITE
 
 
 func _build_ui() -> void:
@@ -110,8 +155,15 @@ func _make_centered_label(label_name: String, text: String, font_size: int) -> L
 
 
 func _refresh_ammo() -> void:
-	if _ammo_label != null:
-		_ammo_label.text = _format_ammo()
+	if _ammo_label == null:
+		return
+	_ammo_label.text = _format_ammo()
+	var low_ammo: bool = (
+		not _is_reloading
+		and _max_ammo > 0
+		and float(_current_ammo) / float(_max_ammo) <= LOW_AMMO_RATIO
+	)
+	_ammo_label.add_theme_color_override("font_color", LOW_AMMO_TINT if low_ammo else Color.WHITE)
 
 
 func _format_ammo() -> String:
@@ -122,6 +174,8 @@ func _format_ammo() -> String:
 
 func _show_hitmarker() -> void:
 	_hitmarker_pending = false
+	_hitmarker_label.modulate = _pending_hitmarker_color
+	_hitmarker_label.add_theme_font_size_override("font_size", _pending_hitmarker_font_size)
 	_hitmarker_label.visible = true
 	_hitmarker_timer.start()
 

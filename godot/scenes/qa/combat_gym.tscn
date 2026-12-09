@@ -1,9 +1,12 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/magnum_viewmodel.tscn" id="3_vm"]
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="4_pause"]
+[ext_resource type="Script" path="res://gameplay/audio/combat_audio.gd" id="5_audio"]
+[ext_resource type="Script" path="res://gameplay/world/fall_catch_zone.gd" id="6_fall"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_target.tscn" id="7_target"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -18,6 +21,9 @@ height = 1.8
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
 radius = 0.4
 height = 1.8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fall"]
+size = Vector3(140, 1, 140)
 
 [node name="CombatGym" type="Node3D"]
 
@@ -39,7 +45,7 @@ use_collision = true
 size = Vector3(3, 1.5, 1.2)
 
 [node name="CoverCenter" type="CSGBox3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1.0, -10)
 use_collision = true
 size = Vector3(4, 2.0, 1.2)
 
@@ -67,6 +73,30 @@ current = true
 
 [node name="WeaponViewmodel" parent="Player/CameraPivot/Camera3D" instance=ExtResource("3_vm")]
 
+[node name="CombatAudio" type="Node" parent="Player"]
+script = ExtResource("5_audio")
+
+[node name="FallCatchPlane" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4.0, 0)
+script = ExtResource("6_fall")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FallCatchPlane"]
+shape = SubResource("BoxShape3D_fall")
+
+[node name="TargetClose" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.0, 0.0, -3.5)
+
+[node name="TargetMid" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0.0, -9.5)
+
+[node name="TargetLong" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0.0, -17.0)
+
+[node name="TargetStrafe" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.0, -14.5)
+strafe_distance_override = 3.5
+strafe_speed_override = 1.8
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="CombatHud" type="Control" parent="CanvasLayer"]
@@ -91,4 +121,5 @@ script = ExtResource("4_pause")
 [connection signal="ads_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ads_changed"]
 [connection signal="ammo_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ammo_changed"]
 [connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
+[connection signal="hit_landed" from="Player" to="CanvasLayer/CombatHud" method="on_hit_landed"]
 [connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]
