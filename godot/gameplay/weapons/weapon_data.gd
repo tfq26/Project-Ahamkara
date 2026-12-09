@@ -9,6 +9,13 @@ extends Resource
 @export_range(1, 200, 1) var mag_size: int = 12
 @export_range(0.1, 10.0, 0.05) var reload_seconds: float = 1.4
 @export var is_automatic: bool = false
+@export var damage_type: int = DamageType.Type.MECH
+@export_range(1.0, 5.0, 0.05) var crit_multiplier: float = 1.75
+@export var supports_element_toggle: bool = false
+@export var alt_damage_type: int = DamageType.Type.DOPPLER
+@export_range(0.1, 30.0, 0.1) var alt_fire_rate_rps: float = 7.5
+@export_range(0.25, 3.0, 0.05) var alt_damage_scale: float = 1.25
+@export_range(0.5, 3.0, 0.05) var alt_spread_scale: float = 1.35
 
 
 func validate() -> PackedStringArray:
@@ -23,4 +30,17 @@ func validate() -> PackedStringArray:
 		errors.append("mag_size must be > 0")
 	if reload_seconds <= 0.0:
 		errors.append("reload_seconds must be > 0")
+	if not DamageType.is_valid(damage_type):
+		errors.append("damage_type must be a valid DamageType.Type value")
+	if crit_multiplier < 1.0:
+		errors.append("crit_multiplier must be >= 1.0")
+	if supports_element_toggle:
+		if not DamageType.is_valid(alt_damage_type):
+			errors.append("alt_damage_type must be a valid DamageType.Type value")
+		if alt_fire_rate_rps <= 0.0:
+			errors.append("alt_fire_rate_rps must be > 0")
+		if alt_damage_scale <= 0.0:
+			errors.append("alt_damage_scale must be > 0")
+		if alt_spread_scale <= 0.0:
+			errors.append("alt_spread_scale must be > 0")
 	return errors

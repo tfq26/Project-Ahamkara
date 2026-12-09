@@ -13,6 +13,9 @@ extends Resource
 @export_range(0.0, 1.0, 0.05) var bounce_damping: float = 0.45
 @export_range(0, 5, 1) var max_bounces: int = 1
 @export var detonate_on_target_hit: bool = true
+@export var allows_self_damage: bool = false
+@export_range(0.0, 2.0, 0.05) var self_damage_scale: float = 0.0
+@export var damage_type: int = DamageType.Type.MECH
 
 
 func validate() -> PackedStringArray:
@@ -37,4 +40,8 @@ func validate() -> PackedStringArray:
 		errors.append("bounce_damping must be between 0.0 and 1.0")
 	if max_bounces < 0:
 		errors.append("max_bounces must be >= 0")
+	if self_damage_scale < 0.0:
+		errors.append("self_damage_scale must be >= 0")
+	if not DamageType.is_valid(damage_type):
+		errors.append("damage_type must be a valid DamageType.Type value")
 	return errors

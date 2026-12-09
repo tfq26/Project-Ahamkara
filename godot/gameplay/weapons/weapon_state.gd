@@ -12,6 +12,7 @@ var reload_remaining: float = 0.0
 var is_reloading: bool = false
 var auto_reload_pending: bool = false
 var auto_reload_remaining: float = 0.0
+var active_element_slot: int = 0
 
 
 func _init(p_data: WeaponData) -> void:
@@ -43,7 +44,7 @@ func try_fire() -> bool:
 	if not can_fire():
 		return false
 	ammo_in_mag -= 1
-	cooldown_remaining = 1.0 / data.fire_rate_rps
+	cooldown_remaining = 1.0 / get_effective_fire_rate_rps()
 	if ammo_in_mag == 0:
 		auto_reload_pending = true
 		auto_reload_remaining = AUTO_RELOAD_DELAY_SECONDS
@@ -66,3 +67,42 @@ func is_low_ammo(threshold: float = LOW_AMMO_RATIO_THRESHOLD) -> bool:
 		and data.mag_size > 0
 		and float(ammo_in_mag) / float(data.mag_size) <= threshold
 	)
+
+
+func toggle_element() -> bool:
+	if data == null or not data.supports_element_toggle:
+		return false
+	active_element_slot = 1 - active_element_slot
+	return true
+
+
+func is_alt_element_active() -> bool:
+	return data != null and data.supports_element_toggle and active_element_slot == 1
+
+
+func get_active_damage_type() -> int:
+	if is_alt_element_active():
+		return data.alt_damage_type
+	return data.damage_type if data != null else DamageType.Type.MECH
+
+
+func get_effective_fire_rate_rps() -> float:
+	if is_alt_element_active():
+		return data.alt_fire_rate_rps
+	return data.fire_rate_rps if data != null else 0.0
+
+
+func get_effective_damage() -> float:
+	if is_alt_element_active():
+		return data.damage * data.alt_damage_scale
+	return data.damage if data != null else 0.0
+
+
+func get_effective_spread_scale() -> float:
+	if is_alt_element_active():
+		return data.alt_spread_scale
+	return 1.0
+
+
+func get_effective_crit_multiplier() -> float:
+	return data.crit_multiplier if data != null else 1.0

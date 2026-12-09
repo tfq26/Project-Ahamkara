@@ -15,3 +15,6 @@ upward_boost = 3.2
 bounce_damping = 0.45
 max_bounces = 1
 detonate_on_target_hit = true
+allows_self_damage = false
+self_damage_scale = 0.0
+damage_type = 0
