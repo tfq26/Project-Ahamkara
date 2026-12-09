@@ -181,15 +181,39 @@ echo "=== [ship.sh] Committing worktree, squash-merging to main, and pushing ===
 git -C "${WT_DIR}" add -A
 git -C "${WT_DIR}" commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
 
-(
-  flock -x 200
-  cd "${ROOT_DIR}"
-  git fetch origin main >/dev/null 2>&1 || true
-  git merge --ff-only origin/main >/dev/null 2>&1 || true
-  git merge --squash "${BRANCH}"
-  git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
-  GIT_TERMINAL_PROMPT=0 git push origin main
-) 200>/tmp/ahamkara-main-merge.lock
+attempt_locked_merge() {
+  (
+    flock -x 200
+    cd "${ROOT_DIR}"
+    git fetch origin main >/dev/null 2>&1 || true
+    git merge --ff-only origin/main >/dev/null 2>&1 || true
+    if ! git merge --squash "${BRANCH}"; then
+      git reset --merge
+      exit 42
+    fi
+    git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
+    GIT_TERMINAL_PROMPT=0 git push origin main
+  ) 200>/tmp/ahamkara-main-merge.lock
+}
+
+set +e
+attempt_locked_merge
+MERGE_RC=$?
+set -e
+
+if [ "${MERGE_RC}" -eq 42 ]; then
+  echo "=== [ship.sh] Merge conflict with latest main; attempting clean rebase + re-QA ==="
+  if ! git -C "${WT_DIR}" rebase main; then
+    git -C "${WT_DIR}" rebase --abort || true
+    echo "=== [ship.sh] CONFLICT: Rebase failed; preserving worktree ${WT_DIR} for lead review ==="
+    record_ledger "conflict" "${ATTEMPTS_USED}" ""
+    exit 1
+  fi
+  "${WT_DIR}/scripts/qa.sh"
+  attempt_locked_merge
+elif [ "${MERGE_RC}" -ne 0 ]; then
+  exit "${MERGE_RC}"
+fi
 COMMIT_SHA="$(git -C "${ROOT_DIR}" rev-parse --short HEAD)"
 "${ROOT_DIR}/scripts/worktree.sh" clean "${ISSUE_ID}"
 git branch -D "${BRANCH}"
