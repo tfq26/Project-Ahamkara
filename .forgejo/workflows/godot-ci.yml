@@ -70,6 +70,7 @@ jobs:
         env:
           LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
         run: |
+          git config --local --unset-all http.https://git.2helix.org/.extraheader || true
           git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
           git lfs pull
 
@@ -114,6 +115,7 @@ jobs:
         env:
           LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
         run: |
+          git config --local --unset-all http.https://git.2helix.org/.extraheader || true
           git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
           git lfs pull
 
@@ -179,6 +181,7 @@ jobs:
         env:
           LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
         run: |
+          git config --local --unset-all http.https://git.2helix.org/.extraheader || true
           git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
           git lfs pull
 
