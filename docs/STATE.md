@@ -7,8 +7,13 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 ## Now
 - Phase 2 gate passed. Playtest round 4 PASSED ("build feels great, all fixes
   addressed"). #26-#30 all shipped and closed; CI green on fab7fbc.
-- Milestone 3 (Caligo) + refinement wave KICKED OFF. Wave 1 dispatched in
-  parallel:
+- Milestone 3 (Caligo) + refinement wave KICKED OFF. Wave 1 specced and
+  tagged (#31/#32: builder, #33: builder-v4pro). The Dec 9 dispatch was
+  blocked by the daily spend gate ($33.07 vs $8 cap — the whole month's key
+  spend burned that day on lead sessions). The user topped up credits
+  ($35.24 wallet) and approved dispatching the same evening with the daily
+  gate consciously overridden to match the key cap (DAILY_BUDGET_USD=50);
+  the 00:05 UTC auto-dispatch automation was deleted. Wave 1 specs:
   - #31 (builder): enemy identity pass — remove head ball, real-head 1.5x
     crits, crimson + white emissive eyes/core light, state-reactive mesh-fit
     shield rim glow (flare on hit / dim with drain / pop on break), Hit/Death
@@ -31,6 +36,12 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
    Standard tier has none).
 
 ## Watch / Constraints
+- BUDGET REALITY (Dec 9): true month-to-date comes from OpenRouter
+  `/api/v1/key` (usage_monthly $33.28 of $50 key cap -> $16.72 API spend
+  left until 2027-01-01). The key cap — not the credits wallet ($35.24
+  after the user's Dec 9 top-up) — is the binding constraint for the rest
+  of December. logs/monthly-spend.json showed a mirage $0.00 because
+  gate-blocked dispatches never capture figures.
 - `combat_hud.gd` and `weapon_viewmodel.gd` are at the 20-public-method
   gdlint ceiling; `fps_controller.gd` must stay under 1000 lines.
 - Shields do NOT bleed through: a shield must be broken before flesh damage
