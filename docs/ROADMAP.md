@@ -33,6 +33,14 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 
 ---
 
+## Milestone 3.5 — Presentation & Front-End
+*Game-feel and front-door work that makes the Caligo build playable for others. Runs after the Walk-Test gate, before Phase 4.*
+- [ ] **3.5a Title, Map Select & Loading Flow:** Title screen (Play, Settings, Quit) -> map select (Caligo / Combat Gym) -> loading screen with progress bar and tip text. Game boots to the title, F8 stays as the gym shortcut.
+- [ ] **3.5b Character Menu:** Rotating preview of the player model, weapon slot and ability loadout, element choice. No stats or progression (Wish, Phase 7).
+- [ ] **3.5c Controller Rumble:** Haptics on hits, crits, shield breaks, grenade blasts and shots, with a Settings intensity slider (default 50%) and an off switch.
+
+---
+
 ## Phase 4 — Enemies, Bosses & AI
 *Prototype and tune each enemy behavior in `combat_gym.tscn` first, then deploy to Caligo.*
 - [ ] **4.1 Shielded AI Grunts & Navigation (Combat Gym):** `EnemyData` `.tres`, `NavigationRegion3D`, patrol/cover/burst-fire state machine, and 3 **Photon-shield peeker** grunts (patrol between covers, peek-and-burst, stagger on crit) in `combat_gym.tscn` -> **15-Min Mac AI Feel Gate**.
