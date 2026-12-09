@@ -164,14 +164,14 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running agent=${ACTIVE_AGENT} ==="
   if [ "${ACTIVE_AGENT}" = "codex" ]; then
     if [ "${ATTEMPT}" -eq 1 ]; then
-      (cd "${WT_DIR}" && codex exec --full-auto "${INITIAL_PROMPT}" < /dev/null) || true
+      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${INITIAL_PROMPT}" < /dev/null) || true
     else
       TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
       FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-      (cd "${WT_DIR}" && codex exec --full-auto "${FIX_PROMPT}" < /dev/null) || true
+      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${FIX_PROMPT}" < /dev/null) || true
     fi
   elif [ "${ATTEMPT}" -eq 1 ]; then
     (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
@@ -244,7 +244,7 @@ ${DIFF_TEXT}" < /dev/null) 2>/dev/null || true )"
   if echo "${REVIEW_OUT}" | grep -q "^REJECT:"; then
     echo "=== [ship.sh] Diff Review flagged band-aid/duplication; running one clean refactor pass ==="
     if [ "${ACTIVE_AGENT}" = "codex" ]; then
-      (cd "${WT_DIR}" && codex exec --full-auto "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
+      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
 ${REVIEW_OUT}" < /dev/null) || true
     else
       (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:

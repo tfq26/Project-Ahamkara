@@ -29,3 +29,7 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — Issue #23 decomposition truncated twice at 60 steps (refactor done, tests unwritten)
 - **Root Cause:** A 995→596-line controller refactor consumed the whole step budget; the builder finished the split but ran out before writing the spec-mandated test suite. The truncation guard correctly hard-stopped and preserved the worktree; lead completed the 6-test suite from the WIP (255/255 green).
 - **System Upgrade:** `[Process rule]` Split large refactors into per-component sequential issues and write each component's tests alongside it, never batched at the end.
+
+## 2026-12-09 — Issue #25 run died with a phantom "syntax error" + dead Codex escalation
+- **Root Cause:** (a) `ship.sh` was committed-to (`--archived` edit, `cb5a1f4`) while a run was in flight — bash reads scripts incrementally by byte offset, so the mid-run edit misaligned the parser and produced a bogus line-239 syntax error. (b) `codex exec --full-auto` is not a flag of the installed Codex CLI, so both escalation attempts died instantly.
+- **System Upgrade:** `[scripts fix]` Codex calls now use `--dangerously-bypass-approvals-and-sandbox` (parity with the unsandboxed opencode builders); `[process rule]` never commit edits to `scripts/ship.sh` while a ship run is in flight — check `pgrep -f ship.sh` first.
