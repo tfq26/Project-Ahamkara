@@ -192,6 +192,8 @@ func set_low_ammo(low_ammo: bool) -> void:
 	)
 	_set_indicator_color(optic_reticle_dot, indicator_color)
 	_set_indicator_color(rear_status_strip, indicator_color)
+	if element_visuals != null:
+		element_visuals.set_low_ammo_glass(low_ammo)
 
 
 func is_low_ammo() -> bool:
@@ -287,6 +289,7 @@ func _update_element_visuals(delta: float) -> void:
 	if element_visuals == null:
 		return
 	element_visuals.step_visuals(delta)
+	element_visuals.step_glass_flash(delta)
 
 
 func _apply_pose() -> void:

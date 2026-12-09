@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=39 format=3]
 
 [ext_resource type="Script" path="res://gameplay/weapons/weapon_viewmodel.gd" id="1_vm"]
 [ext_resource type="Script" path="res://gameplay/weapons/element_viewmodel_visuals.gd" id="2_elem"]
@@ -132,9 +132,9 @@ height = 0.06
 size = Vector3(0.004, 0.008, 0.14)
 
 [sub_resource type="CylinderMesh" id="Mesh_ElementCore"]
-top_radius = 0.016
-bottom_radius = 0.016
-height = 0.048
+top_radius = 0.014
+bottom_radius = 0.014
+height = 0.038
 radial_segments = 16
 
 [sub_resource type="CylinderMesh" id="Mesh_ElementCoreRing"]
@@ -142,6 +142,17 @@ top_radius = 0.022
 bottom_radius = 0.022
 height = 0.01
 radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="Mat_OpticElementGlass"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.35, 0.97, 1, 0.6)
+emission_enabled = true
+emission = Color(0.35, 0.97, 1, 0.6)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="Mesh_OpticElementGlass"]
+size = Vector3(0.018, 0.01, 0.002)
 
 [sub_resource type="BoxMesh" id="Mesh_ElementFin"]
 size = Vector3(0.003, 0.025, 0.045)
@@ -317,7 +328,7 @@ mesh = SubResource("Mesh_ElementRail")
 material_override = SubResource("Mat_ElementGlow")
 
 [node name="ElementCore" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
-transform = Transform3D(-5.96046e-08, 0, 1, 0, 1, 0, -1, 0, -5.96046e-08, 0, 0.076, 0.005)
+transform = Transform3D(-5.96046e-08, 0, 1, 0, 1, 0, -1, 0, -5.96046e-08, 0, 0.050, 0.005)
 cast_shadow = 0
 mesh = SubResource("Mesh_ElementCore")
 material_override = SubResource("Mat_ElementGlow")
@@ -341,3 +352,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.028, 0.016, -0.14)
 cast_shadow = 0
 mesh = SubResource("Mesh_ElementFin")
 material_override = SubResource("Mat_ElementFin")
+
+[node name="OpticElementGlass" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.078, -0.04)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticElementGlass")
+material_override = SubResource("Mat_OpticElementGlass")

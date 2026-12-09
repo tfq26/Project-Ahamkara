@@ -13,14 +13,21 @@ const SWITCH_DURATION_SECONDS: float = 0.26
 ## Photon core / rail glow — warm amber/orange.
 const PHOTON_CORE_COLOR: Color = Color(1.0, 0.66, 0.16, 1.0)
 const PHOTON_MUZZLE_COLOR: Color = Color(1.0, 0.85, 0.45, 1.0)
+const PHOTON_GLASS_COLOR: Color = Color(1.0, 0.66, 0.16, 0.6)
 
 ## Doppler core / rail glow — violet/purple.
 const DOPPLER_CORE_COLOR: Color = Color(0.74, 0.30, 1.0, 1.0)
 const DOPPLER_MUZZLE_COLOR: Color = Color(0.82, 0.48, 1.0, 1.0)
+const DOPPLER_GLASS_COLOR: Color = Color(0.74, 0.30, 1.0, 0.6)
 
 ## Mech indicator — cyan (matches NOMINAL_INDICATOR_COLOR).
 const MECH_ACCENT_COLOR: Color = Color(0.35, 0.97, 1.0, 1.0)
 const MECH_MUZZLE_COLOR: Color = Color(1.0, 0.941, 0.765, 1.0)
+const MECH_GLASS_COLOR: Color = Color(0.35, 0.97, 1.0, 0.6)
+
+const LOW_AMMO_GLASS_COLOR: Color = Color(1.0, 0.2, 0.2, 0.6)
+const GLASS_FLASH_MULTIPLIER: float = 2.5
+const GLASS_FLASH_DURATION: float = 0.12
 
 const CORE_SPIN_DEGREES_PER_SWITCH: float = 180.0
 const CORE_SPIN_SPEED: float = 18.0
@@ -37,12 +44,15 @@ var _core_rotation_deg: float = 0.0
 var _target_core_rotation_deg: float = 0.0
 var _fin_flare_blend: float = 0.0
 var _ring_pulse_phase: float = 0.0
+var _glass_flash_remaining: float = 0.0
+var _low_ammo_active: bool = false
 
 @onready var _rail_left: MeshInstance3D = get_node_or_null("ElementRailLeft") as MeshInstance3D
 @onready var _rail_right: MeshInstance3D = get_node_or_null("ElementRailRight") as MeshInstance3D
 @onready var _core: MeshInstance3D = get_node_or_null("ElementCore") as MeshInstance3D
 @onready var _core_ring: MeshInstance3D = get_node_or_null("ElementCoreRing") as MeshInstance3D
 @onready var _fins: Node3D = get_node_or_null("DopplerAmpFins") as Node3D
+@onready var _optic_glass: MeshInstance3D = get_node_or_null("OpticElementGlass") as MeshInstance3D
 
 
 func set_element_mode(mode: int, animate_switch: bool = true) -> void:
@@ -56,6 +66,7 @@ func set_element_mode(mode: int, animate_switch: bool = true) -> void:
 		_switch_remaining = SWITCH_DURATION_SECONDS
 		_core_rotation_deg = 0.0
 		_target_core_rotation_deg = CORE_SPIN_DEGREES_PER_SWITCH
+		_glass_flash_remaining = GLASS_FLASH_DURATION
 	else:
 		_switch_remaining = 0.0
 		_current_mode = mode
@@ -135,6 +146,27 @@ func get_tracer_thickness_scale() -> float:
 	return 1.65 if _current_mode == MODE_DOPPLER else 1.0
 
 
+func get_glass_color() -> Color:
+	if _optic_glass == null:
+		return Color.WHITE
+	var material: StandardMaterial3D = _optic_glass.material_override as StandardMaterial3D
+	if material == null:
+		return Color.WHITE
+	return material.albedo_color
+
+
+func set_low_ammo_glass(low_ammo: bool) -> void:
+	_low_ammo_active = low_ammo
+	_apply_glass_color()
+
+
+func step_glass_flash(delta: float) -> void:
+	if _glass_flash_remaining <= 0.0:
+		return
+	_glass_flash_remaining = maxf(0.0, _glass_flash_remaining - delta)
+	_apply_glass_color()
+
+
 func _update_core_spin(delta: float) -> void:
 	if _switch_remaining <= 0.0 and _core_rotation_deg == 0.0:
 		return
@@ -184,6 +216,35 @@ func _apply_mode_colors() -> void:
 	_set_material_color(_rail_right, core_color)
 	_set_material_color(_core, core_color)
 	_set_material_color(_core_ring, core_color)
+	_apply_glass_color()
+
+
+func _apply_glass_color() -> void:
+	if _optic_glass == null:
+		return
+	var material: StandardMaterial3D = _optic_glass.material_override as StandardMaterial3D
+	if material == null:
+		return
+	var base_color: Color
+	if _low_ammo_active:
+		base_color = LOW_AMMO_GLASS_COLOR
+	else:
+		match _current_mode:
+			MODE_PHOTON:
+				base_color = PHOTON_GLASS_COLOR
+			MODE_DOPPLER:
+				base_color = DOPPLER_GLASS_COLOR
+			_:
+				base_color = MECH_GLASS_COLOR
+	var flash_ratio: float = clampf(_glass_flash_remaining / GLASS_FLASH_DURATION, 0.0, 1.0)
+	var flash_bright: float = 1.0 + (GLASS_FLASH_MULTIPLIER - 1.0) * flash_ratio
+	material.albedo_color = Color(base_color.r, base_color.g, base_color.b, base_color.a)
+	material.emission = Color(
+		base_color.r * flash_bright,
+		base_color.g * flash_bright,
+		base_color.b * flash_bright,
+		base_color.a
+	)
 
 
 func _set_material_color(mesh: MeshInstance3D, color: Color) -> void:

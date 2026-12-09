@@ -6,11 +6,16 @@ extends GutTest
 const AUTO_RIFLE_SCENE: PackedScene = preload("res://scenes/weapons/auto_rifle_viewmodel.tscn")
 const PHOTON_CORE: Color = Color(1.0, 0.66, 0.16, 1.0)
 const PHOTON_MUZZLE: Color = Color(1.0, 0.85, 0.45, 1.0)
+const PHOTON_GLASS: Color = Color(1.0, 0.66, 0.16, 0.6)
 const DOPPLER_CORE: Color = Color(0.74, 0.30, 1.0, 1.0)
 const DOPPLER_MUZZLE: Color = Color(0.82, 0.48, 1.0, 1.0)
+const DOPPLER_GLASS: Color = Color(0.74, 0.30, 1.0, 0.6)
 const MECH_ACCENT: Color = Color(0.35, 0.97, 1.0, 1.0)
 const MECH_MUZZLE: Color = Color(1.0, 0.941, 0.765, 1.0)
+const MECH_GLASS: Color = Color(0.35, 0.97, 1.0, 0.6)
 const WARNING_RED: Color = Color(1.0, 0.2, 0.2, 1.0)
+const WARNING_RED_GLASS: Color = Color(1.0, 0.2, 0.2, 0.6)
+const ADS_SIGHT_LINE_Y: float = 0.078
 
 
 func test_element_visuals_constants_are_typed() -> void:
@@ -235,6 +240,145 @@ func test_combat_audio_dispatches_new_cues_headless() -> void:
 	audio.play_aoc_pulse()
 	# Headless dispatch must not crash.
 	assert_eq(audio.get_pool_size(), CombatAudio.POOL_SIZE)
+
+
+func test_optic_glass_node_exists_with_shadows_disabled() -> void:
+	var viewmodel: WeaponViewmodel = _make_viewmodel()
+	var ev_root: Node3D = _get_element_visuals_root(viewmodel)
+	assert_not_null(ev_root, "ElementVisuals should exist")
+
+	var glass: MeshInstance3D = ev_root.get_node_or_null("OpticElementGlass") as MeshInstance3D
+	assert_not_null(glass, "OpticElementGlass should exist in ElementVisuals")
+	assert_eq(
+		glass.cast_shadow,
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"OpticElementGlass must not cast shadows",
+	)
+	assert_not_null(glass.mesh, "OpticElementGlass should have a mesh")
+	var material: StandardMaterial3D = glass.material_override as StandardMaterial3D
+	assert_not_null(material, "OpticElementGlass should use a StandardMaterial3D")
+	assert_eq(material.shading_mode, BaseMaterial3D.SHADING_MODE_UNSHADED)
+	assert_gt(material.transparency, BaseMaterial3D.TRANSPARENCY_DISABLED)
+
+
+func test_optic_glass_tints_amber_in_photon_violet_in_doppler() -> void:
+	var viewmodel: WeaponViewmodel = _make_viewmodel()
+	var ev: ElementViewmodelVisuals = (
+		_get_element_visuals_root(viewmodel) as ElementViewmodelVisuals
+	)
+	assert_not_null(ev, "ElementVisuals must exist")
+
+	ev.set_element_mode(ElementViewmodelVisuals.MODE_PHOTON, false)
+	var photon_color: Color = ev.get_glass_color()
+	assert_true(
+		photon_color.is_equal_approx(PHOTON_GLASS),
+		"Glass should be amber in Photon, got %s" % photon_color,
+	)
+
+	ev.set_element_mode(ElementViewmodelVisuals.MODE_DOPPLER, false)
+	var doppler_color: Color = ev.get_glass_color()
+	assert_true(
+		doppler_color.is_equal_approx(DOPPLER_GLASS),
+		"Glass should be violet in Doppler, got %s" % doppler_color,
+	)
+
+	ev.set_element_mode(ElementViewmodelVisuals.MODE_MECH, false)
+	var mech_color: Color = ev.get_glass_color()
+	assert_true(
+		mech_color.is_equal_approx(MECH_GLASS),
+		"Glass should be cyan in Mech, got %s" % mech_color,
+	)
+
+
+func test_low_ammo_red_overrides_glass_and_clearing_restores_element_color() -> void:
+	var viewmodel: WeaponViewmodel = _make_viewmodel()
+	var ev: ElementViewmodelVisuals = (
+		_get_element_visuals_root(viewmodel) as ElementViewmodelVisuals
+	)
+	assert_not_null(ev, "ElementVisuals must exist")
+
+	ev.set_element_mode(ElementViewmodelVisuals.MODE_PHOTON, false)
+	viewmodel.set_low_ammo(false)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(PHOTON_GLASS),
+		"Glass should be amber in Photon with nominal ammo",
+	)
+
+	viewmodel.set_low_ammo(true)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(WARNING_RED_GLASS),
+		"Low ammo should override glass to red",
+	)
+
+	viewmodel.set_low_ammo(false)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(PHOTON_GLASS),
+		"Clearing low ammo should restore element glass color",
+	)
+
+	# Same for Doppler.
+	ev.set_element_mode(ElementViewmodelVisuals.MODE_DOPPLER, false)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(DOPPLER_GLASS),
+		"Glass should be violet in Doppler with nominal ammo",
+	)
+	viewmodel.set_low_ammo(true)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(WARNING_RED_GLASS),
+		"Low ammo should override Doppler glass to red",
+	)
+	viewmodel.set_low_ammo(false)
+	assert_true(
+		ev.get_glass_color().is_equal_approx(DOPPLER_GLASS),
+		"Clearing low ammo should restore Doppler glass color",
+	)
+
+
+func test_top_hardware_below_ads_sightline_y() -> void:
+	var viewmodel: WeaponViewmodel = _make_viewmodel()
+	var ev_root: Node3D = _get_element_visuals_root(viewmodel)
+	assert_not_null(ev_root, "ElementVisuals should exist")
+
+	# The ElementCore cylinder is oriented along Pivot Y (rotated 90° from its default).
+	# In ElementVisuals-local space:
+	#   Core center is at Y=0.050 (Pivot-relative) with height 0.038 -> top ~0.069
+	#   CoreRing center is at Y=0.020 with height 0.01 -> top ~0.025
+	# Both must be <= ADS_SIGHT_LINE_Y (0.078)
+	var core: MeshInstance3D = ev_root.get_node_or_null("ElementCore") as MeshInstance3D
+	assert_not_null(core, "ElementCore must exist")
+	assert_lt(
+		core.position.y,
+		ADS_SIGHT_LINE_Y,
+		(
+			"ElementCore Y position %f must be below ADS sight line %f"
+			% [core.position.y, ADS_SIGHT_LINE_Y]
+		),
+	)
+
+	var core_ring: MeshInstance3D = ev_root.get_node_or_null("ElementCoreRing") as MeshInstance3D
+	assert_not_null(core_ring, "ElementCoreRing must exist")
+	assert_lt(
+		core_ring.position.y,
+		ADS_SIGHT_LINE_Y,
+		(
+			"ElementCoreRing Y position %f must be below ADS sight line %f"
+			% [core_ring.position.y, ADS_SIGHT_LINE_Y]
+		),
+	)
+
+	# Fins are at Y=0.016, well below sight line.
+	var fins: Node3D = ev_root.get_node_or_null("DopplerAmpFins") as Node3D
+	assert_not_null(fins, "DopplerAmpFins must exist")
+	var fin_left: Node3D = fins.get_node_or_null("FinLeft") as Node3D
+	assert_not_null(fin_left, "FinLeft must exist")
+	assert_lt(
+		fin_left.position.y,
+		ADS_SIGHT_LINE_Y,
+		(
+			"FinLeft Y position %f must be below ADS sight line %f"
+			% [fin_left.position.y, ADS_SIGHT_LINE_Y]
+		),
+	)
 
 
 # ----------------------------------------------------------------- helpers
