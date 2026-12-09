@@ -12,15 +12,13 @@
 3. **Text-Only Scenes:** Save `.tscn` and `.tres` as text. Keep scenes small and modular.
 4. **Skill Loading Rule:** Load **only** the 1–2 `.agents/skills/<name>/SKILL.md` files tagged on the active issue.
 
-## Workflow & Cost Guardrails
-- Work in an isolated Git worktree (`git worktree add`). Keep PRs scoped to 1–3 files when possible.
-- **3-Retry Hard Stop:** If local `gdlint`/GUT or CI fails 3 times on the same issue, stop immediately, log root cause in `docs/LESSONS.md`, and escalate to the Lead Agent (`lead`).
+## Workflow, Model Tiers & Cost Guardrails
+- **Agent Routing (OpenRouter via `opencode.json`):** `lead` (`google/gemini-4-neon`, read-only specs/review) -> `builder` (`amazon/ergo-1.0`) or `builder-cheap` (`deepseek/deepseek-v3.2`) -> `lint` (`qwen/qwen3-coder-next`) -> `qa` (`meta/muse-ember`).
+- Work in an isolated Git worktree (`./scripts/worktree.sh new <id> <slug>`). Keep PRs scoped to 1–3 files when possible.
+- **3-Retry Hard Stop:** If `./scripts/qa.sh` or CI fails 3 times on the same issue, stop immediately, log root cause in `docs/LESSONS.md`, and escalate to `lead`.
 - Every bug fix must add a **failing GUT regression test first**, then the fix.
 
-## Verification Commands
+## Verification Command (1-Command Local Parity with CI Stage 1 & 2)
 ```sh
-gdlint godot/
-gdformat --check godot/
-godot --headless --path godot --import --quit
-godot --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
+./scripts/qa.sh
 ```
