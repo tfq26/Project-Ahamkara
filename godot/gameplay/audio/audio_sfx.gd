@@ -12,6 +12,10 @@ const RELOAD_SECOND_CLICK_SECONDS: float = 0.145
 const HIT_BODY_SECONDS: float = 0.16
 const HIT_CRIT_SECONDS: float = 0.26
 const KILL_CONFIRM_SECONDS: float = 0.4
+const AUTO_RIFLE_SHOT_SECONDS: float = 0.24
+const GRENADE_THROW_SECONDS: float = 0.18
+const GRENADE_BOUNCE_SECONDS: float = 0.11
+const GRENADE_EXPLOSION_SECONDS: float = 0.55
 const OUTPUT_GAIN: float = 0.95
 
 
@@ -92,6 +96,68 @@ static func build_kill_confirm() -> AudioStreamWAV:
 	for i: int in range(samples.size()):
 		var t: float = float(i) / float(SAMPLE_RATE)
 		samples[i] = _confirmation_note(t, 880.0) + _confirmation_note(t - 0.115, 1318.51)
+	return _to_wav(samples)
+
+
+static func build_auto_rifle_shot(low_ammo: bool = false) -> AudioStreamWAV:
+	## Tighter, sharper carbine crack with higher transient snap and leaner
+	## low-end punch vs the Magnum's heavy thump. Low-ammo layers a metallic tick.
+	var samples: PackedFloat32Array = _alloc_samples(AUTO_RIFLE_SHOT_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(5217)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var crack: float = rng.randf_range(-1.0, 1.0) * exp(-t * 68.0)
+		var snap: float = sin(TAU * 2400.0 * t) * exp(-t * 110.0)
+		var lean_thump: float = sin(TAU * (105.0 * t - 40.0 * t * t)) * exp(-t * 14.5)
+		var value: float = crack * 0.58 + snap * 0.32 + lean_thump * 0.55
+		if low_ammo:
+			var tick_time: float = t - 0.04
+			if tick_time >= 0.0:
+				var tick: float = (
+					sin(TAU * 3800.0 * tick_time) + 0.4 * sin(TAU * 5700.0 * tick_time)
+				)
+				value += tick * exp(-tick_time * 95.0) * 0.26
+		samples[i] = value
+	return _to_wav(samples)
+
+
+static func build_grenade_throw() -> AudioStreamWAV:
+	## Crisp mechanical pin/whoosh cue — short burst of broadband noise with a
+	## faint rising tone.
+	var samples: PackedFloat32Array = _alloc_samples(GRENADE_THROW_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(8311)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var noise: float = rng.randf_range(-1.0, 1.0) * exp(-t * 55.0)
+		var whoosh: float = sin(TAU * (600.0 + 2200.0 * t) * t) * exp(-t * 38.0)
+		samples[i] = noise * 0.6 + whoosh * 0.35
+	return _to_wav(samples)
+
+
+static func build_grenade_bounce() -> AudioStreamWAV:
+	## Short metallic clink — two quick partials that ring then die.
+	var samples: PackedFloat32Array = _alloc_samples(GRENADE_BOUNCE_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(9371)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var click: float = rng.randf_range(-1.0, 1.0) * exp(-t * 72.0)
+		var ring1: float = sin(TAU * 3100.0 * t) * exp(-t * 65.0)
+		var ring2: float = sin(TAU * 5200.0 * t) * exp(-t * 90.0)
+		samples[i] = click * 0.5 + ring1 * 0.28 + ring2 * 0.18
+	return _to_wav(samples)
+
+
+static func build_grenade_explosion() -> AudioStreamWAV:
+	## Punchy low-end concussion boom plus crisp debris crackle.
+	var samples: PackedFloat32Array = _alloc_samples(GRENADE_EXPLOSION_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(10453)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var boom: float = sin(TAU * (55.0 * t - 28.0 * t * t)) * exp(-t * 9.5)
+		var sub_pulse: float = sin(TAU * 35.0 * t) * exp(-t * 6.0)
+		var crackle: float = rng.randf_range(-1.0, 1.0) * exp(-t * 28.0)
+		var mid_rumble: float = sin(TAU * 140.0 * t) * exp(-t * 16.0)
+		samples[i] = boom * 0.9 + sub_pulse * 0.35 + crackle * 0.45 + mid_rumble * 0.3
 	return _to_wav(samples)
 
 

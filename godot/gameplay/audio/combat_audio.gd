@@ -11,6 +11,11 @@ const CUE_RELOAD: StringName = &"reload"
 const CUE_HIT_BODY: StringName = &"hit_body"
 const CUE_HIT_CRIT: StringName = &"hit_crit"
 const CUE_KILL_CONFIRM: StringName = &"kill_confirm"
+const CUE_AR_SHOT: StringName = &"ar_shot"
+const CUE_AR_SHOT_LOW_AMMO: StringName = &"ar_shot_low_ammo"
+const CUE_GRENADE_THROW: StringName = &"grenade_throw"
+const CUE_GRENADE_BOUNCE: StringName = &"grenade_bounce"
+const CUE_GRENADE_EXPLOSION: StringName = &"grenade_explosion"
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -24,6 +29,11 @@ func _init() -> void:
 	_streams[CUE_HIT_BODY] = AudioSfx.build_hit_body()
 	_streams[CUE_HIT_CRIT] = AudioSfx.build_hit_crit()
 	_streams[CUE_KILL_CONFIRM] = AudioSfx.build_kill_confirm()
+	_streams[CUE_AR_SHOT] = AudioSfx.build_auto_rifle_shot()
+	_streams[CUE_AR_SHOT_LOW_AMMO] = AudioSfx.build_auto_rifle_shot(true)
+	_streams[CUE_GRENADE_THROW] = AudioSfx.build_grenade_throw()
+	_streams[CUE_GRENADE_BOUNCE] = AudioSfx.build_grenade_bounce()
+	_streams[CUE_GRENADE_EXPLOSION] = AudioSfx.build_grenade_explosion()
 	_build_pool()
 
 
@@ -39,6 +49,22 @@ func play_hit(is_crit: bool, is_kill: bool = false) -> void:
 	_play_cue(CUE_HIT_CRIT if is_crit else CUE_HIT_BODY)
 	if is_kill:
 		_play_cue(CUE_KILL_CONFIRM)
+
+
+func play_auto_rifle_shot(low_ammo: bool = false) -> void:
+	_play_cue(CUE_AR_SHOT_LOW_AMMO if low_ammo else CUE_AR_SHOT)
+
+
+func play_grenade_throw() -> void:
+	_play_cue(CUE_GRENADE_THROW)
+
+
+func play_grenade_bounce() -> void:
+	_play_cue(CUE_GRENADE_BOUNCE)
+
+
+func play_grenade_explosion() -> void:
+	_play_cue(CUE_GRENADE_EXPLOSION)
 
 
 func get_cached_stream(cue_name: StringName) -> AudioStreamWAV:
