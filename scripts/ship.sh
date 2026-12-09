@@ -23,10 +23,10 @@ if [ "${SHIP_SNAPSHOT:-0}" != "1" ]; then
   SNAP_FILE="$(mktemp /tmp/opencode/ship-snapshot-XXXXXXXX.sh)"
   cp "${BASH_SOURCE[0]}" "${SNAP_FILE}"
   chmod +x "${SNAP_FILE}"
-  SHIP_SNAPSHOT=1 SHIP_ROOT_DIR="${ROOT_DIR}" exec bash "${SNAP_FILE}" "$@"
+  SHIP_SNAPSHOT=1 SHIP_ROOT_DIR="${ROOT_DIR}" SNAP_FILE="${SNAP_FILE}" exec bash "${SNAP_FILE}" "$@"
 fi
 ROOT_DIR="${SHIP_ROOT_DIR}"
-trap 'rm -f "${SNAP_FILE}"' EXIT
+trap 'rm -f "${SNAP_FILE:-}"' EXIT
 LOG_DIR="${ROOT_DIR}/logs"
 mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
