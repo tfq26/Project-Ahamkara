@@ -33,3 +33,7 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — Issue #25 run died with a phantom "syntax error" + dead Codex escalation
 - **Root Cause:** (a) `ship.sh` was committed-to (`--archived` edit, `cb5a1f4`) while a run was in flight — bash reads scripts incrementally by byte offset, so the mid-run edit misaligned the parser and produced a bogus line-239 syntax error. (b) `codex exec --full-auto` is not a flag of the installed Codex CLI, so both escalation attempts died instantly.
 - **System Upgrade:** `[scripts fix]` Codex calls now use `--dangerously-bypass-approvals-and-sandbox` (parity with the unsandboxed opencode builders); `[process rule]` never commit edits to `scripts/ship.sh` while a ship run is in flight — check `pgrep -f ship.sh` first.
+
+## 2026-12-09 — CI Stage 4/5 "failure" on 6c56809 was runner contention, not code
+- **Root Cause:** Pushed a second commit (1d1ad0b) to `main` while 6c56809's Stage 4/5 was mid-flight on the single self-hosted runner (`ahamkara-ci`). The newer workflow run took the runner; the older run's in-flight jobs died as "failure." Same hazard class as editing `ship.sh` mid-run.
+- **System Upgrade:** `[process rule]` Before pushing to `main`, check the newest CI run's status on the tip — if stages are in flight, wait. When a superseded SHA shows export/delivery failures, reproduce in `ahamkara-ci:4.4.1` locally before touching code (all three exports + rcodesign passed locally in minutes).
