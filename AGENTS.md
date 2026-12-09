@@ -15,10 +15,13 @@
 ## Workflow, Model Tiers & Cost Guardrails
 - **Agent Routing (OpenRouter via `opencode.json`):** `lead` (`google/gemini-4-neon`, read-only specs/review) -> `builder` (`amazon/ergo-1.0`) or `builder-cheap` (`deepseek/deepseek-v3.2`) -> `lint` (`qwen/qwen3-coder-next`) -> `qa` (`meta/muse-ember`).
 - Work in an isolated Git worktree (`./scripts/worktree.sh new <id> <slug>`). Keep PRs scoped to 1–3 files when possible.
+- **Stop-on-Green:** Once `./scripts/qa.sh` exits 0 and all spec items are complete, immediately output a concise summary and STOP. Do not write throwaway `/tmp` scripts or run manual `docker run` probes.
 - **3-Retry Hard Stop:** If `./scripts/qa.sh` or CI fails 3 times on the same issue, stop immediately, log root cause in `docs/LESSONS.md`, and escalate to `lead`.
 - Every bug fix must add a **failing GUT regression test first**, then the fix.
 
-## Verification Command (1-Command Local Parity with CI Stage 1 & 2)
+## Verification & Inspection Commands
 ```sh
-./scripts/qa.sh
+./scripts/fmt.sh                                  # Format GDScript cleanly inside container
+./scripts/qa.sh                                   # Stage 1 + Stage 2 CI parity check
+./scripts/inspect-run.py --out logs/report.md     # Inspect latest OpenCode turns, cost & thinking
 ```

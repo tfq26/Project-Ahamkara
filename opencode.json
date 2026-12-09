@@ -32,7 +32,10 @@
           "./scripts/qa.sh*": "allow",
           "./scripts/worktree.sh list": "allow",
           "./scripts/ship.sh *": "ask",
-          "*": "ask"
+          "*": "ask",
+          "./scripts/inspect-run.py*": "allow",
+          "cat logs/latest-report.md": "allow",
+          "cat logs/report-*": "allow"
         }
       }
     },
@@ -61,7 +64,8 @@
           "mkdir *": "allow",
           "git commit*": "deny",
           "git push*": "deny",
-          "rm -rf *": "deny"
+          "rm -rf *": "deny",
+          "./scripts/fmt.sh*": "allow"
         }
       }
     },
@@ -89,7 +93,8 @@
           "mkdir *": "allow",
           "git commit*": "deny",
           "git push*": "deny",
-          "rm -rf *": "deny"
+          "rm -rf *": "deny",
+          "./scripts/fmt.sh*": "allow"
         }
       }
     },

@@ -19,6 +19,7 @@ LOG_DIR="${ROOT_DIR}/logs"
 mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 LOG_FILE="${LOG_DIR}/ship-${ISSUE_ID}-${SLUG}-${TS}.log"
+REPORT_FILE="${LOG_DIR}/report-${ISSUE_ID}-${SLUG}-${TS}.md"
 ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log"
 LEDGER_FILE="${LOG_DIR}/runs.jsonl"
 
@@ -61,9 +62,9 @@ record_ledger() {
   local end_epoch
   end_epoch="$(date +%s)"
   local dur=$((end_epoch - START_EPOCH))
-  python3 - "$LEDGER_FILE" "$TS" "$ISSUE_ID" "$SLUG" "$AGENT" "$status" "$attempts" "$dur" "$commit_sha" "$LOG_FILE" << "PY"
+  python3 - "$LEDGER_FILE" "$TS" "$ISSUE_ID" "$SLUG" "$AGENT" "$status" "$attempts" "$dur" "$commit_sha" "$LOG_FILE" "$REPORT_FILE" << "PY"
 import json, sys
-_, ledger, ts, issue_id, slug, agent, status, attempts, dur, sha, logf = sys.argv
+_, ledger, ts, issue_id, slug, agent, status, attempts, dur, sha, logf, repf = sys.argv
 rec = {
     "timestamp": ts,
     "issue_id": issue_id,
@@ -74,10 +75,18 @@ rec = {
     "duration_sec": int(dur),
     "commit_sha": sha,
     "log_file": logf,
+    "report_file": repf,
 }
 with open(ledger, "a", encoding="utf-8") as f:
     f.write(json.dumps(rec) + "\n")
 PY
+}
+
+generate_report() {
+  "${ROOT_DIR}/scripts/inspect-run.py" --dir "${WT_DIR}" --out "${REPORT_FILE}" || true
+  if [ -f "${REPORT_FILE}" ]; then
+    ln -sfn "${REPORT_FILE}" "${LOG_DIR}/latest-report.md"
+  fi
 }
 
 INITIAL_PROMPT="You are executing Issue #${ISSUE_ID} (${SLUG}) inside an isolated Git worktree.
@@ -85,7 +94,8 @@ INITIAL_PROMPT="You are executing Issue #${ISSUE_ID} (${SLUG}) inside an isolate
 Rules:
 - Read AGENTS.md and load only the skills named in the spec below.
 - Write Godot 4.4.1 GDScript with strict static typing and follow Call Down / Signal Up.
-- Run ./scripts/qa.sh before finishing to verify gdlint, gdformat --check, godot --import, and GUT tests.
+- Use ./scripts/fmt.sh to format GDScript and ./scripts/qa.sh to verify Stage 1 + Stage 2.
+- Stop-on-Green: Once ./scripts/qa.sh exits 0 and all spec requirements are implemented, immediately output a concise summary and STOP. Do NOT write throwaway /tmp verification scripts or run extra manual docker run probes.
 - Do NOT run git commit or git push — the outer ship.sh script handles committing, merging, and pushing after QA passes.
 
 Spec:
@@ -99,14 +109,14 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   echo ""
   echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running opencode (${AGENT}) ==="
   if [ "${ATTEMPT}" -eq 1 ]; then
-    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
   else
     TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
-    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, re-run ./scripts/qa.sh until green, and do NOT run git commit or git push.
+    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --continue "${FIX_PROMPT}" < /dev/null) || true
+    (cd "${WT_DIR}" && opencode run --agent "${AGENT}" --auto --thinking --continue "${FIX_PROMPT}" < /dev/null) || true
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
@@ -124,6 +134,8 @@ ${TAIL_LOG}"
   fi
   echo "=== [ship.sh] QA FAILED (exit ${QA_RC}) on attempt ${ATTEMPT}/${MAX_ATTEMPTS} ==="
 done
+
+generate_report
 
 if [ "${QA_PASSED}" -ne 1 ]; then
   echo "=== [ship.sh] ESCALATED: Failed ${MAX_ATTEMPTS} QA attempts. Worktree preserved at ${WT_DIR} for lead review. ==="
@@ -152,4 +164,4 @@ GIT_TERMINAL_PROMPT=0 git push origin main
 git branch -D "${BRANCH}"
 
 record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}"
-echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Forgejo CI will now build & deliver to itch.io. ==="
+echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Report: ${REPORT_FILE} ==="

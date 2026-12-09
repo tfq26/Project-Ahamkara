@@ -6,7 +6,17 @@
 - Every bug fix must start with a **failing GUT test** before applying the fix.
 - Validate all `.tres` data resources under `godot/data/` via their `.validate()` method in tests.
 
+## GUT 9.3.1 Quick Reference (No Need to Probe `/opt/gut`)
+- Signal watching & assertions:
+  - `watch_signals(obj)`
+  - `assert_signal_emitted(obj, "signal_name")`
+  - `assert_signal_emitted_with_parameters(obj, "signal_name", [arg1, arg2])`
+  - `get_signal_emit_count(obj, "signal_name")`
+- Scene/node lifecycle cleanup:
+  - `add_child_autofree(node)` (automatically frees nodes after the test)
+  - `autofree(obj)`
+
 ## Commands
 ```sh
-godot --headless --path godot -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
+./scripts/qa.sh
 ```
