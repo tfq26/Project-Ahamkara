@@ -140,13 +140,13 @@ run_agent() {
     (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${prompt}" < /dev/null) || true
   fi
   sleep 1
-  if tail -n +"$((offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -q "Maximum steps for this agent has been reached"; then
+  if tail -n +"$((offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -qE "Maximum.*steps.*reached"; then
     echo "=== [ship.sh] Agent hit its step limit mid-run — resuming once with --continue ==="
     local resume_offset
     resume_offset="$(wc -l < "${LOG_FILE}" 2>/dev/null || echo 0)"
     (cd "${WT_DIR}" && opencode run --standalone --agent "${AGENT}" --auto --thinking --continue "You ran out of steps mid-run. Review the current worktree state against the original spec, complete ALL remaining requirements, run ./scripts/qa.sh until it exits 0, then output a concise summary and STOP. Do NOT run git commit or git push." < /dev/null) || true
     sleep 1
-    if tail -n +"$((resume_offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -q "Maximum steps for this agent has been reached"; then
+    if tail -n +"$((resume_offset + 1))" "${LOG_FILE}" 2>/dev/null | grep -qE "Maximum.*steps.*reached"; then
       echo "=== [ship.sh] ESCALATED: step limit hit twice on attempt ${ATTEMPT}. Worktree preserved at ${WT_DIR} for lead review. ==="
       exit 1
     fi
