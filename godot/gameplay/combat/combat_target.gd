@@ -19,6 +19,8 @@ var shield_component: HealthShieldComponent
 var _current_health: float = 0.0
 var _is_alive: bool = true
 var _respawn_remaining: float = 0.0
+var _anim_player: AnimationPlayer = null
+var _locomotion_state: int = -1
 var _hit_flash_remaining: float = 0.0
 var _flash_is_crit: bool = false
 var _strafe_phase: float = 0.0
@@ -70,6 +72,8 @@ func _ready() -> void:
 	if _head_material != null:
 		_head_base_albedo = _head_material.albedo_color
 
+	_anim_player = _find_anim_player()
+	_set_locomotion_anim(false)
 	_set_hitboxes_active(true)
 	_setup_shield()
 
@@ -249,6 +253,43 @@ func _update_strafe(delta: float) -> void:
 		_visual_root.position.x = sin(_strafe_phase) * distance
 	else:
 		_visual_root.position.x = 0.0
+	_set_locomotion_anim(distance > 0.0 and speed > 0.0)
+
+
+func _find_anim_player() -> AnimationPlayer:
+	if _visual_root == null:
+		return null
+	var found: Array[Node] = _visual_root.find_children(
+		"AnimationPlayer", "AnimationPlayer", true, false
+	)
+	if found.is_empty():
+		return null
+	return found[0] as AnimationPlayer
+
+
+func _set_locomotion_anim(walking: bool) -> void:
+	if _anim_player == null:
+		return
+	var state: int = 1 if walking else 0
+	if state == _locomotion_state:
+		return
+	# glTF import turns the "Idle_Loop"/"Walk_Loop" suffix into Animation.loop_mode,
+	# so the Quaternius clips resolve under their stripped names "Idle"/"Walk".
+	var anim: StringName = _resolve_locomotion_anim("Walk" if walking else "Idle")
+	if anim.is_empty():
+		return
+	_locomotion_state = state
+	_anim_player.play(anim)
+
+
+func _resolve_locomotion_anim(base: String) -> StringName:
+	if _anim_player.has_animation(base):
+		return StringName(base)
+	for lib in _anim_player.get_animation_library_list():
+		var candidate: String = String(lib) + "/" + base
+		if _anim_player.has_animation(candidate):
+			return StringName(candidate)
+	return &""
 
 
 func _sync_shield_visual_transform() -> void:
