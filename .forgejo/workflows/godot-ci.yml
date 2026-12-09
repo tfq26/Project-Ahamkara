@@ -17,8 +17,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
 
       - name: Lint and format check (GDScript)
         run: |
@@ -67,8 +65,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
+
+      - name: Fetch LFS objects
+        env:
+          LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
+        run: |
+          git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
+          git lfs pull
 
       - name: Ensure GUT addon is present
         run: |
@@ -105,8 +108,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          lfs: true
           fetch-depth: 2
+
+      - name: Fetch LFS objects
+        env:
+          LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
+        run: |
+          git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
+          git lfs pull
 
       - name: Detect visual file changes
         id: changes
@@ -165,8 +174,13 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          lfs: true
+
+      - name: Fetch LFS objects
+        env:
+          LFS_TOKEN: ${{ secrets.LFS_TOKEN }}
+        run: |
+          git remote set-url origin "https://taufeeq26:${LFS_TOKEN}@git.2helix.org/taufeeq26/Project-Ahamkara"
+          git lfs pull
 
       - name: Check export presets
         id: presets
