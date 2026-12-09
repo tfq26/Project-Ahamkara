@@ -83,6 +83,47 @@ func test_reload_overrides_recoil_tilts_pivot_and_locks_slide() -> void:
 	assert_lt(viewmodel.get_reload_blend(), 0.05, "Reload blend should return to 0.0")
 
 
+func test_low_ammo_turns_reticle_and_rear_status_strip_red() -> void:
+	var viewmodel: WeaponViewmodel = _make_viewmodel()
+	var rear_status_strip: MeshInstance3D = (
+		viewmodel.get_node_or_null("Pivot/Slide/RearStatusStrip") as MeshInstance3D
+	)
+	assert_not_null(rear_status_strip, "RearStatusStrip should exist on the back of the slide")
+	assert_eq(
+		rear_status_strip.cast_shadow,
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+		"RearStatusStrip should not cast shadows"
+	)
+	assert_not_null(
+		viewmodel.get_node_or_null("Pivot/OpticReticleDot"), "OpticReticleDot should stay in place"
+	)
+	assert_false(viewmodel.is_low_ammo(), "Viewmodel should start in the nominal ammo state")
+
+	var warning_red: Color = Color(1.0, 0.2, 0.2, 1.0)
+	viewmodel.set_low_ammo(true)
+	assert_true(viewmodel.is_low_ammo(), "Low-ammo state should be tracked")
+	assert_true(
+		viewmodel.get_reticle_color().is_equal_approx(warning_red),
+		"Low ammo should turn the optic reticle red"
+	)
+	assert_true(
+		viewmodel.get_status_strip_color().is_equal_approx(warning_red),
+		"Low ammo should turn the rear status strip red"
+	)
+
+	var nominal_cyan: Color = Color(0.35, 0.97, 1.0, 1.0)
+	viewmodel.set_low_ammo(false)
+	assert_false(viewmodel.is_low_ammo(), "Nominal ammo state should be restored")
+	assert_true(
+		viewmodel.get_reticle_color().is_equal_approx(nominal_cyan),
+		"Nominal ammo should restore the cyan optic reticle"
+	)
+	assert_true(
+		viewmodel.get_status_strip_color().is_equal_approx(nominal_cyan),
+		"Nominal ammo should restore the cyan rear status strip"
+	)
+
+
 func test_controller_drives_viewmodel_and_camera_kick_with_signals_intact() -> void:
 	var controller: FpsController = _make_controller_with_viewmodel(_make_weapon_data())
 	var viewmodel: WeaponViewmodel = controller.weapon_viewmodel

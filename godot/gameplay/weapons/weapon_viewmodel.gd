@@ -6,6 +6,8 @@ extends Node3D
 const BREATH_CYCLES_PER_SECOND: float = 0.25
 const TRACER_THICKNESS_METERS: float = 0.004
 const MIN_TRACER_LENGTH_METERS: float = 0.01
+const NOMINAL_INDICATOR_COLOR: Color = Color(0.35, 0.97, 1.0, 1.0)
+const LOW_AMMO_INDICATOR_COLOR: Color = Color(1.0, 0.2, 0.2, 1.0)
 
 var data: ViewmodelData = preload("res://data/weapons/magnum_viewmodel.tres")
 
@@ -25,6 +27,7 @@ var _bob_weight: float = 0.0
 var _idle_time: float = 0.0
 var _ads_blend: float = 0.0
 var _aiming: bool = false
+var _low_ammo: bool = false
 var _tracers: Array[TracerStreak] = []
 
 @onready var pivot: Node3D = get_node_or_null("Pivot") as Node3D
@@ -35,6 +38,11 @@ var _tracers: Array[TracerStreak] = []
 )
 @onready var muzzle_flash_light: OmniLight3D = (
 	get_node_or_null("Pivot/MuzzlePoint/MuzzleFlashLight") as OmniLight3D
+)
+@onready
+var optic_reticle_dot: MeshInstance3D = get_node_or_null("Pivot/OpticReticleDot") as MeshInstance3D
+@onready var rear_status_strip: MeshInstance3D = (
+	get_node_or_null("Pivot/Slide/RearStatusStrip") as MeshInstance3D
 )
 
 
@@ -50,6 +58,8 @@ func _ready() -> void:
 		data = ViewmodelData.new()
 	if slide_node != null:
 		_slide_rest_position = slide_node.position
+	_duplicate_indicator_material(optic_reticle_dot)
+	_duplicate_indicator_material(rear_status_strip)
 	_apply_pose()
 
 
@@ -144,6 +154,25 @@ func is_muzzle_flash_active() -> bool:
 
 func is_reloading() -> bool:
 	return _reloading
+
+
+func set_low_ammo(low_ammo: bool) -> void:
+	_low_ammo = low_ammo
+	var indicator_color: Color = LOW_AMMO_INDICATOR_COLOR if low_ammo else NOMINAL_INDICATOR_COLOR
+	_set_indicator_color(optic_reticle_dot, indicator_color)
+	_set_indicator_color(rear_status_strip, indicator_color)
+
+
+func is_low_ammo() -> bool:
+	return _low_ammo
+
+
+func get_reticle_color() -> Color:
+	return _get_indicator_color(optic_reticle_dot)
+
+
+func get_status_strip_color() -> Color:
+	return _get_indicator_color(rear_status_strip)
 
 
 func _update_ads(delta: float) -> void:
@@ -274,6 +303,31 @@ func _apply_muzzle_flash_pose() -> void:
 		muzzle_flash_light.visible = flash_visible
 		if flash_visible:
 			muzzle_flash_light.light_energy = flash_ratio * 3.0
+
+
+func _duplicate_indicator_material(indicator: MeshInstance3D) -> void:
+	if indicator == null or indicator.material_override == null:
+		return
+	indicator.material_override = indicator.material_override.duplicate()
+
+
+func _set_indicator_color(indicator: MeshInstance3D, color: Color) -> void:
+	if indicator == null:
+		return
+	var material: StandardMaterial3D = indicator.material_override as StandardMaterial3D
+	if material == null:
+		return
+	material.albedo_color = color
+	material.emission = color
+
+
+func _get_indicator_color(indicator: MeshInstance3D) -> Color:
+	if indicator == null:
+		return Color.WHITE
+	var material: StandardMaterial3D = indicator.material_override as StandardMaterial3D
+	if material == null:
+		return Color.WHITE
+	return material.albedo_color
 
 
 func _spawn_tracer(impact_point: Vector3) -> void:
