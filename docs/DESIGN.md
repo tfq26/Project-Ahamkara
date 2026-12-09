@@ -30,6 +30,13 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
   - *Default (Active Vent/Siphon):* `100` Core Plating HP (restored via kills/healing/stations, not passive regen) + `80` Active Capacitor Shield (`2.5s` delay, shaved down by hitting/breaking enemy shields).
   - *Alternate Playstyle (Future Variant — Momentum Surge):* Low passive shield (`60`) + decaying **Over-Shield segments** earned from crits, slides, and kills.
 
+### Deployable Element Barriers (Phase 2.2 — Locked Design)
+- **Deploy:** Quick-cast at the player's feet (`F` M&K / `RB / R1` controller) with a fast raise animation — Titan Barricade muscle memory.
+- **Economy:** One cooldown slot (~`25s` recharge, grenade-style ability). Barriers persist in the world after death; the cooldown resets fresh on respawn.
+- **Cover:** Full cover for now (blocks movement + bullets, destructible, visible HP pool); per-element blocking rules arrive with Phase 4 AI (e.g. one-way cover variants).
+- **Element stance:** One kit, element-swappable — the barrier deploys in the AR's current element stance (`V` / hold-reload flips both together, one button, one mental model).
+- **HUD:** One shared tabbed ability widget (bottom-left) that swaps between grenade and barrier pages, tinted to each ability's element.
+
 ## Match Premise: Gather -> Boss -> Evac
 
 | Phase | Core Gameplay Loop |
@@ -46,6 +53,8 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **Top-Down Plan:** See [`caligo-map-plan.svg`](caligo-map-plan.svg).
 - **3-Lane Layout:** Central concourse, collapsed research wing, and transformer service route connected by two cross-links.
 - **Objectives:** Two contested outposts on side routes, central boss site where lanes converge (with multiple approaches to discourage passive ambushes), clue sites, and Evac return routes to home bases.
+- **Mood (Locked):** Hunger Games-style curated arena meets Halo Infinite's *Recharge* / *Live Fire* / *Fragmentation* — a luscious, living landscape where corporate buildings, functioning labs, and active science experiments surround the firefight.
+- **Traversal & Secrets (Locked):** Balanced verticality tuned per zone — each area has a distinct, readable identity so knowing *where* an enemy is tells you *how* to fight them. Includes secret passages and tunnels whose entrances must be **shot open first**, unlockable doors, and areas that unlock when a match phase completes. Wall-running layered onto slide/movement tech is planned future tech (post-Phase-3 movement phase).
 - **Greybox Authoring:** Built directly in **Godot CSG / TrenchBroom (`FuncGodot`)** so cover heights, sightlines, and FOV are tuned in-engine before Blender art passes.
 
 ## 7-Phase Feasibility Ladder

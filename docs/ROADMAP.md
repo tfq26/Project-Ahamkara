@@ -35,7 +35,7 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 
 ## Phase 4 — Enemies, Bosses & AI
 *Prototype and tune each enemy behavior in `combat_gym.tscn` first, then deploy to Caligo.*
-- [ ] **4.1 Shielded AI Grunts & Navigation (Combat Gym):** `EnemyData` `.tres`, `NavigationRegion3D`, patrol/cover/burst-fire state machine, and 3 shielded grunts in `combat_gym.tscn` -> **15-Min Mac AI Feel Gate**.
+- [ ] **4.1 Shielded AI Grunts & Navigation (Combat Gym):** `EnemyData` `.tres`, `NavigationRegion3D`, patrol/cover/burst-fire state machine, and 3 **Photon-shield peeker** grunts (patrol between covers, peek-and-burst, stagger on crit) in `combat_gym.tscn` -> **15-Min Mac AI Feel Gate**.
 - [ ] **4.2 Enemy Archetypes & Defense Turrets:** Distinct AI roles (Rushers, Snipers, Automated Outpost Turrets) tuned against our weapon effectiveness matrix.
 - [ ] **4.3 Shared Boss Encounter:** Central boss with shield/immunity phases, weak-point mechanics, and capped damage stacks -> **Boss Combat Playtest Gate**.
 
