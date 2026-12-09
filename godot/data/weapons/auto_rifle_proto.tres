@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"auto_rifle_proto"
+display_name = "Prototype Auto Rifle"
+damage = 20.0
+fire_rate_rps = 10.0
+mag_size = 32
+reload_seconds = 1.65
+is_automatic = true

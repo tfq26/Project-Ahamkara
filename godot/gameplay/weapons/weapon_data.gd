@@ -8,6 +8,7 @@ extends Resource
 @export_range(0.1, 30.0, 0.1) var fire_rate_rps: float = 2.5
 @export_range(1, 200, 1) var mag_size: int = 12
 @export_range(0.1, 10.0, 0.05) var reload_seconds: float = 1.4
+@export var is_automatic: bool = false
 
 
 func validate() -> PackedStringArray:
