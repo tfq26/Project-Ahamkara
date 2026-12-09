@@ -53,29 +53,39 @@ def main() -> int:
 
     payload = {
         "model": args.model,
-        "max_tokens": 350,
+        "max_tokens": 500,
         "messages": [{"role": "user", "content": content}],
     }
-    req = urllib.request.Request(
-        "https://openrouter.ai/api/v1/chat/completions",
-        data=json.dumps(payload).encode("utf-8"),
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-            "User-Agent": "Ahamkara-VisualQA/1.0",
-        },
-    )
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        raw = json.loads(resp.read().decode("utf-8"))
-    reply = (raw["choices"][0]["message"].get("content") or "").strip()
+    reply = ""
+    for attempt in range(2):
+        req = urllib.request.Request(
+            "https://openrouter.ai/api/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {key}",
+                "Content-Type": "application/json",
+                "User-Agent": "Ahamkara-VisualQA/1.0",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw = json.loads(resp.read().decode("utf-8"))
+        reply = (raw["choices"][0]["message"].get("content") or "").strip()
+        if "{" in reply and "}" in reply:
+            break
+        print(f"WARN: Visual QA attempt {attempt + 1} returned non-JSON: {reply!r}")
     print("STAGE3_VISUAL_QA:", reply)
 
     start, end = reply.find("{"), reply.rfind("}")
-    if start != -1 and end != -1:
-        verdict = json.loads(reply[start : end + 1])
-        if not verdict.get("pass", True):
-            print("ERROR: Visual QA flagged a visual defect:", verdict.get("issues"))
-            return 1
+    if start == -1 or end == -1:
+        print("ERROR: Visual QA returned no JSON verdict.")
+        return 1
+    verdict = json.loads(reply[start : end + 1])
+    if "pass" not in verdict or not isinstance(verdict["pass"], bool):
+        print("ERROR: Visual QA JSON missing boolean 'pass' field:", verdict)
+        return 1
+    if not verdict["pass"]:
+        print("ERROR: Visual QA flagged a visual defect:", verdict.get("issues"))
+        return 1
     return 0
 
 

@@ -242,10 +242,4 @@ record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}"
 if [ -x "${ROOT_DIR}/scripts/forgejo-issue.sh" ]; then
   "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
 fi
-if [ -x "${ROOT_DIR}/scripts/forgejo-issue.sh" ]; then
-  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
-fi
-if [ -x "${ROOT_DIR}/scripts/forgejo-issue.sh" ]; then
-  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
-fi
 echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Report: ${REPORT_FILE} ==="
