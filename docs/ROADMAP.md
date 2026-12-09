@@ -49,6 +49,13 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 
 ---
 
+## Phase 4.5 — Movement & First-Person Feel
+*Runs after Phase 4 so enemies are fighting back before movement is locked. Movement is tuned against Titanfall 2 acceleration and Destiny weapon feel. Arms rig source: WRAD ARMS (CC0, IK) to start, with the Quaternius-style clip set to be decided.*
+- [ ] **4.5a Titanfall-style Movement Tuning:** Faster acceleration and stopping, momentum carried through slides and jumps, less camera jitter on landing.
+- [ ] **4.5b First-Person Arms Rig & Clips:** Import a CC0 arms rig, retarget it to the viewmodel, and add keyframed clips for reload, weapon swap, sprint pose and ADS over the existing procedural sway and recoil.
+
+---
+
 ## Phase 5 — Networking, Objectives & Mechanics Tuning
 - [ ] **5.1 Dedicated 60 Hz Server & Netfox Prediction:** Headless Godot 4.4.1 Linux dedicated server, ENet transport, Netfox `RollbackSynchronizer`, server-authoritative hit/damage validation, and 6-bot CI soak test.
 - [ ] **5.2 Gather Phase (Outposts & Intel Economy):** 2 contested side outposts generating **Access Progress** (`2x` when holding both) and spendable **Intel Stock** (1 turret or 2 AI grunts).
