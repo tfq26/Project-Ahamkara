@@ -197,6 +197,7 @@ func _build_controls_panel(parent: Control) -> void:
 	_add_control_row(grid, "Sprint", "Shift", "L3")
 	_add_control_row(grid, "Crouch / Slide", "C / Ctrl", "Circle (B)")
 	_add_control_row(grid, "Frag Grenade", "G", "LB (L1)")
+	_add_control_row(grid, "Deploy Barrier", "F", "RB (R1)")
 	_add_control_row(grid, "Pause", "Esc", "Start / Menu")
 
 	_controls_back_button = _make_button("Back", _on_back_to_main_pressed)

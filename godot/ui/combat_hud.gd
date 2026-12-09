@@ -49,6 +49,12 @@ func _ready() -> void:
 		_ability_cooldown_remaining,
 		_ability_cooldown_total,
 	)
+	on_barrier_changed(
+		_barrier_display_name,
+		_barrier_key_hint,
+		_barrier_cooldown_remaining,
+		_barrier_cooldown_total,
+	)
 	on_reticle_updated(
 		_reticle_weapon_style,
 		_reticle_target_hovered,
@@ -276,8 +282,9 @@ func _build_ui() -> void:
 	_holstered_label.add_theme_color_override("font_color", Color(0.86, 0.91, 0.97))
 	add_child(_holstered_label)
 
-	_ability_widget = AbilityHudWidget.new()
+	_ability_widget = AbilityStackWidget.new()
 	_ability_widget.name = "AbilityHudWidget"
+	_ability_stack = _ability_widget as AbilityStackWidget
 	add_child(_ability_widget)
 
 	_vitals_widget = VitalsHudWidget.new()
@@ -298,6 +305,8 @@ func _build_ui() -> void:
 	_hitmarker_timer.one_shot = true
 	_hitmarker_timer.timeout.connect(_on_hitmarker_timeout)
 	add_child(_hitmarker_timer)
+
+	_build_blind_flash_overlay()
 
 
 func _make_loadout_label(

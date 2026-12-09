@@ -38,6 +38,10 @@ signal vitals_changed(
 	is_recharging: bool,
 )
 signal element_changed(damage_type: int, supports_toggle: bool)
+signal barrier_changed(
+	display_name: String, key_hint: String, cooldown_remaining: float, cooldown_total: float
+)
+signal barrier_blind_triggered(duration_seconds: float)
 
 const FIRE_RANGE_METERS: float = 120.0
 const FALL_RESPAWN_Y: float = -6.0
@@ -50,6 +54,9 @@ const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
 const ELEMENT_TOGGLE_HOLD_SECONDS: float = 0.35
 const GRENADE_KEY_HINT: String = "G / LB"
 const GRENADE_SPAWN_HEIGHT_METERS: float = 1.4
+const BARRIER_KEY_HINT: String = "F / RB"
+const BARRIER_DEPLOY_FORWARD_METERS: float = 1.1
+const BARRIER_BLIND_FLASH_SECONDS: float = 0.55
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
 const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
@@ -148,6 +155,7 @@ func _create_components() -> void:
 	weapon_rig.bloom_changed.connect(shot_bloom_added.emit)
 	weapon_rig.loadout_changed.connect(loadout_changed.emit)
 	weapon_rig.element_changed.connect(element_changed.emit)
+	weapon_rig.element_changed.connect(_sync_barrier_element)
 	weapon_rig.ads_changed.connect(ads_changed.emit)
 	weapon_rig.reticle_updated.connect(reticle_updated.emit)
 	weapon_rig.impact_resolved.connect(_handle_target_hit)
@@ -175,6 +183,10 @@ func _create_components() -> void:
 	ability_runner.ability_changed.connect(ability_changed.emit)
 	ability_runner.detonated.connect(_on_grenade_detonated)
 	ability_runner.self_damage.connect(_apply_player_damage)
+	ability_runner.setup_barrier(AbilityRunner.BARRIER_MECH_DATA, BARRIER_KEY_HINT)
+	ability_runner.barrier_changed.connect(barrier_changed.emit)
+	ability_runner.barrier_blinded.connect(_on_barrier_blinded)
+	ability_runner.barrier_doppler_pulse.connect(_on_barrier_doppler_pulse)
 	_components_ready = true
 	ability_runner.sync_state()
 
@@ -185,6 +197,8 @@ func respawn_to_spawn() -> void:
 	_camera_kick_rad = 0.0
 	if camera != null:
 		camera.rotation.x = 0.0
+	if ability_runner != null:
+		ability_runner.reset_barrier_cooldown()
 
 
 func apply_settings(settings: PlayerSettings) -> void:
@@ -221,11 +235,6 @@ func is_jump_suppressed() -> bool:
 func set_aiming(aiming: bool) -> void:
 	if weapon_rig != null:
 		weapon_rig.set_aiming(aiming)
-
-
-func toggle_aiming() -> void:
-	if weapon_rig != null:
-		weapon_rig.toggle_aiming()
 
 
 func is_aiming() -> bool:
@@ -307,6 +316,9 @@ func _physics_process(delta: float) -> void:
 
 	if Input.is_action_just_pressed("grenade"):
 		throw_grenade()
+
+	if Input.is_action_just_pressed("deploy_barrier"):
+		deploy_barrier()
 
 	move_and_slide()
 	if global_position.y < FALL_RESPAWN_Y:
@@ -423,13 +435,16 @@ func _handle_target_hit(shot: Dictionary) -> void:
 	)
 	var attack_type: int = int(shot.get("attack_type", fallback_type))
 	var shield_type: int = int(shot.get("shield_type", -1))
+	var is_barrier_hit: bool = bool(shot.get("is_barrier", false))
 	hit_landed.emit(hit_position, damage, is_crit, killed)
 	if combat_audio != null:
 		combat_audio.play_hit(is_crit, killed)
-	_apply_hit_vitals_feedback(shield_broken, killed, shield_type)
+	if not is_barrier_hit:
+		_apply_hit_vitals_feedback(shield_broken, killed, shield_type)
 	if bool(shot.get("accepted", true)):
 		_apply_aoc_knockback(hit_position, shield_type, attack_type, shield_broken)
-	_spawn_damage_number(hit_position, damage, is_crit)
+	if damage > 0.0:
+		_spawn_damage_number(hit_position, damage, is_crit)
 
 
 func _spawn_damage_number(hit_position: Vector3, damage: float, is_crit: bool) -> void:
@@ -462,6 +477,51 @@ func throw_grenade() -> bool:
 	)
 
 
+func deploy_barrier() -> bool:
+	if _is_weapon_swapping() or ability_runner == null or not player_vitals.is_alive():
+		return false
+	var element_type: int = DamageType.Type.MECH
+	if weapon_state != null:
+		element_type = weapon_state.get_active_damage_type()
+	var forward: Vector3 = -global_transform.basis.z
+	if camera != null:
+		var flat_forward: Vector3 = -camera.global_transform.basis.z
+		flat_forward.y = 0.0
+		if flat_forward.length_squared() > 0.001:
+			forward = flat_forward.normalized()
+	var origin: Vector3 = global_position + forward * BARRIER_DEPLOY_FORWARD_METERS
+	return ability_runner.try_deploy_barrier(origin, forward, get_parent(), element_type)
+
+
+func _sync_barrier_element(damage_type: int, _supports_toggle: bool) -> void:
+	if ability_runner != null:
+		ability_runner.set_barrier_element(damage_type)
+
+
+func _on_barrier_blinded(position: Vector3, radius: float) -> void:
+	if not player_vitals.is_alive() or radius <= 0.0:
+		return
+	if global_position.distance_to(position) <= radius:
+		barrier_blind_triggered.emit(BARRIER_BLIND_FLASH_SECONDS)
+
+
+func _on_barrier_doppler_pulse(
+	origin: Vector3, full_impulse_mps: float, full_radius_m: float, cutoff_radius_m: float
+) -> void:
+	if not player_vitals.is_alive():
+		return
+	var impulse: Vector3 = AocImpulse.compute_impulse(
+		global_position, origin, full_impulse_mps, full_radius_m, cutoff_radius_m
+	)
+	if impulse.is_zero_approx():
+		return
+	velocity += impulse
+	_camera_kick_rad = minf(
+		_camera_kick_rad + deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES),
+		deg_to_rad(MAX_CAMERA_KICK_DEGREES)
+	)
+
+
 func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) -> void:
 	if combat_audio != null:
 		combat_audio.play_grenade_explosion()
@@ -480,6 +540,24 @@ func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) ->
 		_apply_hit_vitals_feedback(shield_broken, killed, shield_type)
 		_apply_aoc_knockback(hit_position, shield_type, damage_type, shield_broken)
 		_spawn_damage_number(hit_position, damage, is_crit)
+	_apply_barrier_splash(impact_position)
+
+
+func _apply_barrier_splash(impact_position: Vector3) -> void:
+	if ability_runner == null or ability_data == null:
+		return
+	for barrier: DeployableBarrier in ability_runner.active_barriers:
+		if not is_instance_valid(barrier) or barrier.is_destroyed():
+			continue
+		if barrier.global_position.distance_to(impact_position) > ability_data.blast_radius:
+			continue
+		var barrier_hit: Dictionary = barrier.take_hit(
+			ability_data.max_damage, impact_position, ability_data.damage_type, Vector3.UP
+		)
+		var dealt: float = float(barrier_hit.get("damage_dealt", 0.0))
+		hit_landed.emit(impact_position, dealt, false, false)
+		if dealt > 0.0:
+			_spawn_damage_number(impact_position, dealt, false)
 
 
 func _apply_aoc_knockback(

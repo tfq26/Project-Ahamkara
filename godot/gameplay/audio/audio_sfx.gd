@@ -20,6 +20,7 @@ const AOC_PULSE_SECONDS: float = 0.48
 const GRENADE_THROW_SECONDS: float = 0.18
 const GRENADE_BOUNCE_SECONDS: float = 0.11
 const GRENADE_EXPLOSION_SECONDS: float = 0.55
+const BARRIER_DEPLOY_SECONDS: float = 0.38
 const OUTPUT_GAIN: float = 0.95
 
 
@@ -236,6 +237,21 @@ static func build_grenade_explosion() -> AudioStreamWAV:
 		var crackle: float = rng.randf_range(-1.0, 1.0) * exp(-t * 28.0)
 		var mid_rumble: float = sin(TAU * 140.0 * t) * exp(-t * 16.0)
 		samples[i] = boom * 0.9 + sub_pulse * 0.35 + crackle * 0.45 + mid_rumble * 0.3
+	return _to_wav(samples)
+
+
+static func build_barrier_deploy() -> AudioStreamWAV:
+	## Rising hard-light brace: mechanical thunk followed by a short energy ramp.
+	var samples: PackedFloat32Array = _alloc_samples(BARRIER_DEPLOY_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(12211)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var thunk: float = sin(TAU * 95.0 * t) * exp(-t * 24.0)
+		var brace_noise: float = rng.randf_range(-0.7, 0.7) * exp(-t * 34.0)
+		var rise: float = (
+			sin(TAU * lerpf(280.0, 920.0, t / BARRIER_DEPLOY_SECONDS) * t) * exp(-t * 8.0)
+		)
+		samples[i] = thunk * 0.75 + brace_noise * 0.35 + rise * 0.4
 	return _to_wav(samples)
 
 

@@ -10,6 +10,7 @@ const BAR_HEIGHT: float = 8.0
 const CORNER_RADIUS: int = 4
 
 var _panel: PanelContainer
+var _content_vbox: VBoxContainer
 var _title_label: Label
 var _bar_bg: ColorRect
 var _bar_fill: ColorRect
@@ -46,22 +47,22 @@ func _build_ui() -> void:
 	_panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(_panel)
 
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.name = "AbilityVBox"
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_theme_constant_override("separation", 4)
-	_panel.add_child(vbox)
+	_content_vbox = VBoxContainer.new()
+	_content_vbox.name = "AbilityVBox"
+	_content_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content_vbox.add_theme_constant_override("separation", 4)
+	_panel.add_child(_content_vbox)
 
 	_title_label = _make_outlined_label("AbilityTitle", 16, HORIZONTAL_ALIGNMENT_LEFT)
 	_title_label.text = "[G / LB]  FRAG"
-	vbox.add_child(_title_label)
+	_content_vbox.add_child(_title_label)
 
 	_bar_bg = ColorRect.new()
 	_bar_bg.name = "BarBg"
 	_bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_bg.color = Color(0.14, 0.17, 0.22, 0.85)
 	_bar_bg.custom_minimum_size = Vector2(0.0, BAR_HEIGHT)
-	vbox.add_child(_bar_bg)
+	_content_vbox.add_child(_bar_bg)
 
 	_bar_fill = ColorRect.new()
 	_bar_fill.name = "BarFill"
@@ -77,7 +78,7 @@ func _build_ui() -> void:
 
 	_status_label = _make_outlined_label("AbilityStatus", 14, HORIZONTAL_ALIGNMENT_RIGHT)
 	_status_label.text = "READY"
-	vbox.add_child(_status_label)
+	_content_vbox.add_child(_status_label)
 
 	_refresh_fill()
 

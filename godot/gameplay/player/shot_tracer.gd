@@ -56,6 +56,19 @@ static func trace(controller: FpsController) -> Dictionary:
 		_fill_hit_result(result, hit_result, resolved_position)
 		return result
 
+	if collider is DeployableBarrier:
+		var barrier: DeployableBarrier = collider as DeployableBarrier
+		if barrier.is_destroyed():
+			return result
+		var barrier_hit: Dictionary = barrier.take_hit(
+			float(shot_damage["damage"]), resolved_position, attack_type, forward
+		)
+		result["hit"] = true
+		result["is_barrier"] = true
+		result["hit_position"] = resolved_position
+		result["damage"] = float(barrier_hit.get("damage_dealt", 0.0))
+		return result
+
 	if controller.aim_assist_enabled and controller.weapon_state != null:
 		if controller.is_inside_tree():
 			_trace_magnetism(
