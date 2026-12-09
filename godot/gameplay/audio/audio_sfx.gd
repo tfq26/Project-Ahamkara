@@ -13,6 +13,10 @@ const HIT_BODY_SECONDS: float = 0.16
 const HIT_CRIT_SECONDS: float = 0.26
 const KILL_CONFIRM_SECONDS: float = 0.4
 const AUTO_RIFLE_SHOT_SECONDS: float = 0.24
+const DOPPLER_AR_SHOT_SECONDS: float = 0.32
+const ELEMENT_TOGGLE_SECONDS: float = 0.22
+const SHIELD_BREAK_SECONDS: float = 0.28
+const AOC_PULSE_SECONDS: float = 0.48
 const GRENADE_THROW_SECONDS: float = 0.18
 const GRENADE_BOUNCE_SECONDS: float = 0.11
 const GRENADE_EXPLOSION_SECONDS: float = 0.55
@@ -118,6 +122,80 @@ static func build_auto_rifle_shot(low_ammo: bool = false) -> AudioStreamWAV:
 				)
 				value += tick * exp(-tick_time * 95.0) * 0.26
 		samples[i] = value
+	return _to_wav(samples)
+
+
+static func build_doppler_ar_shot(low_ammo: bool = false) -> AudioStreamWAV:
+	## Heavier, louder sub-bass thump + resonant acoustic wave ring.
+	## Distinct from the crisp Photon carbine build_auto_rifle_shot.
+	var samples: PackedFloat32Array = _alloc_samples(DOPPLER_AR_SHOT_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(7713)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var crack: float = rng.randf_range(-1.0, 1.0) * exp(-t * 52.0)
+		var ring: float = sin(TAU * 380.0 * t) * exp(-t * 11.0)
+		var sub_thump: float = sin(TAU * (60.0 * t - 22.0 * t * t)) * exp(-t * 7.5)
+		var mid_resonance: float = sin(TAU * 720.0 * t) * exp(-t * 18.0)
+		var value: float = crack * 0.48 + ring * 0.35 + sub_thump * 0.9 + mid_resonance * 0.25
+		if low_ammo:
+			var tick_time: float = t - 0.04
+			if tick_time >= 0.0:
+				var tick: float = (
+					sin(TAU * 3200.0 * tick_time) + 0.35 * sin(TAU * 4800.0 * tick_time)
+				)
+				value += tick * exp(-tick_time * 88.0) * 0.28
+		samples[i] = value
+	return _to_wav(samples)
+
+
+static func build_element_toggle(to_doppler: bool = false) -> AudioStreamWAV:
+	## Upward bright capacitor chirp (Photon) or downward resonant bass sweep
+	## (Doppler) when switching element modes.
+	var samples: PackedFloat32Array = _alloc_samples(ELEMENT_TOGGLE_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(8801)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		if to_doppler:
+			var sweep_freq: float = lerpf(950.0, 95.0, t / ELEMENT_TOGGLE_SECONDS)
+			var bass: float = sin(TAU * sweep_freq * t) * exp(-t * 14.0)
+			var rumble: float = sin(TAU * 48.0 * t) * exp(-t * 8.0)
+			samples[i] = bass * 0.7 + rumble * 0.45
+		else:
+			var sweep_freq: float = lerpf(420.0, 2600.0, t / ELEMENT_TOGGLE_SECONDS)
+			var chirp: float = sin(TAU * sweep_freq * t) * exp(-t * 18.0)
+			var sparkle: float = rng.randf_range(-0.6, 0.6) * exp(-t * 40.0)
+			samples[i] = chirp * 0.55 + sparkle * 0.2
+	return _to_wav(samples)
+
+
+static func build_shield_break() -> AudioStreamWAV:
+	## Crisp crystalline/electric energy shatter.
+	var samples: PackedFloat32Array = _alloc_samples(SHIELD_BREAK_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(9907)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var glass_crack: float = rng.randf_range(-1.0, 1.0) * exp(-t * 65.0)
+		var shatter_tone: float = (
+			sin(TAU * 1850.0 * t) * exp(-t * 32.0)
+			+ 0.55 * sin(TAU * 3100.0 * t) * exp(-t * 40.0)
+			+ 0.3 * sin(TAU * 5200.0 * t) * exp(-t * 55.0)
+		)
+		var electric_buzz: float = rng.randf_range(-0.5, 0.5) * exp(-t * 22.0)
+		samples[i] = glass_crack * 0.55 + shatter_tone * 0.5 + electric_buzz * 0.35
+	return _to_wav(samples)
+
+
+static func build_aoc_pulse() -> AudioStreamWAV:
+	## Deep Area-of-Consequence shockwave boom.
+	var samples: PackedFloat32Array = _alloc_samples(AOC_PULSE_SECONDS)
+	var rng: RandomNumberGenerator = _make_rng(11003)
+	for i: int in range(samples.size()):
+		var t: float = float(i) / float(SAMPLE_RATE)
+		var deep_boom: float = sin(TAU * (38.0 * t - 18.0 * t * t)) * exp(-t * 5.5)
+		var sub_rumble: float = sin(TAU * 22.0 * t) * exp(-t * 3.8)
+		var mid_pulse: float = sin(TAU * 160.0 * t) * exp(-t * 12.0)
+		var crackle: float = rng.randf_range(-0.6, 0.6) * exp(-t * 20.0)
+		samples[i] = deep_boom * 0.95 + sub_rumble * 0.45 + mid_pulse * 0.3 + crackle * 0.25
 	return _to_wav(samples)
 
 

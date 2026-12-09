@@ -55,6 +55,9 @@ var optic_reticle_dot: MeshInstance3D = get_node_or_null("Pivot/OpticReticleDot"
 @onready var rear_status_strip: MeshInstance3D = (
 	get_node_or_null("Pivot/Slide/RearStatusStrip") as MeshInstance3D
 )
+@onready var element_visuals: ElementViewmodelVisuals = (
+	get_node_or_null("Pivot/ElementVisuals") as ElementViewmodelVisuals
+)
 
 
 class TracerStreak:
@@ -154,6 +157,7 @@ func step_animation(delta: float) -> void:
 	_update_bob(step)
 	_update_idle_breath(step)
 	_update_tracers(step)
+	_update_element_visuals(step)
 	_apply_pose()
 
 
@@ -183,7 +187,9 @@ func is_reloading() -> bool:
 
 func set_low_ammo(low_ammo: bool) -> void:
 	_low_ammo = low_ammo
-	var indicator_color: Color = LOW_AMMO_INDICATOR_COLOR if low_ammo else NOMINAL_INDICATOR_COLOR
+	var indicator_color: Color = (
+		LOW_AMMO_INDICATOR_COLOR if low_ammo else _resolve_nominal_indicator_color()
+	)
 	_set_indicator_color(optic_reticle_dot, indicator_color)
 	_set_indicator_color(rear_status_strip, indicator_color)
 
@@ -277,6 +283,12 @@ func _update_tracers(delta: float) -> void:
 		index -= 1
 
 
+func _update_element_visuals(delta: float) -> void:
+	if element_visuals == null:
+		return
+	element_visuals.step_visuals(delta)
+
+
 func _apply_pose() -> void:
 	if pivot == null or data == null:
 		return
@@ -309,11 +321,23 @@ func _apply_pose() -> void:
 		Vector3(deg_to_rad(SPRINT_PITCH_DEGREES), deg_to_rad(SPRINT_YAW_DEGREES), 0.0)
 		* _sprint_blend
 	)
+	_apply_element_flip_tilt()
 
 	if slide_node != null:
 		slide_node.position = _slide_rest_position + Vector3(0.0, 0.0, _slide_offset_z)
 
 	_apply_muzzle_flash_pose()
+
+
+func _apply_element_flip_tilt() -> void:
+	if element_visuals == null or pivot == null:
+		return
+	var flip_tilt: Vector3 = element_visuals.get_flip_tilt_deg()
+	if flip_tilt.length_squared() < 0.000001:
+		return
+	pivot.rotation += flip_tilt
+	if element_visuals.is_mode_switching():
+		pivot.rotation.y += -0.015 * sin(_idle_time * TAU * 3.0)
 
 
 func _bob_offset() -> Vector3:
@@ -346,11 +370,21 @@ func _apply_muzzle_flash_pose() -> void:
 		if flash_visible:
 			var flash_scale: float = 0.75 + 0.5 * flash_ratio
 			muzzle_flash_mesh.scale = Vector3.ONE * flash_scale
+			if element_visuals != null and element_visuals.get_element_mode() != 0:
+				var flash_color: Color = element_visuals.get_muzzle_flash_color()
+				var flash_mat: StandardMaterial3D = (
+					muzzle_flash_mesh.material_override as StandardMaterial3D
+				)
+				if flash_mat != null:
+					flash_mat.albedo_color = flash_color
+					flash_mat.emission = flash_color
 
 	if muzzle_flash_light != null:
 		muzzle_flash_light.visible = flash_visible
 		if flash_visible:
 			muzzle_flash_light.light_energy = flash_ratio * 3.0
+			if element_visuals != null and element_visuals.get_element_mode() != 0:
+				muzzle_flash_light.light_color = element_visuals.get_muzzle_flash_color()
 
 
 func _duplicate_indicator_material(indicator: MeshInstance3D) -> void:
@@ -378,6 +412,12 @@ func _get_indicator_color(indicator: MeshInstance3D) -> Color:
 	return material.albedo_color
 
 
+func _resolve_nominal_indicator_color() -> Color:
+	if element_visuals != null and element_visuals.get_element_mode() != 0:
+		return element_visuals.get_accent_color()
+	return NOMINAL_INDICATOR_COLOR
+
+
 func _spawn_tracer(impact_point: Vector3) -> void:
 	if not impact_point.is_finite() or not is_inside_tree() or muzzle_point == null:
 		return
@@ -393,12 +433,18 @@ func _spawn_tracer(impact_point: Vector3) -> void:
 	if absf(direction.dot(up_axis)) > 0.995:
 		up_axis = Vector3.RIGHT
 
+	var tracer_thickness: float = TRACER_THICKNESS_METERS
+	var tracer_color: Color = Color(1.0, 0.9, 0.65, 1.0)
+	if element_visuals != null and element_visuals.get_element_mode() != 0:
+		tracer_thickness *= element_visuals.get_tracer_thickness_scale()
+		tracer_color = element_visuals.get_tracer_color()
+
 	var tracer_mesh: BoxMesh = BoxMesh.new()
-	tracer_mesh.size = Vector3(TRACER_THICKNESS_METERS, TRACER_THICKNESS_METERS, length)
+	tracer_mesh.size = Vector3(tracer_thickness, tracer_thickness, length)
 
 	var tracer_material: StandardMaterial3D = StandardMaterial3D.new()
 	tracer_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	tracer_material.albedo_color = Color(1.0, 0.9, 0.65, 1.0)
+	tracer_material.albedo_color = tracer_color
 
 	var tracer_node: MeshInstance3D = MeshInstance3D.new()
 	tracer_node.mesh = tracer_mesh

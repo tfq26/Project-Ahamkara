@@ -16,6 +16,12 @@ const CUE_AR_SHOT_LOW_AMMO: StringName = &"ar_shot_low_ammo"
 const CUE_GRENADE_THROW: StringName = &"grenade_throw"
 const CUE_GRENADE_BOUNCE: StringName = &"grenade_bounce"
 const CUE_GRENADE_EXPLOSION: StringName = &"grenade_explosion"
+const CUE_DOPPLER_AR_SHOT: StringName = &"doppler_ar_shot"
+const CUE_DOPPLER_AR_SHOT_LOW_AMMO: StringName = &"doppler_ar_shot_low_ammo"
+const CUE_ELEMENT_TOGGLE_PHOTON: StringName = &"element_toggle_photon"
+const CUE_ELEMENT_TOGGLE_DOPPLER: StringName = &"element_toggle_doppler"
+const CUE_SHIELD_BREAK: StringName = &"shield_break"
+const CUE_AOC_PULSE: StringName = &"aoc_pulse"
 
 var _streams: Dictionary[StringName, AudioStreamWAV] = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -34,6 +40,12 @@ func _init() -> void:
 	_streams[CUE_GRENADE_THROW] = AudioSfx.build_grenade_throw()
 	_streams[CUE_GRENADE_BOUNCE] = AudioSfx.build_grenade_bounce()
 	_streams[CUE_GRENADE_EXPLOSION] = AudioSfx.build_grenade_explosion()
+	_streams[CUE_DOPPLER_AR_SHOT] = AudioSfx.build_doppler_ar_shot()
+	_streams[CUE_DOPPLER_AR_SHOT_LOW_AMMO] = AudioSfx.build_doppler_ar_shot(true)
+	_streams[CUE_ELEMENT_TOGGLE_PHOTON] = AudioSfx.build_element_toggle(false)
+	_streams[CUE_ELEMENT_TOGGLE_DOPPLER] = AudioSfx.build_element_toggle(true)
+	_streams[CUE_SHIELD_BREAK] = AudioSfx.build_shield_break()
+	_streams[CUE_AOC_PULSE] = AudioSfx.build_aoc_pulse()
 	_build_pool()
 
 
@@ -65,6 +77,22 @@ func play_grenade_bounce() -> void:
 
 func play_grenade_explosion() -> void:
 	_play_cue(CUE_GRENADE_EXPLOSION)
+
+
+func play_doppler_ar_shot(low_ammo: bool = false) -> void:
+	_play_cue(CUE_DOPPLER_AR_SHOT_LOW_AMMO if low_ammo else CUE_DOPPLER_AR_SHOT)
+
+
+func play_element_toggle(to_doppler: bool = false) -> void:
+	_play_cue(CUE_ELEMENT_TOGGLE_DOPPLER if to_doppler else CUE_ELEMENT_TOGGLE_PHOTON)
+
+
+func play_shield_break() -> void:
+	_play_cue(CUE_SHIELD_BREAK)
+
+
+func play_aoc_pulse() -> void:
+	_play_cue(CUE_AOC_PULSE)
 
 
 func get_cached_stream(cue_name: StringName) -> AudioStreamWAV:

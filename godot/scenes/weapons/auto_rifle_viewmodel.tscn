@@ -1,6 +1,7 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=37 format=3]
 
 [ext_resource type="Script" path="res://gameplay/weapons/weapon_viewmodel.gd" id="1_vm"]
+[ext_resource type="Script" path="res://gameplay/weapons/element_viewmodel_visuals.gd" id="2_elem"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_Receiver"]
 albedo_color = Color(0.12, 0.14, 0.16, 1)
@@ -55,6 +56,18 @@ albedo_color = Color(1, 0.941, 0.765, 1)
 emission_enabled = true
 emission = Color(1, 0.941, 0.765, 1)
 emission_energy_multiplier = 2.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_ElementGlow"]
+shading_mode = 0
+albedo_color = Color(0.35, 0.97, 1, 1)
+emission_enabled = true
+emission = Color(0.35, 0.97, 1, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_ElementFin"]
+albedo_color = Color(0.18, 0.21, 0.24, 1)
+metallic = 0.7
+roughness = 0.35
 
 [sub_resource type="BoxMesh" id="Mesh_Receiver"]
 size = Vector3(0.062, 0.068, 0.16)
@@ -114,6 +127,24 @@ height = 0.0036
 [sub_resource type="SphereMesh" id="Mesh_MuzzleFlash"]
 radius = 0.03
 height = 0.06
+
+[sub_resource type="BoxMesh" id="Mesh_ElementRail"]
+size = Vector3(0.004, 0.008, 0.14)
+
+[sub_resource type="CylinderMesh" id="Mesh_ElementCore"]
+top_radius = 0.016
+bottom_radius = 0.016
+height = 0.048
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="Mesh_ElementCoreRing"]
+top_radius = 0.022
+bottom_radius = 0.022
+height = 0.01
+radial_segments = 24
+
+[sub_resource type="BoxMesh" id="Mesh_ElementFin"]
+size = Vector3(0.003, 0.025, 0.045)
 
 [node name="WeaponViewmodel" type="Node3D"]
 script = ExtResource("1_vm")
@@ -269,3 +300,44 @@ visible = false
 light_color = Color(1, 0.847, 0.608, 1)
 light_energy = 3.0
 omni_range = 2.0
+
+[node name="ElementVisuals" type="Node3D" parent="Pivot"]
+script = ExtResource("2_elem")
+
+[node name="ElementRailLeft" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.034, 0.012, -0.13)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementRail")
+material_override = SubResource("Mat_ElementGlow")
+
+[node name="ElementRailRight" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.034, 0.012, -0.13)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementRail")
+material_override = SubResource("Mat_ElementGlow")
+
+[node name="ElementCore" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
+transform = Transform3D(-5.96046e-08, 0, 1, 0, 1, 0, -1, 0, -5.96046e-08, 0, 0.076, 0.005)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementCore")
+material_override = SubResource("Mat_ElementGlow")
+
+[node name="ElementCoreRing" type="MeshInstance3D" parent="Pivot/ElementVisuals"]
+transform = Transform3D(-5.96046e-08, 0, 1, 0, 1, 0, -1, 0, -5.96046e-08, 0, 0.02, -0.22)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementCoreRing")
+material_override = SubResource("Mat_ElementGlow")
+
+[node name="DopplerAmpFins" type="Node3D" parent="Pivot/ElementVisuals"]
+
+[node name="FinLeft" type="MeshInstance3D" parent="Pivot/ElementVisuals/DopplerAmpFins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.028, 0.016, -0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementFin")
+material_override = SubResource("Mat_ElementFin")
+
+[node name="FinRight" type="MeshInstance3D" parent="Pivot/ElementVisuals/DopplerAmpFins"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.028, 0.016, -0.14)
+cast_shadow = 0
+mesh = SubResource("Mesh_ElementFin")
+material_override = SubResource("Mat_ElementFin")
