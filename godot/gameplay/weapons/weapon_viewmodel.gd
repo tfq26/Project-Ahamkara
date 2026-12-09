@@ -23,6 +23,8 @@ var _sway_offset: Vector2 = Vector2.ZERO
 var _bob_phase: float = 0.0
 var _bob_weight: float = 0.0
 var _idle_time: float = 0.0
+var _ads_blend: float = 0.0
+var _aiming: bool = false
 var _tracers: Array[TracerStreak] = []
 
 @onready var pivot: Node3D = get_node_or_null("Pivot") as Node3D
@@ -84,6 +86,18 @@ func set_reloading(reloading: bool) -> void:
 	_apply_pose()
 
 
+func set_aiming(aiming: bool) -> void:
+	_aiming = aiming
+
+
+func get_ads_blend() -> float:
+	return _ads_blend
+
+
+func is_aiming() -> bool:
+	return _aiming
+
+
 func set_motion_input(
 	look_delta: Vector2, horizontal_speed_ratio: float, is_grounded: bool
 ) -> void:
@@ -97,6 +111,7 @@ func step_animation(delta: float) -> void:
 		return
 
 	var step: float = maxf(delta, 0.0)
+	_update_ads(step)
 	_update_recoil(step)
 	_update_reload(step)
 	_update_muzzle_flash(step)
@@ -108,11 +123,11 @@ func step_animation(delta: float) -> void:
 
 
 func get_recoil_pitch_deg() -> float:
-	return _recoil_pitch_deg * (1.0 - _reload_blend)
+	return _recoil_pitch_deg * (1.0 - _reload_blend) * _ads_scale(data.ads_recoil_scale)
 
 
 func get_recoil_offset_z() -> float:
-	return _recoil_offset_z * (1.0 - _reload_blend)
+	return _recoil_offset_z * (1.0 - _reload_blend) * _ads_scale(data.ads_recoil_scale)
 
 
 func get_slide_offset_z() -> float:
@@ -129,6 +144,13 @@ func is_muzzle_flash_active() -> bool:
 
 func is_reloading() -> bool:
 	return _reloading
+
+
+func _update_ads(delta: float) -> void:
+	var target_blend: float = 1.0 if (_aiming and not _reloading) else 0.0
+	_ads_blend = clampf(_damp(_ads_blend, target_blend, data.ads_blend_speed, delta), 0.0, 1.0)
+	if absf(_ads_blend - target_blend) < 0.0001:
+		_ads_blend = target_blend
 
 
 func _update_recoil(delta: float) -> void:
@@ -190,18 +212,21 @@ func _apply_pose() -> void:
 	if pivot == null or data == null:
 		return
 
-	var bob_offset: Vector3 = _bob_offset()
+	var sway_scale: float = _ads_scale(data.ads_sway_scale)
+	var bob_scale: float = _ads_scale(data.ads_bob_scale)
+	var bob_offset: Vector3 = _bob_offset() * bob_scale
 	var breath_y: float = (
-		sin(_idle_time * TAU * BREATH_CYCLES_PER_SECOND) * data.idle_breath_amplitude
+		sin(_idle_time * TAU * BREATH_CYCLES_PER_SECOND) * data.idle_breath_amplitude * bob_scale
 	)
+	var base_position: Vector3 = data.hip_position.lerp(data.ads_position, _ads_blend)
 	var reload_position: Vector3 = data.reload_offset * _reload_blend
 	var reload_rotation: Vector3 = _reload_rotation()
 
 	pivot.position = (
-		data.hip_position
+		base_position
 		+ Vector3(
-			_sway_offset.x + bob_offset.x,
-			_sway_offset.y + bob_offset.y + breath_y,
+			_sway_offset.x * sway_scale + bob_offset.x,
+			_sway_offset.y * sway_scale + bob_offset.y + breath_y,
 			get_recoil_offset_z()
 		)
 		+ reload_position
@@ -287,6 +312,10 @@ func _spawn_tracer(impact_point: Vector3) -> void:
 	tracer.node = tracer_node
 	tracer.remaining = data.tracer_seconds
 	_tracers.append(tracer)
+
+
+func _ads_scale(target_scale: float) -> float:
+	return lerpf(1.0, target_scale, _ads_blend)
 
 
 static func _damp(current: float, target: float, speed: float, delta: float) -> float:

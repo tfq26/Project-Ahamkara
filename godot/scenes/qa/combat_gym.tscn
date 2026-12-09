@@ -88,6 +88,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("4_pause")
 
+[connection signal="ads_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ads_changed"]
 [connection signal="ammo_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ammo_changed"]
 [connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
 [connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]

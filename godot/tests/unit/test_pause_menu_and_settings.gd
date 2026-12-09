@@ -15,6 +15,51 @@ func test_pause_action_is_registered() -> void:
 	assert_true(InputMap.has_action(&"pause"), "InputMap should define the pause action")
 
 
+func test_controller_ui_accept_cancel_bindings_include_joypad_buttons() -> void:
+	assert_true(
+		_action_has_joypad_button(&"ui_accept", JOY_BUTTON_A),
+		"ui_accept should include Cross/A for controller menu confirmation",
+	)
+	assert_true(
+		_action_has_joypad_button(&"ui_cancel", JOY_BUTTON_B),
+		"ui_cancel should include Circle/B for controller menu cancel",
+	)
+	assert_true(
+		_action_has_key(&"ui_accept", KEY_ENTER),
+		"Controller bindings must preserve built-in keyboard ui_accept",
+	)
+	assert_true(
+		_action_has_key(&"ui_cancel", KEY_ESCAPE),
+		"Controller bindings must preserve built-in keyboard ui_cancel",
+	)
+
+
+func test_pause_menu_cross_button_activates_focused_resume() -> void:
+	var menu: PauseMenu = PauseMenu.new()
+	add_child_autofree(menu)
+	menu.open_pause()
+	assert_true(menu.is_menu_open())
+
+	var cross_press := InputEventJoypadButton.new()
+	cross_press.button_index = JOY_BUTTON_A
+	cross_press.pressed = true
+	Input.parse_input_event(cross_press)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	cross_press.pressed = false
+	Input.parse_input_event(cross_press)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_false(
+		menu.is_menu_open(),
+		"Cross/A should activate the focused Resume button through ui_accept",
+	)
+
+
 func test_default_player_settings_validate_cleanly() -> void:
 	var settings: PlayerSettings = PlayerSettings.new()
 	assert_true(
@@ -205,6 +250,28 @@ func _copy_settings(source: PlayerSettings) -> PlayerSettings:
 	copy.ads_toggle = source.ads_toggle
 	copy.master_volume = source.master_volume
 	return copy
+
+
+func _action_has_joypad_button(action: StringName, button_index: int) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventJoypadButton:
+			var joy_event: InputEventJoypadButton = event as InputEventJoypadButton
+			if int(joy_event.button_index) == button_index:
+				return true
+	return false
+
+
+func _action_has_key(action: StringName, keycode: int) -> bool:
+	if not InputMap.has_action(action):
+		return false
+	for event: InputEvent in InputMap.action_get_events(action):
+		if event is InputEventKey:
+			var key_event: InputEventKey = event as InputEventKey
+			if int(key_event.keycode) == keycode:
+				return true
+	return false
 
 
 func _remove_test_settings() -> void:

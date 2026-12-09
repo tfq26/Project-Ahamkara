@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://gameplay/weapons/weapon_viewmodel.gd" id="1_vm"]
 
@@ -29,12 +29,17 @@ albedo_color = Color(0.141, 0.161, 0.2, 1)
 roughness = 0.7
 
 [sub_resource type="StandardMaterial3D" id="Mat_Lens"]
-albedo_color = Color(0.2196, 0.9098, 1, 1)
+transparency = 1
+albedo_color = Color(0.2196, 0.9098, 1, 0.14)
 metallic = 0.2
 roughness = 0.15
+
+[sub_resource type="StandardMaterial3D" id="Mat_ReticleDot"]
+shading_mode = 0
+albedo_color = Color(0.35, 0.97, 1, 1)
 emission_enabled = true
-emission = Color(0.2196, 0.9098, 1, 1)
-emission_energy_multiplier = 1.5
+emission = Color(0.35, 0.97, 1, 1)
+emission_energy_multiplier = 3.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_Flash"]
 shading_mode = 0
@@ -60,11 +65,18 @@ height = 0.06
 [sub_resource type="BoxMesh" id="Mesh_Slide"]
 size = Vector3(0.05, 0.032, 0.13)
 
-[sub_resource type="BoxMesh" id="Mesh_OpticHousing"]
-size = Vector3(0.034, 0.032, 0.055)
+[sub_resource type="BoxMesh" id="Mesh_OpticBase"]
+size = Vector3(0.034, 0.006, 0.055)
+
+[sub_resource type="BoxMesh" id="Mesh_OpticWall"]
+size = Vector3(0.005, 0.026, 0.055)
 
 [sub_resource type="BoxMesh" id="Mesh_OpticLens"]
 size = Vector3(0.026, 0.018, 0.004)
+
+[sub_resource type="SphereMesh" id="Mesh_ReticleDot"]
+radius = 0.0018
+height = 0.0036
 
 [sub_resource type="SphereMesh" id="Mesh_Flash"]
 radius = 0.03
@@ -105,10 +117,31 @@ cast_shadow = 0
 mesh = SubResource("Mesh_Slide")
 material_override = SubResource("Mat_Slide")
 
-[node name="OpticHousing" type="MeshInstance3D" parent="Pivot"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.067, -0.025)
+[node name="OpticHousing" type="Node3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.025)
+
+[node name="Base" type="MeshInstance3D" parent="Pivot/OpticHousing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.013, 0)
 cast_shadow = 0
-mesh = SubResource("Mesh_OpticHousing")
+mesh = SubResource("Mesh_OpticBase")
+material_override = SubResource("Mat_Optic")
+
+[node name="TopBar" type="MeshInstance3D" parent="Pivot/OpticHousing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.013, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticBase")
+material_override = SubResource("Mat_Optic")
+
+[node name="LeftWall" type="MeshInstance3D" parent="Pivot/OpticHousing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0145, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticWall")
+material_override = SubResource("Mat_Optic")
+
+[node name="RightWall" type="MeshInstance3D" parent="Pivot/OpticHousing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0145, 0, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticWall")
 material_override = SubResource("Mat_Optic")
 
 [node name="OpticLens" type="MeshInstance3D" parent="Pivot"]
@@ -116,6 +149,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0.0045)
 cast_shadow = 0
 mesh = SubResource("Mesh_OpticLens")
 material_override = SubResource("Mat_Lens")
+
+[node name="OpticReticleDot" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, -0.025)
+cast_shadow = 0
+mesh = SubResource("Mesh_ReticleDot")
+material_override = SubResource("Mat_ReticleDot")
 
 [node name="MuzzlePoint" type="Marker3D" parent="Pivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)

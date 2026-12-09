@@ -37,6 +37,17 @@ func on_shot_fired(hit: bool) -> void:
 		_show_hitmarker()
 
 
+func on_ads_changed(ads_blend: float, _is_aiming: bool) -> void:
+	if _crosshair_label != null:
+		_crosshair_label.modulate.a = clampf(1.0 - ads_blend, 0.0, 1.0)
+
+
+func get_crosshair_alpha() -> float:
+	if _crosshair_label != null:
+		return _crosshair_label.modulate.a
+	return 1.0
+
+
 func get_ammo_text() -> String:
 	if _ammo_label != null:
 		return _ammo_label.text

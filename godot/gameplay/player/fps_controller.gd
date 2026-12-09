@@ -4,11 +4,15 @@ extends CharacterBody3D
 
 signal ammo_changed(current: int, max_ammo: int, is_reloading: bool)
 signal shot_fired(hit: bool)
+signal ads_changed(ads_blend: float, is_aiming: bool)
 
 const FIRE_RANGE_METERS: float = 120.0
 const PITCH_LIMIT_DEGREES: float = 85.0
 const DEFAULT_CAMERA_KICK_RECOVERY_SPEED: float = 14.0
 const MAX_CAMERA_KICK_DEGREES: float = 8.0
+const DEFAULT_ADS_BLEND_SPEED: float = 14.0
+const DEFAULT_ADS_FOV_ZOOM_FACTOR: float = 1.35
+const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -26,6 +30,10 @@ var _last_is_reloading: bool = false
 var _camera_kick_rad: float = 0.0
 var _look_delta_accum: Vector2 = Vector2.ZERO
 var _suppress_fire_until_release: bool = false
+var _suppress_jump_until_release: bool = false
+var _base_fov_degrees: float = 90.0
+var _is_aiming: bool = false
+var _ads_blend: float = 0.0
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
@@ -58,16 +66,72 @@ func apply_settings(settings: PlayerSettings) -> void:
 	invert_y = settings.invert_y
 	ads_sensitivity_multiplier = settings.ads_sensitivity_multiplier
 	ads_toggle = settings.ads_toggle
-	if camera != null:
-		camera.fov = settings.fov_degrees
+	_base_fov_degrees = settings.fov_degrees
+	_update_ads_fov()
 
 
 func on_resumed_from_pause() -> void:
 	_suppress_fire_until_release = true
+	_suppress_jump_until_release = true
+	_is_aiming = false
+	_ads_blend = 0.0
+	_update_ads_fov()
+	if weapon_viewmodel != null:
+		weapon_viewmodel.set_aiming(false)
+	ads_changed.emit(_ads_blend, _is_aiming)
 
 
 func is_fire_suppressed() -> bool:
 	return _suppress_fire_until_release
+
+
+func is_jump_suppressed() -> bool:
+	return _suppress_jump_until_release
+
+
+func set_aiming(aiming: bool) -> void:
+	if aiming and _is_reloading():
+		return
+	_is_aiming = aiming
+
+
+func toggle_aiming() -> void:
+	if _is_reloading():
+		return
+	_is_aiming = not _is_aiming
+
+
+func is_aiming() -> bool:
+	return _is_aiming
+
+
+func get_ads_blend() -> float:
+	return _ads_blend
+
+
+func get_effective_look_multiplier() -> float:
+	return lerpf(1.0, ads_sensitivity_multiplier, _ads_blend)
+
+
+func advance_ads(delta: float) -> void:
+	var was_aiming: bool = _is_aiming
+	var previous_blend: float = _ads_blend
+	if _is_reloading():
+		_is_aiming = false
+
+	var target_blend: float = 1.0 if _is_aiming else 0.0
+	_ads_blend = clampf(
+		_damp(_ads_blend, target_blend, _ads_blend_speed(), maxf(delta, 0.0)), 0.0, 1.0
+	)
+	if absf(_ads_blend - target_blend) < 0.0001:
+		_ads_blend = target_blend
+	_update_ads_fov()
+
+	if weapon_viewmodel != null:
+		weapon_viewmodel.set_aiming(_is_aiming and not _is_reloading())
+
+	if was_aiming != _is_aiming or not is_equal_approx(previous_blend, _ads_blend):
+		ads_changed.emit(_ads_blend, _is_aiming)
 
 
 func _on_settings_changed(settings: PlayerSettings) -> void:
@@ -77,7 +141,11 @@ func _on_settings_changed(settings: PlayerSettings) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
-		_apply_look(-motion.relative.x * mouse_sensitivity, -motion.relative.y * mouse_sensitivity)
+		var look_multiplier: float = get_effective_look_multiplier()
+		_apply_look(
+			-motion.relative.x * mouse_sensitivity * look_multiplier,
+			-motion.relative.y * mouse_sensitivity * look_multiplier,
+		)
 
 
 func _physics_process(delta: float) -> void:
@@ -86,7 +154,10 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if _suppress_jump_until_release:
+		if not Input.is_action_pressed("jump"):
+			_suppress_jump_until_release = false
+	elif Input.is_action_just_pressed("jump") and is_on_floor():
 		velocity.y = jump_velocity
 
 	var input_dir: Vector2 = Input.get_vector(
@@ -102,6 +173,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_weapon(delta)
+	_update_aim_input()
+	advance_ads(delta)
 	_update_camera_kick(delta)
 	_update_viewmodel_motion()
 
@@ -135,6 +208,7 @@ func reload_weapon() -> bool:
 
 	var started: bool = weapon_state.start_reload()
 	if started:
+		_is_aiming = false
 		_sync_ammo()
 	return started
 
@@ -156,7 +230,11 @@ func _update_stick_look(delta: float) -> void:
 	if look == Vector2.ZERO:
 		return
 
-	_apply_look(-look.x * stick_look_sensitivity * delta, -look.y * stick_look_sensitivity * delta)
+	var look_multiplier: float = get_effective_look_multiplier()
+	_apply_look(
+		-look.x * stick_look_sensitivity * look_multiplier * delta,
+		-look.y * stick_look_sensitivity * look_multiplier * delta,
+	)
 
 
 func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -180,6 +258,17 @@ func _update_weapon(delta: float) -> void:
 		return
 	if Input.is_action_pressed("fire"):
 		fire_weapon()
+
+
+func _update_aim_input() -> void:
+	if _is_reloading():
+		_is_aiming = false
+		return
+	if ads_toggle:
+		if Input.is_action_just_pressed("aim"):
+			_is_aiming = not _is_aiming
+	else:
+		_is_aiming = Input.is_action_pressed("aim")
 
 
 func _trace_shot() -> Dictionary:
@@ -218,8 +307,9 @@ func _apply_camera_kick() -> void:
 	if weapon_viewmodel == null or weapon_viewmodel.data == null:
 		return
 
+	var kick_scale: float = lerpf(1.0, _ads_recoil_scale(), _ads_blend)
 	_camera_kick_rad = minf(
-		_camera_kick_rad + deg_to_rad(weapon_viewmodel.data.camera_kick_deg),
+		_camera_kick_rad + deg_to_rad(weapon_viewmodel.data.camera_kick_deg * kick_scale),
 		deg_to_rad(MAX_CAMERA_KICK_DEGREES)
 	)
 
@@ -246,6 +336,39 @@ func _update_viewmodel_motion() -> void:
 
 func get_camera_kick_deg() -> float:
 	return rad_to_deg(_camera_kick_rad)
+
+
+func _is_reloading() -> bool:
+	return weapon_state != null and weapon_state.is_reloading
+
+
+func _ads_blend_speed() -> float:
+	if weapon_viewmodel != null and weapon_viewmodel.data != null:
+		return maxf(weapon_viewmodel.data.ads_blend_speed, 0.001)
+	return DEFAULT_ADS_BLEND_SPEED
+
+
+func _ads_fov_zoom_factor() -> float:
+	if weapon_viewmodel != null and weapon_viewmodel.data != null:
+		return maxf(weapon_viewmodel.data.ads_fov_zoom_factor, 1.0)
+	return DEFAULT_ADS_FOV_ZOOM_FACTOR
+
+
+func _ads_recoil_scale() -> float:
+	if weapon_viewmodel != null and weapon_viewmodel.data != null:
+		return clampf(weapon_viewmodel.data.ads_recoil_scale, 0.0, 1.0)
+	return DEFAULT_ADS_RECOIL_SCALE
+
+
+func _update_ads_fov() -> void:
+	if camera == null:
+		return
+	var zoomed_fov: float = _base_fov_degrees / _ads_fov_zoom_factor()
+	camera.fov = lerpf(_base_fov_degrees, zoomed_fov, _ads_blend)
+
+
+static func _damp(current: float, target: float, speed: float, delta: float) -> float:
+	return lerpf(current, target, 1.0 - exp(-speed * delta))
 
 
 func _sync_ammo(force: bool = false) -> void:

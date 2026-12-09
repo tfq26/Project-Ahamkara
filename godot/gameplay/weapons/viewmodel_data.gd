@@ -21,6 +21,12 @@ extends Resource
 @export var bob_amplitude: Vector2 = Vector2(0.005, 0.004)
 @export var bob_frequency: float = 10.5
 @export var idle_breath_amplitude: float = 0.0018
+@export var ads_position: Vector3 = Vector3(0.0, -0.07, -0.17)
+@export var ads_blend_speed: float = 14.0
+@export var ads_fov_zoom_factor: float = 1.35
+@export var ads_recoil_scale: float = 0.6
+@export var ads_sway_scale: float = 0.35
+@export var ads_bob_scale: float = 0.3
 
 
 func validate() -> PackedStringArray:
@@ -57,4 +63,14 @@ func validate() -> PackedStringArray:
 		errors.append("bob_amplitude components must be >= 0")
 	if idle_breath_amplitude < 0.0:
 		errors.append("idle_breath_amplitude must be >= 0")
+	if ads_blend_speed <= 0.0:
+		errors.append("ads_blend_speed must be > 0")
+	if ads_fov_zoom_factor < 1.0:
+		errors.append("ads_fov_zoom_factor must be >= 1.0")
+	if ads_recoil_scale < 0.0 or ads_recoil_scale > 1.0:
+		errors.append("ads_recoil_scale must be within 0.0..1.0")
+	if ads_sway_scale < 0.0 or ads_sway_scale > 1.0:
+		errors.append("ads_sway_scale must be within 0.0..1.0")
+	if ads_bob_scale < 0.0 or ads_bob_scale > 1.0:
+		errors.append("ads_bob_scale must be within 0.0..1.0")
 	return errors
