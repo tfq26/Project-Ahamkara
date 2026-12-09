@@ -15,7 +15,7 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
   - *Wave 1b:* Procedural tactical `AudioSfx` synthesizer + `CombatAudio` player pool (shot, low-ammo tick, reload clicks, body thud, crit chime, kill ping).
   - *Wave 1c:* Auto-reload on empty (`0.12s` post-shot beat) + low-ammo (`<= 20%` mag) red optic dot & rear slide ammo strip.
   - *Wave 2 (Playtest Gate):* Wire raycast damage, gold/crimson crit hitmarkers, floating damage numbers, audio cues, and 4 gym targets into `combat_gym.tscn`.
-- [ ] **1.4 Second Weapon (Auto Rifle) & Weapon Switching:**
+- [x] **1.4 Second Weapon (Auto Rifle) & Weapon Switching:**
   - *Wave 1:* Data-driven `auto_rifle_proto.tres` + `auto_rifle_viewmodel.tscn` (distinct silhouette, automatic recoil/heat) + `WeaponLoadout` 2-slot swap state.
   - *Wave 2 (Playtest Gate):* `1`/`2`/Triangle/`Y` quick-swap animation, per-weapon ADS zoom & low-ammo sight, HUD active/holstered ammo readout.
 - [ ] **1.5 Movement Tech & First Ability (Sprint, Slide & Grenade):**
