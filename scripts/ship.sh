@@ -333,7 +333,7 @@ if [ "${QA_PASSED}" -ne 1 ]; then
 fi
 
 echo "=== [ship.sh] Running fast Anti-Bandaid Diff Review (lint) ==="
-DIFF_TEXT="$(git -C "${WT_DIR}" diff main | head -n 350)"
+DIFF_TEXT="$(git -C "${WT_DIR}" diff "$(git -C "${WT_DIR}" merge-base HEAD main)" | sed -n '1,350p')"
 if [ -n "${DIFF_TEXT}" ]; then
   REVIEW_OUT="$( (cd "${WT_DIR}" && opencode run --archived --agent lint --auto "Inspect this git diff ONLY for: (1) band-aid workarounds/special-case hacks instead of fixing root causes, (2) duplicated logic that should share a helper, or (3) unnecessary/noisy comments. If clean, reply ONLY: CLEAN. If you find a real band-aid or duplication, reply: REJECT: <1-sentence reason>.
 
