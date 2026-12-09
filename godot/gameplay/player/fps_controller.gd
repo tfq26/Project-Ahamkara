@@ -7,6 +7,8 @@ signal shot_fired(hit: bool)
 
 const FIRE_RANGE_METERS: float = 120.0
 const PITCH_LIMIT_DEGREES: float = 85.0
+const DEFAULT_CAMERA_KICK_RECOVERY_SPEED: float = 14.0
+const MAX_CAMERA_KICK_DEGREES: float = 8.0
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -17,9 +19,14 @@ const PITCH_LIMIT_DEGREES: float = 85.0
 var weapon_state: WeaponState
 var _last_ammo: int = -1
 var _last_is_reloading: bool = false
+var _camera_kick_rad: float = 0.0
+var _look_delta_accum: Vector2 = Vector2.ZERO
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
+@onready var weapon_viewmodel: WeaponViewmodel = (
+	get_node_or_null("CameraPivot/Camera3D/WeaponViewmodel") as WeaponViewmodel
+)
 
 
 func _ready() -> void:
@@ -65,6 +72,8 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_weapon(delta)
+	_update_camera_kick(delta)
+	_update_viewmodel_motion()
 
 
 func equip_weapon(data: WeaponData) -> void:
@@ -77,8 +86,13 @@ func fire_weapon() -> bool:
 	if weapon_state == null or not weapon_state.try_fire():
 		return false
 
-	var hit: bool = _raycast_from_camera()
+	var shot: Dictionary = _trace_shot()
+	var hit: bool = bool(shot.get("hit", false))
+	var end_point: Vector3 = shot.get("end_point", Vector3.INF) as Vector3
 	shot_fired.emit(hit)
+	if weapon_viewmodel != null:
+		weapon_viewmodel.trigger_shot(end_point)
+		_apply_camera_kick()
 	_sync_ammo()
 	return true
 
@@ -119,6 +133,7 @@ func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
 	camera_pivot.rotation.x = clampf(
 		camera_pivot.rotation.x, deg_to_rad(-PITCH_LIMIT_DEGREES), deg_to_rad(PITCH_LIMIT_DEGREES)
 	)
+	_look_delta_accum += Vector2(rad_to_deg(yaw_delta), rad_to_deg(pitch_delta))
 
 
 func _update_weapon(delta: float) -> void:
@@ -129,23 +144,70 @@ func _update_weapon(delta: float) -> void:
 		fire_weapon()
 
 
-func _raycast_from_camera() -> bool:
+func _trace_shot() -> Dictionary:
+	var result: Dictionary = {
+		"hit": false,
+		"end_point": Vector3.INF,
+	}
 	if camera == null or not camera.is_inside_tree() or not Engine.is_in_physics_frame():
-		return false
+		return result
 
 	var world: World3D = camera.get_world_3d()
 	if world == null:
-		return false
+		return result
 
 	var origin: Vector3 = camera.global_position
 	var forward: Vector3 = -camera.global_transform.basis.z
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
-		origin, origin + forward * FIRE_RANGE_METERS
-	)
+	var ray_end: Vector3 = origin + forward * FIRE_RANGE_METERS
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(origin, ray_end)
 	query.exclude = [get_rid()]
 	var space_state: PhysicsDirectSpaceState3D = world.direct_space_state
 	var hit: Dictionary = space_state.intersect_ray(query)
-	return not hit.is_empty()
+	if hit.is_empty():
+		result["end_point"] = ray_end
+		return result
+
+	result["hit"] = true
+	var hit_position: Variant = hit.get("position", ray_end)
+	if hit_position is Vector3:
+		result["end_point"] = hit_position
+	else:
+		result["end_point"] = ray_end
+	return result
+
+
+func _apply_camera_kick() -> void:
+	if weapon_viewmodel == null or weapon_viewmodel.data == null:
+		return
+
+	_camera_kick_rad = minf(
+		_camera_kick_rad + deg_to_rad(weapon_viewmodel.data.camera_kick_deg),
+		deg_to_rad(MAX_CAMERA_KICK_DEGREES)
+	)
+
+
+func _update_camera_kick(delta: float) -> void:
+	var recovery_speed: float = DEFAULT_CAMERA_KICK_RECOVERY_SPEED
+	if weapon_viewmodel != null and weapon_viewmodel.data != null:
+		recovery_speed = weapon_viewmodel.data.camera_kick_recovery_speed
+
+	_camera_kick_rad *= exp(-recovery_speed * delta)
+	if absf(_camera_kick_rad) < 0.00001:
+		_camera_kick_rad = 0.0
+	if camera != null:
+		camera.rotation.x = _camera_kick_rad
+
+
+func _update_viewmodel_motion() -> void:
+	if weapon_viewmodel != null:
+		var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+		var speed_ratio: float = clampf(horizontal_speed / maxf(walk_speed, 0.001), 0.0, 1.0)
+		weapon_viewmodel.set_motion_input(_look_delta_accum, speed_ratio, is_on_floor())
+	_look_delta_accum = Vector2.ZERO
+
+
+func get_camera_kick_deg() -> float:
+	return rad_to_deg(_camera_kick_rad)
 
 
 func _sync_ammo(force: bool = false) -> void:
@@ -159,3 +221,5 @@ func _sync_ammo(force: bool = false) -> void:
 		_last_ammo = current_ammo
 		_last_is_reloading = reloading
 		ammo_changed.emit(current_ammo, max_ammo, reloading)
+	if weapon_viewmodel != null:
+		weapon_viewmodel.set_reloading(reloading)

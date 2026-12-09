@@ -1,0 +1,133 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/weapon_viewmodel.gd" id="1_vm"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_Frame"]
+albedo_color = Color(0.1647, 0.1843, 0.2196, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="Mat_Shroud"]
+albedo_color = Color(0.1333, 0.1529, 0.1882, 1)
+roughness = 0.8
+
+[sub_resource type="StandardMaterial3D" id="Mat_Grip"]
+albedo_color = Color(0.0941, 0.1059, 0.1255, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_Barrel"]
+albedo_color = Color(0.212, 0.235, 0.275, 1)
+metallic = 0.6
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_Slide"]
+albedo_color = Color(0.604, 0.643, 0.698, 1)
+metallic = 0.7
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_Optic"]
+albedo_color = Color(0.141, 0.161, 0.2, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="Mat_Lens"]
+albedo_color = Color(0.2196, 0.9098, 1, 1)
+metallic = 0.2
+roughness = 0.15
+emission_enabled = true
+emission = Color(0.2196, 0.9098, 1, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="StandardMaterial3D" id="Mat_Flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.941, 0.765, 1)
+emission_enabled = true
+emission = Color(1, 0.941, 0.765, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="Mesh_LowerFrame"]
+size = Vector3(0.045, 0.04, 0.15)
+
+[sub_resource type="BoxMesh" id="Mesh_Shroud"]
+size = Vector3(0.055, 0.055, 0.075)
+
+[sub_resource type="BoxMesh" id="Mesh_Grip"]
+size = Vector3(0.04, 0.1, 0.045)
+
+[sub_resource type="CylinderMesh" id="Mesh_Barrel"]
+top_radius = 0.013
+bottom_radius = 0.013
+height = 0.06
+
+[sub_resource type="BoxMesh" id="Mesh_Slide"]
+size = Vector3(0.05, 0.032, 0.13)
+
+[sub_resource type="BoxMesh" id="Mesh_OpticHousing"]
+size = Vector3(0.034, 0.032, 0.055)
+
+[sub_resource type="BoxMesh" id="Mesh_OpticLens"]
+size = Vector3(0.026, 0.018, 0.004)
+
+[sub_resource type="SphereMesh" id="Mesh_Flash"]
+radius = 0.03
+height = 0.06
+
+[node name="WeaponViewmodel" type="Node3D"]
+script = ExtResource("1_vm")
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="LowerFrame" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, -0.015)
+cast_shadow = 0
+mesh = SubResource("Mesh_LowerFrame")
+material_override = SubResource("Mat_Frame")
+
+[node name="HandguardShroud" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.035, -0.05)
+cast_shadow = 0
+mesh = SubResource("Mesh_Shroud")
+material_override = SubResource("Mat_Shroud")
+
+[node name="Grip" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 0.951057, -0.309017, 0, 0.309017, 0.951057, 0, -0.075, 0.035)
+cast_shadow = 0
+mesh = SubResource("Mesh_Grip")
+material_override = SubResource("Mat_Grip")
+
+[node name="Barrel" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, -0.07)
+cast_shadow = 0
+mesh = SubResource("Mesh_Barrel")
+material_override = SubResource("Mat_Barrel")
+
+[node name="Slide" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.035, -0.02)
+cast_shadow = 0
+mesh = SubResource("Mesh_Slide")
+material_override = SubResource("Mat_Slide")
+
+[node name="OpticHousing" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.067, -0.025)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticHousing")
+material_override = SubResource("Mat_Optic")
+
+[node name="OpticLens" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0.0045)
+cast_shadow = 0
+mesh = SubResource("Mesh_OpticLens")
+material_override = SubResource("Mat_Lens")
+
+[node name="MuzzlePoint" type="Marker3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.1)
+
+[node name="MuzzleFlashMesh" type="MeshInstance3D" parent="Pivot/MuzzlePoint"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Mesh_Flash")
+material_override = SubResource("Mat_Flash")
+
+[node name="MuzzleFlashLight" type="OmniLight3D" parent="Pivot/MuzzlePoint"]
+visible = false
+light_color = Color(1, 0.847, 0.608, 1)
+light_energy = 3.0
+omni_range = 2.0

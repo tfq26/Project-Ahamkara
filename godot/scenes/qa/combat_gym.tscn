@@ -1,7 +1,8 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/magnum_viewmodel.tscn" id="3_vm"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -60,7 +61,10 @@ mesh = SubResource("CapsuleMesh_player")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
+near = 0.015
 current = true
+
+[node name="WeaponViewmodel" parent="Player/CameraPivot/Camera3D" instance=ExtResource("3_vm")]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
