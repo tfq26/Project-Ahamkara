@@ -15,6 +15,18 @@ AGENT="${4:-builder}"
 MAX_ATTEMPTS=3
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# Guardrail: run from a byte-stable snapshot so mid-flight edits to this script
+# cannot desync bash's incremental parser (see docs/LESSONS.md 2026-12-09).
+if [ "${SHIP_SNAPSHOT:-0}" != "1" ]; then
+  mkdir -p /tmp/opencode
+  SNAP_FILE="$(mktemp /tmp/opencode/ship-snapshot-XXXXXXXX.sh)"
+  cp "${BASH_SOURCE[0]}" "${SNAP_FILE}"
+  chmod +x "${SNAP_FILE}"
+  SHIP_SNAPSHOT=1 SHIP_ROOT_DIR="${ROOT_DIR}" exec bash "${SNAP_FILE}" "$@"
+fi
+ROOT_DIR="${SHIP_ROOT_DIR}"
+trap 'rm -f "${SNAP_FILE}"' EXIT
 LOG_DIR="${ROOT_DIR}/logs"
 mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -63,6 +75,24 @@ except Exception as e:
 PY
 
 cd "${ROOT_DIR}"
+
+# Guardrail: verify the dispatch toolchain up front so a bad CLI/flag cannot
+# silently burn all attempts doing nothing (see docs/LESSONS.md 2026-12-09).
+if ! command -v opencode >/dev/null 2>&1; then
+  echo "ERROR: opencode CLI not found on PATH — dispatch would silently no-op. Aborting."
+  exit 1
+fi
+if [ "${AGENT}" = "codex" ]; then
+  if ! command -v codex >/dev/null 2>&1; then
+    echo "ERROR: agent=codex but codex CLI not found. Aborting."
+    exit 1
+  fi
+  if ! codex exec --help 2>&1 | grep -q -- "--dangerously-bypass-approvals-and-sandbox"; then
+    echo "ERROR: installed codex CLI lacks --dangerously-bypass-approvals-and-sandbox. Aborting."
+    exit 1
+  fi
+fi
+
 if [ -n "$(git status --porcelain)" ]; then
   echo "ERROR: Root working tree ${ROOT_DIR} is dirty. Commit or stash changes first."
   exit 1
@@ -164,24 +194,55 @@ for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running agent=${ACTIVE_AGENT} ==="
   if [ "${ACTIVE_AGENT}" = "codex" ]; then
     if [ "${ATTEMPT}" -eq 1 ]; then
-      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${INITIAL_PROMPT}" < /dev/null) || true
+      set +e
+      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${INITIAL_PROMPT}" < /dev/null)
+      AGENT_RC=$?
+      set -e
+      echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
     else
       TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
-      FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
+      FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. First run git status --porcelain and git diff in the worktree to see what is already implemented from earlier attempts — complete or repair only what remains, never redo finished work (an earlier agent may have been truncated mid-edit). Then fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${FIX_PROMPT}" < /dev/null) || true
+      set +e
+      (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "${FIX_PROMPT}" < /dev/null)
+      AGENT_RC=$?
+      set -e
+      echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
     fi
   elif [ "${ATTEMPT}" -eq 1 ]; then
-    (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null) || true
+    set +e
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null)
+      AGENT_RC=$?
+      set -e
+      echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
   else
     TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
-    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
+    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. First run git status --porcelain and git diff in the worktree to see what is already implemented from earlier attempts — complete or repair only what remains, never redo finished work (an earlier agent may have been truncated mid-edit). Then fix the root cause cleanly (no band-aids), use ./scripts/fmt.sh if formatting fails, re-run ./scripts/qa.sh until green, and STOP immediately once ./scripts/qa.sh passes. Do NOT run git commit or git push.
 
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
-    (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null) || true
+    set +e
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null)
+      AGENT_RC=$?
+      set -e
+      echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
+  fi
+
+  if [ -z "$(git -C "${WT_DIR}" status --porcelain)" ]; then
+    echo "ERROR: No file changes in ${WT_DIR} — the agent likely crashed (bad CLI flag or zero steps). Aborting without burning QA attempts."
+    record_ledger "agent-crash" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
+    exit 1
+  fi
+
+  echo "=== [ship.sh] Auto-format (fmt.sh) before QA ==="
+  set +e
+  bash "${WT_DIR}/scripts/fmt.sh" >/dev/null 2>&1
+  FMT_RC=$?
+  set -e
+  if [ "${FMT_RC}" -ne 0 ]; then
+    echo "WARN: fmt.sh exited ${FMT_RC}; continuing to QA for a full diagnostic."
   fi
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
@@ -225,12 +286,6 @@ generate_report
 if [ "${QA_PASSED}" -ne 1 ]; then
   echo "=== [ship.sh] ESCALATED: Failed ${MAX_ATTEMPTS} QA attempts. Worktree preserved at ${WT_DIR} for lead review. ==="
   record_ledger "escalated" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
-  exit 1
-fi
-
-if [ -z "$(git -C "${WT_DIR}" status --porcelain)" ]; then
-  echo "ERROR: Builder exited with no file changes in ${WT_DIR}."
-  record_ledger "empty" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
   exit 1
 fi
 
