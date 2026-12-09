@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TargetData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/combat/target_data.gd" id="1_target"]
+
+[resource]
+script = ExtResource("1_target")
+max_health = 150.0
+crit_multiplier = 1.5
+respawn_seconds = 2.0
+hit_flash_seconds = 0.1
+strafe_distance = 0.0
+strafe_speed = 0.0
