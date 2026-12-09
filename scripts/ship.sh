@@ -158,12 +158,12 @@ ${TAIL_LOG}"
     VISUAL_CHANGED="$(git -C "${WT_DIR}" status --porcelain | awk '{print $2}' | grep -E '^godot/(scenes|ui|assets|project\.godot|gameplay/player|gameplay/weapons)/|^godot/project\.godot$' || true)"
     if [ -n "${VISUAL_CHANGED}" ] && [ -x "${WT_DIR}/scripts/snap.sh" ]; then
       echo "=== [ship.sh] Visual files changed — running Stage 3 Visual QA (snap.sh + muse-ember) ==="
-      SNAP_OUT="${LOG_DIR}/snap-${ISSUE_ID}-${SLUG}-${TS}.png"
+      SNAP_OUT="${LOG_DIR}/snap-${ISSUE_ID}-${SLUG}-${TS}"
       set +e
       "${WT_DIR}/scripts/snap.sh" "${SNAP_OUT}" 2>&1 | tee -a "${QA_LOG}"
       SNAP_RC="${PIPESTATUS[0]}"
       if [ "${SNAP_RC}" -eq 0 ] && [ -x "${WT_DIR}/scripts/visual-qa.py" ]; then
-        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest.png"
+        ln -sfn "${SNAP_OUT}" "${LOG_DIR}/snap-latest"
         "${WT_DIR}/scripts/visual-qa.py" "${SNAP_OUT}" --context "Issue #${ISSUE_ID}: ${SLUG}" 2>&1 | tee -a "${QA_LOG}"
         SNAP_RC="${PIPESTATUS[0]}"
       fi

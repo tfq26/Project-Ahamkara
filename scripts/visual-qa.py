@@ -23,7 +23,7 @@ def load_openrouter_key() -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("image", help="Path to PNG screenshot")
+    ap.add_argument("target", help="Path to PNG screenshot or directory of PNGs")
     ap.add_argument("--context", default="Combat Gym first-person view", help="Expected visual state")
     ap.add_argument("--model", default="meta/muse-ember", help="OpenRouter multimodal model ID")
     args = ap.parse_args()
@@ -33,26 +33,28 @@ def main() -> int:
         print("WARN: No OpenRouter key found; skipping multimodal review (deterministic pixel check still ran).")
         return 0
 
-    b64 = base64.b64encode(Path(args.image).read_bytes()).decode("ascii")
+    target = Path(args.target)
+    pngs = sorted(target.glob("*.png")) if target.is_dir() else [target]
+    if not pngs:
+        raise SystemExit(f"No PNGs found at {target}")
+
     prompt = (
         f"You are Stage 3 Visual QA for a Godot 4 greybox FPS ({args.context}). "
-        "Note that greybox placeholder geometry (plain grey/colored blocks/capsules) is EXPECTED and NOT a bug. "
-        "Check ONLY for real rendering/UI defects: pitch-black or blank screen, broken/missing sky or lighting, "
-        "HUD text overlapping/unreadable/off-screen, or severe camera/viewmodel clipping that blocks the entire view. "
+        f"You are inspecting {len(pngs)} sequential frames ({', '.join(p.name for p in pngs)}: idle, firing, reloading). "
+        "Greybox placeholder geometry (plain colored blocks/capsules/simple gun shapes) is EXPECTED and NOT a bug. "
+        "Check ONLY for real rendering/UI defects across the frames: pitch-black/blank screen, broken lighting, "
+        "HUD text overlapping/unreadable/off-screen, or severe weapon viewmodel clipping that blocks the center crosshair. "
         'Respond ONLY with compact JSON: {"pass": true/false, "summary": "1 sentence", "issues": ["..."]}.'
     )
+    content: list[dict] = [{"type": "text", "text": prompt}]
+    for p in pngs:
+        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        content.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}})
+
     payload = {
         "model": args.model,
-        "max_tokens": 300,
-        "messages": [
-            {
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64}"}},
-                ],
-            }
-        ],
+        "max_tokens": 350,
+        "messages": [{"role": "user", "content": content}],
     }
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/chat/completions",
@@ -63,14 +65,14 @@ def main() -> int:
             "User-Agent": "Ahamkara-VisualQA/1.0",
         },
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
+    with urllib.request.urlopen(req, timeout=45) as resp:
         raw = json.loads(resp.read().decode("utf-8"))
-    content = (raw["choices"][0]["message"].get("content") or "").strip()
-    print("STAGE3_VISUAL_QA:", content)
+    reply = (raw["choices"][0]["message"].get("content") or "").strip()
+    print("STAGE3_VISUAL_QA:", reply)
 
-    start, end = content.find("{"), content.rfind("}")
+    start, end = reply.find("{"), reply.rfind("}")
     if start != -1 and end != -1:
-        verdict = json.loads(content[start : end + 1])
+        verdict = json.loads(reply[start : end + 1])
         if not verdict.get("pass", True):
             print("ERROR: Visual QA flagged a visual defect:", verdict.get("issues"))
             return 1
