@@ -17,6 +17,10 @@ const STICK_DEADZONE_MIN: float = 0.05
 const STICK_DEADZONE_MAX: float = 0.30
 const MASTER_VOLUME_MIN: float = 0.0
 const MASTER_VOLUME_MAX: float = 1.0
+const UI_SCALE_MIN: float = 1.0
+const UI_SCALE_MAX: float = 1.5
+const UI_SCALE_DEFAULT: float = 1.5
+const UI_SCALE_STEP: float = 0.25
 const SILENT_VOLUME_THRESHOLD: float = 0.001
 
 @export_range(0.0004, 0.01, 0.0001) var mouse_sensitivity: float = 0.0022
@@ -29,6 +33,7 @@ const SILENT_VOLUME_THRESHOLD: float = 0.001
 @export var aim_assist_enabled: bool = true
 @export var sprint_toggle: bool = false
 @export_range(0.0, 1.0, 0.01) var master_volume: float = 1.0
+@export_range(1.0, 1.5, 0.25) var ui_scale: float = UI_SCALE_DEFAULT
 
 
 func validate() -> PackedStringArray:
@@ -51,6 +56,8 @@ func validate() -> PackedStringArray:
 		errors.append("stick_deadzone must be within 0.05..0.30")
 	if master_volume < MASTER_VOLUME_MIN or master_volume > MASTER_VOLUME_MAX:
 		errors.append("master_volume must be within 0.0..1.0")
+	if ui_scale < UI_SCALE_MIN or ui_scale > UI_SCALE_MAX:
+		errors.append("ui_scale must be within 1.0..1.5")
 	return errors
 
 
@@ -67,6 +74,7 @@ func clamp_values() -> void:
 	fov_degrees = clampf(fov_degrees, FOV_DEGREES_MIN, FOV_DEGREES_MAX)
 	stick_deadzone = clampf(stick_deadzone, STICK_DEADZONE_MIN, STICK_DEADZONE_MAX)
 	master_volume = clampf(master_volume, MASTER_VOLUME_MIN, MASTER_VOLUME_MAX)
+	ui_scale = clampf(ui_scale, UI_SCALE_MIN, UI_SCALE_MAX)
 
 
 func reset_to_defaults() -> void:
@@ -81,6 +89,7 @@ func reset_to_defaults() -> void:
 	aim_assist_enabled = defaults.aim_assist_enabled
 	sprint_toggle = defaults.sprint_toggle
 	master_volume = defaults.master_volume
+	ui_scale = defaults.ui_scale
 
 
 func to_config_file() -> ConfigFile:
@@ -95,6 +104,7 @@ func to_config_file() -> ConfigFile:
 	config.set_value(CONFIG_SECTION, "aim_assist_enabled", aim_assist_enabled)
 	config.set_value(CONFIG_SECTION, "sprint_toggle", sprint_toggle)
 	config.set_value(CONFIG_SECTION, "master_volume", master_volume)
+	config.set_value(CONFIG_SECTION, "ui_scale", ui_scale)
 	return config
 
 
@@ -135,6 +145,7 @@ static func from_config_file(config: ConfigFile) -> PlayerSettings:
 	settings.master_volume = float(
 		config.get_value(CONFIG_SECTION, "master_volume", settings.master_volume)
 	)
+	settings.ui_scale = float(config.get_value(CONFIG_SECTION, "ui_scale", settings.ui_scale))
 	settings.clamp_values()
 	return settings
 

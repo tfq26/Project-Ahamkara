@@ -1,22 +1,17 @@
 class_name AbilityStackWidget
 extends AbilityHudWidget
-## Shared bottom-left grenade + barrier ability widget. Grenade controls remain
-## inherited from AbilityHudWidget; the barrier row adds element stance pips and
-## a cooldown fill that follows the active weapon element.
+## Shared bottom-left grenade + barrier ability widget. Both rows are purely
+## visual: cooldown fills plus element stance pips, with no labels or key hints.
 
 const BARRIER_MECH_COLOR: Color = Color(1.0, 0.72, 0.25, 1.0)
 const BARRIER_PHOTON_COLOR: Color = Color(1.0, 0.45, 0.2, 1.0)
 const BARRIER_DOPPLER_COLOR: Color = Color(0.35, 0.85, 1.0, 1.0)
 const BARRIER_INACTIVE_PIP_COLOR: Color = Color(0.2, 0.24, 0.3, 0.85)
 
-var _barrier_title_label: Label
 var _barrier_bar_bg: ColorRect
 var _barrier_bar_fill: ColorRect
-var _barrier_status_label: Label
 var _barrier_pips: Array[ColorRect] = []
 
-var _barrier_display_name: String = "BARRIER"
-var _barrier_key_hint: String = "F / RB"
 var _barrier_cooldown_remaining: float = 0.0
 var _barrier_cooldown_total: float = 25.0
 var _barrier_element_type: int = DamageType.Type.MECH
@@ -24,19 +19,17 @@ var _barrier_element_type: int = DamageType.Type.MECH
 
 func _ready() -> void:
 	super._ready()
-	offset_top = -168.0
+	offset_top = -96.0
 	_build_barrier_row()
 	_refresh_barrier()
 
 
 func set_barrier_state(
-	display_name: String,
-	key_hint: String,
+	_display_name: String,
+	_key_hint: String,
 	cooldown_remaining: float,
 	cooldown_total: float,
 ) -> void:
-	_barrier_display_name = display_name
-	_barrier_key_hint = key_hint
 	_barrier_cooldown_remaining = cooldown_remaining
 	_barrier_cooldown_total = cooldown_total
 	_refresh_barrier()
@@ -49,18 +42,6 @@ func set_barrier_element(element_type: int) -> void:
 
 func set_barrier_element_type(element_type: int) -> void:
 	set_barrier_element(element_type)
-
-
-func get_barrier_status_text() -> String:
-	if _barrier_status_label != null:
-		return _barrier_status_label.text
-	return _format_barrier_status()
-
-
-func get_barrier_title_text() -> String:
-	if _barrier_title_label != null:
-		return _barrier_title_label.text
-	return "[%s]  %s" % [_barrier_key_hint, _barrier_display_name]
 
 
 func get_barrier_fill_ratio() -> float:
@@ -92,10 +73,6 @@ func _build_barrier_row() -> void:
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header.add_theme_constant_override("separation", 6)
 	_content_vbox.add_child(header)
-
-	_barrier_title_label = _make_outlined_label("BarrierTitle", 16, HORIZONTAL_ALIGNMENT_LEFT)
-	_barrier_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(_barrier_title_label)
 
 	var pip_row: HBoxContainer = HBoxContainer.new()
 	pip_row.name = "BarrierElementPips"
@@ -129,15 +106,8 @@ func _build_barrier_row() -> void:
 	_barrier_bar_fill.offset_bottom = BAR_HEIGHT
 	_barrier_bar_bg.add_child(_barrier_bar_fill)
 
-	_barrier_status_label = _make_outlined_label("BarrierStatus", 14, HORIZONTAL_ALIGNMENT_RIGHT)
-	_content_vbox.add_child(_barrier_status_label)
-
 
 func _refresh_barrier() -> void:
-	if _barrier_title_label != null:
-		_barrier_title_label.text = ("[%s]  %s" % [_barrier_key_hint, _barrier_display_name])
-	if _barrier_status_label != null:
-		_barrier_status_label.text = _format_barrier_status()
 	_refresh_barrier_fill()
 	_refresh_barrier_pips()
 
@@ -164,12 +134,6 @@ func _refresh_barrier_pips() -> void:
 			if pip_element == _barrier_element_type
 			else BARRIER_INACTIVE_PIP_COLOR
 		)
-
-
-func _format_barrier_status() -> String:
-	if _barrier_cooldown_remaining <= 0.0:
-		return "READY"
-	return "%.1fs" % _barrier_cooldown_remaining
 
 
 static func _element_color(element_type: int) -> Color:

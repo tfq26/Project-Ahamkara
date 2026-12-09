@@ -42,6 +42,7 @@ signal barrier_changed(
 	display_name: String, key_hint: String, cooldown_remaining: float, cooldown_total: float
 )
 signal barrier_blind_triggered(duration_seconds: float)
+signal ui_scale_changed(scale: float)
 
 const FIRE_RANGE_METERS: float = 120.0
 const FALL_RESPAWN_Y: float = -6.0
@@ -81,6 +82,7 @@ const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
 @export var ability_data: AbilityData = preload("res://data/abilities/frag_grenade.tres")
 @export var sprint_toggle: bool = false
 
+var ui_scale: float = PlayerSettings.UI_SCALE_DEFAULT
 var movement_state: MovementState = MovementState.new()
 var ability_state: AbilityState
 var player_vitals: PlayerVitals = PlayerVitals.new()
@@ -212,9 +214,11 @@ func apply_settings(settings: PlayerSettings) -> void:
 	ads_toggle = settings.ads_toggle
 	aim_assist_enabled = settings.aim_assist_enabled
 	sprint_toggle = settings.sprint_toggle
+	ui_scale = settings.ui_scale
 	_base_fov_degrees = settings.fov_degrees
 	if weapon_rig != null:
 		weapon_rig.set_base_fov(_base_fov_degrees)
+	ui_scale_changed.emit(ui_scale)
 
 
 func on_resumed_from_pause() -> void:

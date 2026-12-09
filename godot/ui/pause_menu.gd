@@ -10,7 +10,7 @@ const PANEL_CONTROLS: StringName = &"controls"
 const PANEL_SETTINGS: StringName = &"settings"
 const BACKDROP_COLOR: Color = Color(0.05, 0.07, 0.1, 0.78)
 const CARD_COLOR: Color = Color(0.09, 0.11, 0.15, 0.96)
-const CARD_MIN_SIZE: Vector2 = Vector2(680.0, 520.0)
+const CARD_MIN_SIZE: Vector2 = Vector2(680.0, 600.0)
 
 var _is_open: bool = false
 var _active_panel: StringName = PANEL_MAIN
@@ -27,6 +27,7 @@ var _ads_multiplier_slider: HSlider
 var _fov_slider: HSlider
 var _deadzone_slider: HSlider
 var _master_volume_slider: HSlider
+var _ui_scale_slider: HSlider
 var _invert_y_check: CheckButton
 var _ads_toggle_check: CheckButton
 var _aim_assist_check: CheckButton
@@ -266,6 +267,14 @@ func _build_settings_panel(parent: Control) -> void:
 		PlayerSettings.MASTER_VOLUME_MAX,
 		0.01,
 	)
+	_ui_scale_slider = _add_slider_row(
+		grid,
+		"UI Scale",
+		&"ui_scale",
+		PlayerSettings.UI_SCALE_MIN,
+		PlayerSettings.UI_SCALE_MAX,
+		PlayerSettings.UI_SCALE_STEP,
+	)
 
 	var button_row: HBoxContainer = HBoxContainer.new()
 	button_row.add_theme_constant_override("separation", 12)
@@ -403,6 +412,8 @@ func _apply_setting(setting_name: StringName, value: Variant) -> void:
 			settings.stick_deadzone = float(value)
 		&"master_volume":
 			settings.master_volume = float(value)
+		&"ui_scale":
+			settings.ui_scale = float(value)
 		_:
 			return
 	_commit_settings(settings)
@@ -421,6 +432,7 @@ func _refresh_settings_ui() -> void:
 	_aim_assist_check.button_pressed = settings.aim_assist_enabled
 	_sprint_toggle_check.button_pressed = settings.sprint_toggle
 	_master_volume_slider.value = settings.master_volume
+	_ui_scale_slider.value = settings.ui_scale
 	_is_refreshing_settings = false
 
 
