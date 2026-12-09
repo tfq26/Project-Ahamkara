@@ -1,0 +1,71 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Material" path="res://data/maps/caligo_material_concourse.tres" id="1_mat"]
+
+[node name="Concourse" type="Node3D"]
+
+[node name="Floor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(260, 1, 16)
+material = ExtResource("1_mat")
+
+[node name="PillarNearA" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 1.5, -4)
+use_collision = true
+size = Vector3(2, 4, 2)
+material = ExtResource("1_mat")
+
+[node name="PillarNearA2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -90, 1.5, 4)
+use_collision = true
+size = Vector3(2, 4, 2)
+material = ExtResource("1_mat")
+
+[node name="PillarNearB" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 1.5, -4)
+use_collision = true
+size = Vector3(2, 4, 2)
+material = ExtResource("1_mat")
+
+[node name="PillarNearB2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 90, 1.5, 4)
+use_collision = true
+size = Vector3(2, 4, 2)
+material = ExtResource("1_mat")
+
+[node name="LowWallLeft" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.65, 7)
+use_collision = true
+size = Vector3(180, 1.3, 1)
+material = ExtResource("1_mat")
+
+[node name="LowWallRight" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -40, 0.65, -7)
+use_collision = true
+size = Vector3(180, 1.3, 1)
+material = ExtResource("1_mat")
+
+[node name="CoverMidLeft" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.75, -5)
+use_collision = true
+size = Vector3(4, 2.0, 1.2)
+material = ExtResource("1_mat")
+
+[node name="CoverMidRight" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.75, 5)
+use_collision = true
+size = Vector3(4, 2.0, 1.2)
+material = ExtResource("1_mat")
+
+[node name="RampBoxA" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -110, 0.8, 7)
+use_collision = true
+size = Vector3(8, 1.6, 6)
+material = ExtResource("1_mat")
+
+[node name="RampBoxB" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 110, 0.8, -7)
+use_collision = true
+size = Vector3(8, 1.6, 6)
+material = ExtResource("1_mat")

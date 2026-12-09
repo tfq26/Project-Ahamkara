@@ -1,0 +1,77 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Material" path="res://data/maps/caligo_material_central.tres" id="1_mat"]
+
+[node name="CentralObjective" type="Node3D"]
+
+[node name="Floor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(28, 1, 32)
+material = ExtResource("1_mat")
+
+[node name="PillarNW" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.5, -10)
+use_collision = true
+size = Vector3(3, 6, 3)
+material = ExtResource("1_mat")
+
+[node name="PillarNE" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.5, -10)
+use_collision = true
+size = Vector3(3, 6, 3)
+material = ExtResource("1_mat")
+
+[node name="PillarSW" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 2.5, 10)
+use_collision = true
+size = Vector3(3, 6, 3)
+material = ExtResource("1_mat")
+
+[node name="PillarSE" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2.5, 10)
+use_collision = true
+size = Vector3(3, 6, 3)
+material = ExtResource("1_mat")
+
+[node name="BossPlatform" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+use_collision = true
+size = Vector3(12, 0.4, 12)
+material = ExtResource("1_mat")
+
+[node name="CoverNE" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.75, -12)
+use_collision = true
+size = Vector3(1.5, 2.0, 3)
+material = ExtResource("1_mat")
+
+[node name="CoverNW" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.75, -12)
+use_collision = true
+size = Vector3(1.5, 2.0, 3)
+material = ExtResource("1_mat")
+
+[node name="CoverSE" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0.75, 12)
+use_collision = true
+size = Vector3(1.5, 2.0, 3)
+material = ExtResource("1_mat")
+
+[node name="CoverSW" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.75, 12)
+use_collision = true
+size = Vector3(1.5, 2.0, 3)
+material = ExtResource("1_mat")
+
+[node name="LowCoverA" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.6, -6)
+use_collision = true
+size = Vector3(4, 1.2, 1.2)
+material = ExtResource("1_mat")
+
+[node name="LowCoverB" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.6, 6)
+use_collision = true
+size = Vector3(4, 1.2, 1.2)
+material = ExtResource("1_mat")
