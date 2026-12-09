@@ -48,4 +48,20 @@ RUN curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/
     && install -m 0755 /tmp/rcodesign/apple-codesign-*/rcodesign /usr/local/bin/rcodesign \
     && rm -rf /tmp/rcodesign /tmp/rcodesign.tar.gz
 
+# Install xvfb + Mesa software OpenGL3 + Pillow for Stage 3 Visual QA screenshots
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    xvfb \
+    libgl1-mesa-dri \
+    libglx-mesa0 \
+    libglu1-mesa \
+    libx11-6 \
+    libxcursor1 \
+    libxext6 \
+    libxi6 \
+    libxinerama1 \
+    libxrandr2 \
+    libxrender1 \
+    python3-pil \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /workspace

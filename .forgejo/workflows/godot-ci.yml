@@ -86,9 +86,63 @@ jobs:
           name: gut-junit-report
           path: build/gut-results.xml
 
+  visual-qa:
+    name: Stage 3 - Visual QA (Smart Path-Filtered)
+    needs: headless-qa
+    runs-on: ahamkara-ci
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect visual file changes
+        id: changes
+        run: |
+          if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+            echo "run_visual=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          CHANGED="$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)"
+          if echo "$CHANGED" | grep -qE '^godot/(scenes|ui|assets|gameplay/player|gameplay/weapons)/|^godot/project\.godot$'; then
+            echo "run_visual=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run_visual=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Stage 3 Visual QA: no visual paths changed."
+          fi
+
+      - name: Capture Combat Gym screenshot and validate pixels
+        if: steps.changes.outputs.run_visual == 'true'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          mkdir -p build/visual-qa "$GODOT_PROJECT_PATH/addons"
+          if [ ! -f "$GODOT_PROJECT_PATH/addons/gut/gut_cmdln.gd" ] && [ -d /opt/gut/addons/gut ]; then
+            cp -r /opt/gut/addons/gut "$GODOT_PROJECT_PATH/addons/gut"
+          fi
+          godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
+          xvfb-run -a -s "-screen 0 1280x720x24"             godot --rendering-driver opengl3 --path "$GODOT_PROJECT_PATH" -s res://tools/qa_capture.gd -- --out "$PWD/build/visual-qa/combat_gym.png"
+          python3 - "$PWD/build/visual-qa/combat_gym.png" << 'PY'
+          import sys
+          from PIL import Image, ImageStat
+          img = Image.open(sys.argv[1]).convert("RGB")
+          stat = ImageStat.Stat(img)
+          mean_luma = sum(stat.mean) / 3.0
+          std_luma = sum(stat.stddev) / 3.0
+          print(f"STAGE3_PIXEL_CHECK: {img.size[0]}x{img.size[1]} mean={mean_luma:.2f} std={std_luma:.2f}")
+          assert mean_luma >= 5.0 and std_luma >= 3.0, "Blank or pitch-black render detected"
+          PY
+
+      - name: Upload Visual QA screenshots
+        if: steps.changes.outputs.run_visual == 'true'
+        uses: forgejo/upload-artifact@v4
+        with:
+          name: visual-qa-screenshots
+          path: build/visual-qa/
+
   export:
     name: Stage 4 - Cross-Platform Exports
-    needs: headless-qa
+    needs: [headless-qa, visual-qa]
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ahamkara-ci
     steps:
