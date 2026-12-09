@@ -14,6 +14,10 @@ const MAX_CAMERA_KICK_DEGREES: float = 8.0
 @export var jump_velocity: float = 5.2
 @export var mouse_sensitivity: float = 0.0022
 @export var stick_look_sensitivity: float = 2.4
+@export var stick_deadzone: float = 0.12
+@export var invert_y: bool = false
+@export var ads_sensitivity_multiplier: float = 0.6
+@export var ads_toggle: bool = false
 @export var weapon_data: WeaponData = preload("res://data/weapons/hand_cannon_proto.tres")
 
 var weapon_state: WeaponState
@@ -21,6 +25,7 @@ var _last_ammo: int = -1
 var _last_is_reloading: bool = false
 var _camera_kick_rad: float = 0.0
 var _look_delta_accum: Vector2 = Vector2.ZERO
+var _suppress_fire_until_release: bool = false
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
@@ -33,21 +38,46 @@ func _ready() -> void:
 	if weapon_state == null:
 		weapon_state = WeaponState.new(weapon_data)
 	_sync_ammo(true)
+	var settings_store: SettingsStoreNode = (
+		get_node_or_null("/root/SettingsStore") as SettingsStoreNode
+	)
+	if settings_store != null:
+		if not settings_store.settings_changed.is_connected(_on_settings_changed):
+			settings_store.settings_changed.connect(_on_settings_changed)
+		apply_settings(settings_store.get_settings())
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+
+
+func apply_settings(settings: PlayerSettings) -> void:
+	if settings == null:
+		return
+	mouse_sensitivity = settings.mouse_sensitivity
+	stick_look_sensitivity = settings.stick_look_sensitivity
+	stick_deadzone = settings.stick_deadzone
+	invert_y = settings.invert_y
+	ads_sensitivity_multiplier = settings.ads_sensitivity_multiplier
+	ads_toggle = settings.ads_toggle
+	if camera != null:
+		camera.fov = settings.fov_degrees
+
+
+func on_resumed_from_pause() -> void:
+	_suppress_fire_until_release = true
+
+
+func is_fire_suppressed() -> bool:
+	return _suppress_fire_until_release
+
+
+func _on_settings_changed(settings: PlayerSettings) -> void:
+	apply_settings(settings)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		_apply_look(-motion.relative.x * mouse_sensitivity, -motion.relative.y * mouse_sensitivity)
-	elif event.is_action_pressed("ui_cancel"):
-		var next_mode: Input.MouseMode = (
-			Input.MOUSE_MODE_VISIBLE
-			if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED
-			else Input.MOUSE_MODE_CAPTURED
-		)
-		Input.set_mouse_mode(next_mode)
 
 
 func _physics_process(delta: float) -> void:
@@ -83,6 +113,8 @@ func equip_weapon(data: WeaponData) -> void:
 
 
 func fire_weapon() -> bool:
+	if _suppress_fire_until_release:
+		return false
 	if weapon_state == null or not weapon_state.try_fire():
 		return false
 
@@ -120,7 +152,7 @@ func _update_stick_look(delta: float) -> void:
 		Input.get_action_raw_strength("look_right") - Input.get_action_raw_strength("look_left"),
 		Input.get_action_raw_strength("look_down") - Input.get_action_raw_strength("look_up")
 	)
-	var look: Vector2 = LookMath.apply_stick_curve(raw_look)
+	var look: Vector2 = LookMath.apply_stick_curve(raw_look, stick_deadzone)
 	if look == Vector2.ZERO:
 		return
 
@@ -128,6 +160,8 @@ func _update_stick_look(delta: float) -> void:
 
 
 func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
+	if invert_y:
+		pitch_delta = -pitch_delta
 	rotate_y(yaw_delta)
 	camera_pivot.rotate_x(pitch_delta)
 	camera_pivot.rotation.x = clampf(
@@ -140,6 +174,10 @@ func _update_weapon(delta: float) -> void:
 	advance_weapon(delta)
 	if Input.is_action_just_pressed("reload"):
 		reload_weapon()
+	if _suppress_fire_until_release:
+		if not Input.is_action_pressed("fire"):
+			_suppress_fire_until_release = false
+		return
 	if Input.is_action_pressed("fire"):
 		fire_weapon()
 

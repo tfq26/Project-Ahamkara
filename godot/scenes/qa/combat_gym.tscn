@@ -1,8 +1,9 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/magnum_viewmodel.tscn" id="3_vm"]
+[ext_resource type="Script" path="res://ui/pause_menu.gd" id="4_pause"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -77,5 +78,16 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("2_hud")
 
+[node name="PauseMenu" type="Control" parent="CanvasLayer"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_pause")
+
 [connection signal="ammo_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ammo_changed"]
 [connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
+[connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]
