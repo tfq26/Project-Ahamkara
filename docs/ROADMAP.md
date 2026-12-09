@@ -10,7 +10,7 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 - [x] **1.2 First-Person Magnum Viewmodel:** Halo 5 Magnum-inspired 3D viewmodel, reciprocating slide, recoil/recovery, reload cant-and-dip, muzzle flash & tracers (`afe56e8`).
 - [x] **1.2b Pause Menu, Controls & Saved Settings:** Controller-navigable pause overlay, Controls reference, live persistent settings (`PlayerSettings` + `SettingsStore`) (`3e3395b`).
 - [x] **1.2c Magnum Smart-Link ADS & Controller UI Fix:** Hollow cyan micro-optic sight picture, FOV zoom, ADS sensitivity scaling, Hold/Toggle ADS, Cross/Circle UI navigation (`270c3e2`).
-- [ ] **1.3 Targets, Crits, Audio Juice & Low-Ammo Polish:**
+- [x] **1.3 Targets, Crits, Audio Juice & Low-Ammo Polish:**
   - *Wave 1a:* Respawning `CombatTarget`s + `HitboxZone`s (`150` HP, `1.5x` crit multiplier -> 3-tap Magnum crit kill) + strafing lane target.
   - *Wave 1b:* Procedural tactical `AudioSfx` synthesizer + `CombatAudio` player pool (shot, low-ammo tick, reload clicks, body thud, crit chime, kill ping).
   - *Wave 1c:* Auto-reload on empty (`0.12s` post-shot beat) + low-ammo (`<= 20%` mag) red optic dot & rear slide ammo strip.
