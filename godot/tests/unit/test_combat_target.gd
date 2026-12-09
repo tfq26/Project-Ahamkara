@@ -129,6 +129,67 @@ func test_respawn_restores_full_health_and_emits_signal() -> void:
 	assert_eq(float(result["remaining_health"]), 110.0)
 
 
+func test_shielded_target_respawns_with_full_shield() -> void:
+	var target: CombatTarget = _make_shielded_target(DamageType.Type.PHOTON, 60.0)
+	watch_signals(target)
+
+	# Break the shield with a matching attack type.
+	var body: HitboxZone = target.get_node("VisualRoot/BodyHitbox") as HitboxZone
+	body.take_hit(80.0, Vector3.ZERO, DamageType.Type.DOPPLER)
+	assert_eq(
+		target.shield_component.current_shield, 0.0, "Shield should break on heavy mismatch hit"
+	)
+
+	# Kill the target.
+	target.apply_hit(200.0, false, 1.0)
+	assert_false(target.is_alive())
+
+	# Respawn.
+	target.step_target(1.0)
+	target.step_target(1.0)
+	assert_true(target.is_alive())
+	assert_signal_emitted(target, "respawned")
+
+	# Health must be full.
+	assert_eq(target.get_current_health(), 150.0)
+
+	# Shield must also be full — this is the regression assertion.
+	assert_not_null(target.shield_component, "Shielded target must still have an HSC after respawn")
+	assert_eq(
+		target.shield_component.current_shield,
+		target.shield_component.max_shield,
+		"Respawned shielded target must have full shield",
+	)
+	assert_eq(target.shield_component.recharge_delay_remaining, 0.0)
+
+
+func test_shielded_target_aura_is_visible_again_after_respawn() -> void:
+	var target: CombatTarget = _make_shielded_target(DamageType.Type.PHOTON, 60.0)
+	var shell: ShieldShellVisual = target.get_node("ShieldShellVisual") as ShieldShellVisual
+	assert_not_null(shell)
+	assert_true(shell.is_shield_visible(), "Aura must be visible at full shield")
+
+	# Break the shield, then kill through the real hitbox path.
+	var body: HitboxZone = target.get_node("VisualRoot/BodyHitbox") as HitboxZone
+	body.take_hit(80.0, Vector3.ZERO, DamageType.Type.DOPPLER)
+	target.step_target(0.05)
+	assert_false(shell.is_shield_visible(), "Broken shield should hide the aura")
+	var lethal: Dictionary = body.take_hit(500.0, Vector3.ZERO, DamageType.Type.DOPPLER)
+	assert_true(bool(lethal["killed"]))
+	assert_false(target.is_alive())
+
+	# Step past the break flash and the respawn delay.
+	target.step_target(2.0)
+	assert_true(target.is_alive())
+	assert_true(shell.is_shield_visible(), "Respawned target must show its shield aura again")
+	assert_almost_eq(
+		shell.get_shield_material_alpha(),
+		ShieldShellVisual.SHIELD_ALPHA_NOMINAL,
+		0.001,
+		"Break flash must restore the aura material alpha, or the shield stays invisible"
+	)
+
+
 func test_strafe_distance_moves_visual_root_laterally() -> void:
 	var target: CombatTarget = _make_target()
 	target.strafe_distance_override = 2.0
@@ -151,6 +212,18 @@ func test_strafe_distance_moves_visual_root_laterally() -> void:
 
 func _make_target() -> CombatTarget:
 	var target: CombatTarget = TARGET_SCENE.instantiate() as CombatTarget
+	add_child_autofree(target)
+	target.set_process(false)
+	return target
+
+
+func _make_shielded_target(
+	shield_type: int = DamageType.Type.PHOTON, max_shield: float = 60.0
+) -> CombatTarget:
+	var target: CombatTarget = TARGET_SCENE.instantiate() as CombatTarget
+	target.has_shield = true
+	target.shield_type = shield_type
+	target.max_shield = max_shield
 	add_child_autofree(target)
 	target.set_process(false)
 	return target

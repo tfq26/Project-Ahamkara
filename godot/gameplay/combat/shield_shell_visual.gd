@@ -124,6 +124,13 @@ func is_shield_visible() -> bool:
 	return _shield_mesh.visible
 
 
+func get_shield_material_alpha() -> float:
+	var mat: StandardMaterial3D = _shield_mesh.material_override as StandardMaterial3D
+	if mat == null:
+		return 0.0
+	return mat.albedo_color.a
+
+
 # --- Internal helpers ---
 
 
@@ -238,6 +245,7 @@ func _advance_flashes(delta: float) -> void:
 		_apply_shield_material(_shield_type_color(_shield_type), alpha)
 		if _break_flash_remaining <= 0.0:
 			_shield_mesh.scale = Vector3.ONE
+			_apply_shield_material(_shield_type_color(_shield_type), SHIELD_ALPHA_NOMINAL)
 
 	if _match_flash_remaining > 0.0:
 		_match_flash_remaining = maxf(_match_flash_remaining - delta, 0.0)
