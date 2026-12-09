@@ -37,3 +37,19 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — CI Stage 4/5 "failure" on 6c56809 was runner contention, not code
 - **Root Cause:** Pushed a second commit (1d1ad0b) to `main` while 6c56809's Stage 4/5 was mid-flight on the single self-hosted runner (`ahamkara-ci`). The newer workflow run took the runner; the older run's in-flight jobs died as "failure." Same hazard class as editing `ship.sh` mid-run.
 - **System Upgrade:** `[process rule]` Before pushing to `main`, check the newest CI run's status on the tip — if stages are in flight, wait. When a superseded SHA shows export/delivery failures, reproduce in `ahamkara-ci:4.4.1` locally before touching code (all three exports + rcodesign passed locally in minutes).
+
+## 2026-12-09 — ship.sh SNAP_FILE trap bug turned clean exits into wave "failures"
+- **Root Cause:** The snapshot-exec refactor ran `set -u`, but the EXIT trap referenced `${SNAP_FILE}` unbound in the post-exec re-entry path — a clean #28 merge exited nonzero, so `ship-wave.sh` reported FAILED/ESCALATED on a fully-shipped issue, and the merged wave log hid the per-issue truth.
+- **System Upgrade:** `[scripts fix]` Bind `SNAP_FILE` in the snapshot environment and default the trap to `${SNAP_FILE:-}`; dry-run harness exit-code plumbing before trusting it with a real wave.
+
+## 2026-12-09 — Issue #26 builder burned its whole run exploring, zero edits
+- **Root Cause:** The Senior builder spent its entire step budget reading (even hitting a no-image-input wall on the reference PNG) without writing a line; the crash-guard correctly aborted before QA, but the run cost was wasted.
+- **System Upgrade:** `[process rule]` For fully-locked specs, the dispatch prompt must state "the spec is complete — budget steps for implementation, minimal exploration." A zero-diff run is a re-dispatch (or lead-finish), never a silent pass.
+
+## 2026-12-09 — Issue #27 mid-tier agent drifted off-spec into UI refactoring
+- **Root Cause:** `builder-v4pro` abandoned its scoped gameplay fix mid-run, refactored unrelated ability-widget files, and broke gdlint (line >100) — the actual shield fix never landed in its run. Salvage pattern: keep the failing-first regression test, `git checkout --` the off-spec files, lead-finish the root cause.
+- **System Upgrade:** `[process rule]` Mid-tier dispatch prompts must carry an explicit file scope ("do not touch anything outside X"); `retro.sh` gates promotion on 1st-attempt green runs, not on near-misses.
+
+## 2026-12-09 — Parallel wave streams interleave; triage per-issue logs only
+- **Root Cause:** Three concurrent `opencode run` streams merged in the wave output, making it impossible to attribute failures (one issue's QA lines appeared under another's tail). Per-issue `logs/ship-<id>-*.log` files were unambiguous.
+- **System Upgrade:** `[process rule]` On wave failure, read the per-issue log files; treat the merged wave stream as noise.
