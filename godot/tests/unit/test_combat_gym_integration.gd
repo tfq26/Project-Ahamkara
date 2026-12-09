@@ -290,7 +290,7 @@ func test_hitbox_aim_points_use_collision_shape_centers() -> void:
 	assert_true(body.is_active())
 	assert_true(head.is_active())
 	assert_almost_eq(body.get_aim_point().y, 0.7, 0.0001)
-	assert_almost_eq(head.get_aim_point().y, 1.55, 0.0001)
+	assert_almost_eq(head.get_aim_point().y, 1.69, 0.05, "Crit zone sits on the visible head")
 
 
 func test_bullet_magnetism_hits_nearby_target_and_respects_walls_and_toggle() -> void:

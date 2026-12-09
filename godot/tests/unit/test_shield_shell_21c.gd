@@ -52,15 +52,16 @@ func test_shield_bar_fill_scales_with_ratio() -> void:
 	assert_lt(mesh.get_aabb().size.x, ShieldShellVisual.BAR_WIDTH + 0.01)
 
 
-func test_shield_break_flash_restores_scale() -> void:
+func test_shield_break_pop_fades_and_hides_rim() -> void:
 	var shell: ShieldShellVisual = _make_shell()
 	shell.configure_shield(ShieldShellVisual.ShieldType.MECH, true)
 	shell.update_ratios(1.0, 1.0)
+	assert_true(shell.is_shield_visible())
 	shell.trigger_shield_break()
-	shell.step_visuals(0.6)
-	var shield_mesh: MeshInstance3D = shell.get_node("ShieldMesh") as MeshInstance3D
-	assert_not_null(shield_mesh)
-	assert_almost_eq(shield_mesh.scale.x, 1.0, 0.05)
+	assert_true(shell.is_shield_visible(), "Break pop keeps the rim visible briefly")
+	assert_true(shell.get_rim_color().is_equal_approx(Color.WHITE))
+	shell.step_visuals(0.3)
+	assert_false(shell.is_shield_visible(), "Rim hides after the break fade")
 
 
 func test_aoc_pulse_expands_and_fades() -> void:

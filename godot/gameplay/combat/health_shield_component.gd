@@ -5,6 +5,11 @@ extends RefCounted
 ##
 ## Call step(delta) every frame; call apply_damage(...) when the owner is hit.
 
+signal health_changed(current: float, maximum: float)
+signal shield_changed(current: float, maximum: float)
+signal shield_hit(damage: float)
+signal shield_broken
+
 const NEUTRAL_MULTIPLIER_F: float = 1.0
 
 var max_health: float = 150.0
@@ -37,6 +42,8 @@ func configure(
 	allow_shield_bleedthrough = p_bleedthrough
 	recharge_delay_remaining = 0.0
 	is_immune = false
+	health_changed.emit(current_health, max_health)
+	shield_changed.emit(current_shield, max_shield)
 
 
 func apply_damage(
@@ -79,24 +86,25 @@ func apply_damage(
 		var effective: float = base_damage * mult
 		var absorbed: float = minf(current_shield, effective)
 		current_shield -= absorbed
-		var shield_broken: bool = current_shield <= 0.0
+		var shield_depleted: bool = current_shield <= 0.0
 
 		result["shield_damage"] = absorbed
 		result["total_damage"] = absorbed
-		result["shield_broken"] = shield_broken
+		result["shield_broken"] = shield_depleted
 		result["multiplier_applied"] = mult
 		result["ricochet_hint"] = (
 			shield_type == DamageType.Type.MECH
 			and attack_type == DamageType.Type.MECH
-			and not shield_broken
+			and not shield_depleted
 		)
 
+		var health_damage: float = 0.0
 		if allow_shield_bleedthrough and effective > absorbed:
 			# Overflow damage spills through to health.
 			var overflow: float = effective - absorbed
 			var flesh_mult: float = DamageType.multiplier_for(attack_type, shield_type, false)
 			# Scale overflow back through the flesh multiplier to avoid double-scaling.
-			var health_damage: float = (overflow / maxf(mult, 0.001)) * flesh_mult
+			health_damage = (overflow / maxf(mult, 0.001)) * flesh_mult
 			current_health = maxf(current_health - health_damage, 0.0)
 			result["health_damage"] = health_damage
 			result["total_damage"] = absorbed + health_damage
@@ -106,6 +114,13 @@ func apply_damage(
 		result["accepted"] = true
 		result["remaining_shield"] = current_shield
 		result["remaining_health"] = current_health
+
+		shield_hit.emit(absorbed)
+		shield_changed.emit(current_shield, max_shield)
+		if health_damage > 0.0:
+			health_changed.emit(current_health, max_health)
+		if shield_depleted:
+			shield_broken.emit()
 
 		return result
 
@@ -123,6 +138,7 @@ func apply_damage(
 	result["remaining_health"] = current_health
 	result["remaining_shield"] = current_shield
 
+	health_changed.emit(current_health, max_health)
 	return result
 
 
@@ -137,6 +153,7 @@ func step(delta: float) -> void:
 	recharge_delay_remaining -= delta
 	if recharge_delay_remaining <= 0.0:
 		current_shield = minf(max_shield, current_shield + recharge_rate_per_sec * delta)
+		shield_changed.emit(current_shield, max_shield)
 
 
 func shave_recharge_delay(seconds: float) -> void:
@@ -174,3 +191,5 @@ func reset() -> void:
 	current_shield = max_shield
 	recharge_delay_remaining = 0.0
 	is_immune = false
+	health_changed.emit(current_health, max_health)
+	shield_changed.emit(current_shield, max_shield)

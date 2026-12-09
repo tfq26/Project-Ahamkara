@@ -173,7 +173,9 @@ func test_shielded_target_aura_is_visible_again_after_respawn() -> void:
 	var body: HitboxZone = target.get_node("VisualRoot/BodyHitbox") as HitboxZone
 	body.take_hit(80.0, Vector3.ZERO, DamageType.Type.DOPPLER)
 	target.step_target(0.05)
-	assert_false(shell.is_shield_visible(), "Broken shield should hide the aura")
+	assert_true(shell.is_shield_visible(), "Break pop keeps the rim visible briefly")
+	target.step_target(0.3)
+	assert_false(shell.is_shield_visible(), "Broken shield hides the rim after the fade")
 	var lethal: Dictionary = body.take_hit(500.0, Vector3.ZERO, DamageType.Type.DOPPLER)
 	assert_true(bool(lethal["killed"]))
 	assert_false(target.is_alive())
