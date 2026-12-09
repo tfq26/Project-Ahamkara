@@ -5,6 +5,7 @@ extends Node3D
 ## AbilityData so Wave 1a can run in parallel.
 
 signal detonated(impact_position: Vector3, hits: Array[Dictionary])
+signal self_damage_triggered(damage: float, damage_type: int)
 
 const GRAVITY_MPS2: float = 18.0
 const FLASH_DURATION_SECONDS: float = 0.22
@@ -29,6 +30,10 @@ var _exclude_rids: Array[RID] = []
 var _bounces_used: int = 0
 var _detonated: bool = false
 var _flash_remaining: float = 0.0
+var _allows_self_damage: bool = false
+var _self_damage_scale: float = 0.0
+var _damage_type: int = 0
+var _self_position_provider: Callable = Callable()
 
 
 func _init() -> void:
@@ -71,6 +76,7 @@ func launch(
 	max_bounces: int = 1,
 	detonate_on_target_hit: bool = true,
 	exclude_rids: Array[RID] = [],
+	self_damage_config: Dictionary = {},
 ) -> void:
 	global_position = origin
 	_velocity = initial_velocity
@@ -81,6 +87,11 @@ func launch(
 	_max_bounces = maxi(max_bounces, 0)
 	_detonate_on_target_hit = detonate_on_target_hit
 	_exclude_rids = exclude_rids.duplicate() as Array[RID]
+	_allows_self_damage = bool(self_damage_config.get("allows_self_damage", false))
+	_self_damage_scale = maxf(float(self_damage_config.get("self_damage_scale", 0.0)), 0.0)
+	_damage_type = clampi(int(self_damage_config.get("damage_type", 0)), 0, 2)
+	var provider: Variant = self_damage_config.get("self_position_provider", Callable())
+	_self_position_provider = provider if provider is Callable else Callable()
 	_bounces_used = 0
 	_detonated = false
 	_flash_remaining = 0.0
@@ -152,6 +163,26 @@ func get_velocity() -> Vector3:
 	return _velocity
 
 
+func get_blast_radius() -> float:
+	return _blast_radius
+
+
+func get_max_damage() -> float:
+	return _max_damage
+
+
+func get_self_damage_scale() -> float:
+	return _self_damage_scale
+
+
+func allows_self_damage() -> bool:
+	return _allows_self_damage
+
+
+func get_damage_type() -> int:
+	return _damage_type
+
+
 static func compute_falloff_damage(
 	max_damage: float, distance: float, blast_radius: float
 ) -> float:
@@ -159,6 +190,27 @@ static func compute_falloff_damage(
 		return 0.0
 	var ratio: float = clampf(distance / blast_radius, 0.0, 1.0)
 	return max_damage * lerpf(1.0, MIN_FALLOFF_RATIO, ratio)
+
+
+static func compute_radial_damage(
+	distance_meters: float, blast_radius: float, max_damage: float, scale: float = 1.0
+) -> float:
+	if distance_meters > blast_radius or blast_radius <= 0.0 or scale <= 0.0:
+		return 0.0
+	var ratio: float = clampf(distance_meters / blast_radius, 0.0, 1.0)
+	var raw: float = max_damage * lerpf(1.0, MIN_FALLOFF_RATIO, ratio)
+	return raw * scale
+
+
+func compute_self_damage(player_position: Vector3) -> float:
+	if not _allows_self_damage or _self_damage_scale <= 0.0:
+		return 0.0
+	return compute_radial_damage(
+		global_position.distance_to(player_position),
+		_blast_radius,
+		_max_damage,
+		_self_damage_scale,
+	)
 
 
 func _detonate(center: Vector3) -> void:
@@ -176,6 +228,13 @@ func _detonate(center: Vector3) -> void:
 	var hits: Array[Dictionary] = []
 	if is_inside_tree():
 		_collect_splash_hits(center, hits)
+
+	if _allows_self_damage and _self_damage_scale > 0.0 and _self_position_provider.is_valid():
+		var player_pos: Vector3 = _self_position_provider.call()
+		var self_damage: float = compute_self_damage(player_pos)
+		if self_damage > 0.0:
+			self_damage_triggered.emit(self_damage, _damage_type)
+
 	detonated.emit(center, hits)
 
 
@@ -224,6 +283,7 @@ func _collect_splash_hits(center: Vector3, out_hits: Array[Dictionary]) -> void:
 					"damage": damage,
 					"is_crit": false,
 					"killed": bool(result.get("killed", false)),
+					"damage_type": _damage_type,
 				}
 			)
 		)
