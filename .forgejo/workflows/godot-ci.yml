@@ -287,7 +287,7 @@ jobs:
           )
           payload = {
               "message": message,
-              "channel_id": "notifications",
+              "channel_id": "ahamkara",
               "priority": priority,
               "title": f"{repository} CI {status.upper()}",
           }
