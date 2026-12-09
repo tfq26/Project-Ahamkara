@@ -208,6 +208,10 @@ func _make_controller() -> FpsController:
 	pivot.add_child(camera)
 	controller.add_child(pivot)
 
+	var audio: CombatAudio = CombatAudio.new()
+	audio.name = "CombatAudio"
+	controller.add_child(audio)
+
 	add_child_autofree(controller)
 	return controller
 

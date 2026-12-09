@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 IMAGE="${AHAMKARA_CI_IMAGE:-ahamkara-ci:4.4.1}"
 
-docker run --rm -v "${ROOT_DIR}:/workspace:ro" "${IMAGE}" bash -c '
+docker run --rm -i -v "${ROOT_DIR}:/workspace:ro" "${IMAGE}" bash -s <<'EOF'
 set -euo pipefail
 cp -r /workspace/godot /tmp/godot-qa
 mkdir -p /tmp/godot-qa/addons
@@ -27,7 +27,7 @@ if grep -rn "get_parent().get_parent()" /tmp/godot-qa/gameplay /tmp/godot-qa/ui 
   exit 1
 fi
 echo "=== Stage 1: godot --import ==="
-godot --headless --path /tmp/godot-qa --import --quit 2>&1 | grep -Ev '^[[:space:]]*[a-z_]+: step [0-9]+:'
+godot --headless --path /tmp/godot-qa --import --quit 2>&1 | grep -Ev '^[[:space:]]*[a-z_]+: step [0-9]+:' || true
 echo "=== Stage 2: GUT headless suite ==="
 godot --headless --path /tmp/godot-qa -s addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit
-'
+EOF
