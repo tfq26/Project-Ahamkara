@@ -12,6 +12,12 @@
 3. **Text-Only Scenes:** Save `.tscn` and `.tres` as text. Keep scenes small and modular.
 4. **Skill Loading Rule:** Load **only** the 1–2 `.agents/skills/<name>/SKILL.md` files tagged on the active issue.
 
+## Session Protocol (Context Engineering)
+- Session start: read `docs/STATE.md`, then only the docs/issues the task needs.
+- Session end: rewrite `docs/STATE.md` (now / next / watch) before stopping.
+- One session per wave or milestone; never carry old threads forward.
+- Route codebase research through subagents; keep exploration out of lead context.
+
 ## Workflow, Model Tiers & Cost Guardrails
 - **Agent Routing (model IDs in `opencode.json`):** `lead` (specs/review) -> `builder` (Senior) / `builder-v4pro` (Mid) / `builder-cheap` (Junior) -> `lint` -> `qa`.
 - Work in an isolated Git worktree (`./scripts/worktree.sh new <id> <slug>`). Keep PRs scoped to 1–3 files when possible.

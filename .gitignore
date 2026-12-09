@@ -22,3 +22,6 @@ Thumbs.db
 
 # Live OpenCode ship logs & run ledger
 logs/
+
+# Obsidian vault settings (local viewer prefs; the markdown itself is committed)
+.obsidian/
