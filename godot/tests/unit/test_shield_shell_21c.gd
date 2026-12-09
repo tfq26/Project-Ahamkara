@@ -31,9 +31,12 @@ func test_shield_bar_zero_ratio_is_empty() -> void:
 	shell.step_visuals(0.016)
 	var bar_fill: MeshInstance3D = shell.get_node("BarRoot/ShieldBarFill") as MeshInstance3D
 	assert_not_null(bar_fill)
-	var quad: QuadMesh = bar_fill.mesh as QuadMesh
-	assert_not_null(quad)
-	assert_almost_eq(quad.size.x, 0.0, 0.001)
+	var mesh: Mesh = bar_fill.mesh
+	assert_not_null(mesh)
+	assert_true(
+		mesh.get_surface_count() == 0 or mesh.get_aabb().size.x <= 0.001,
+		"Zero ratio must render an empty bar"
+	)
 
 
 func test_shield_bar_fill_scales_with_ratio() -> void:
@@ -43,10 +46,10 @@ func test_shield_bar_fill_scales_with_ratio() -> void:
 	shell.step_visuals(0.016)
 	var bar_fill: MeshInstance3D = shell.get_node("BarRoot/ShieldBarFill") as MeshInstance3D
 	assert_not_null(bar_fill)
-	var quad: QuadMesh = bar_fill.mesh as QuadMesh
-	assert_not_null(quad)
-	assert_gt(quad.size.x, 0.0)
-	assert_lt(quad.size.x, ShieldShellVisual.BAR_WIDTH + 0.01)
+	var mesh: Mesh = bar_fill.mesh
+	assert_not_null(mesh)
+	assert_gt(mesh.get_aabb().size.x, 0.0)
+	assert_lt(mesh.get_aabb().size.x, ShieldShellVisual.BAR_WIDTH + 0.01)
 
 
 func test_shield_break_flash_restores_scale() -> void:
@@ -87,10 +90,10 @@ func test_health_bar_fill_scales() -> void:
 	shell.step_visuals(0.016)
 	var bar_fill: MeshInstance3D = shell.get_node("BarRoot/HealthBarFill") as MeshInstance3D
 	assert_not_null(bar_fill)
-	var quad: QuadMesh = bar_fill.mesh as QuadMesh
-	assert_not_null(quad)
-	assert_gt(quad.size.x, 0.0)
-	assert_lt(quad.size.x, ShieldShellVisual.BAR_WIDTH + 0.01)
+	var mesh: Mesh = bar_fill.mesh
+	assert_not_null(mesh)
+	assert_gt(mesh.get_aabb().size.x, 0.0)
+	assert_lt(mesh.get_aabb().size.x, ShieldShellVisual.BAR_WIDTH + 0.01)
 
 
 func test_trigger_hit_sets_flash_timers() -> void:

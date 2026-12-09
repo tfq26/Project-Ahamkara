@@ -18,6 +18,8 @@ const PULSE_FADE_SECONDS: float = 0.55
 const SHIELD_ALPHA_NOMINAL: float = 0.55
 const BREAK_FADE_SECONDS: float = 0.4
 const BREAK_SCALE: float = 2.2
+const TARGET_DWELL_SECONDS: float = 0.5
+const DAMAGE_LINGER_SECONDS: float = 2.0
 
 var _shield_mesh: MeshInstance3D
 var _bar_root: Node3D
@@ -41,6 +43,11 @@ var _break_flash_remaining: float = 0.0
 var _match_flash_remaining: float = 0.0
 var _mismatch_flash_remaining: float = 0.0
 
+var _targeted: bool = false
+var _targeted_dwell_remaining: float = TARGET_DWELL_SECONDS
+var _damage_linger_remaining: float = 0.0
+var _alive: bool = true
+
 
 func _init() -> void:
 	_shield_mesh = _make_shield_capsule()
@@ -52,19 +59,21 @@ func _init() -> void:
 	add_child(_bar_root)
 
 	_shield_bar_bg = _make_bar_quad("ShieldBarBg", Color(0.1, 0.1, 0.1, 0.6))
-	_shield_bar_bg.position = Vector3(0.0, BAR_Y_OFFSET, 0.0)
+	_shield_bar_bg.position = Vector3(-BAR_WIDTH / 2.0, BAR_Y_OFFSET, 0.0)
 	_bar_root.add_child(_shield_bar_bg)
 
 	_shield_bar_fill = _make_bar_quad("ShieldBarFill", MECH_COLOR)
-	_shield_bar_fill.position = Vector3(0.0, BAR_Y_OFFSET + 0.001, 0.0)
+	_shield_bar_fill.position = Vector3(-BAR_WIDTH / 2.0, BAR_Y_OFFSET, 0.001)
 	_bar_root.add_child(_shield_bar_fill)
 
 	_health_bar_bg = _make_bar_quad("HealthBarBg", Color(0.1, 0.1, 0.1, 0.6))
-	_health_bar_bg.position = Vector3(0.0, BAR_Y_OFFSET - BAR_HEIGHT - BAR_GAP, 0.0)
+	_health_bar_bg.position = Vector3(-BAR_WIDTH / 2.0, BAR_Y_OFFSET - BAR_HEIGHT - BAR_GAP, 0.0)
 	_bar_root.add_child(_health_bar_bg)
 
 	_health_bar_fill = _make_bar_quad("HealthBarFill", Color(0.3, 0.85, 0.35, 1.0))
-	_health_bar_fill.position = Vector3(0.0, BAR_Y_OFFSET - BAR_HEIGHT - BAR_GAP + 0.001, 0.0)
+	_health_bar_fill.position = Vector3(
+		-BAR_WIDTH / 2.0, BAR_Y_OFFSET - BAR_HEIGHT - BAR_GAP, 0.001
+	)
 	_bar_root.add_child(_health_bar_fill)
 
 	_pulse_ring = _make_pulse_ring()
@@ -83,7 +92,30 @@ func configure_shield(shield_type: int, has_shield: bool) -> void:
 		_apply_shield_material(color, SHIELD_ALPHA_NOMINAL)
 	else:
 		_shield_ratio = 0.0
+	_targeted = false
+	_targeted_dwell_remaining = TARGET_DWELL_SECONDS
+	_damage_linger_remaining = 0.0
+	_alive = true
 	_apply_shield_visibility()
+	_apply_bar_visibility()
+
+
+func set_targeted(is_targeted: bool) -> void:
+	_targeted = is_targeted
+	if not _targeted:
+		_targeted_dwell_remaining = TARGET_DWELL_SECONDS
+
+
+func notify_damaged() -> void:
+	_damage_linger_remaining = DAMAGE_LINGER_SECONDS
+
+
+func set_alive(alive: bool) -> void:
+	_alive = alive
+
+
+func is_bar_visible() -> bool:
+	return _bar_root.visible
 
 
 func update_ratios(shield_ratio: float, health_ratio: float) -> void:
@@ -118,6 +150,10 @@ func trigger_aoc_pulse(radius: float, color: Color) -> void:
 func step_visuals(delta: float) -> void:
 	_advance_pulse(delta)
 	_advance_flashes(delta)
+	if _targeted:
+		_targeted_dwell_remaining = maxf(0.0, _targeted_dwell_remaining - delta)
+	_damage_linger_remaining = maxf(0.0, _damage_linger_remaining - delta)
+	_apply_bar_visibility()
 
 
 func is_shield_visible() -> bool:
@@ -144,6 +180,13 @@ func _shield_type_color(shield_type: int) -> Color:
 			return MECH_COLOR
 
 
+func _apply_bar_visibility() -> void:
+	_bar_root.visible = (
+		_alive
+		and (_damage_linger_remaining > 0.0 or (_targeted and _targeted_dwell_remaining <= 0.0))
+	)
+
+
 func _apply_shield_visibility() -> void:
 	_shield_mesh.visible = _has_shield and _shield_ratio > 0.0
 
@@ -165,11 +208,28 @@ func _apply_shield_material(color: Color, alpha: float) -> void:
 func _update_bar_fill(bar_fill: MeshInstance3D, ratio: float, full_width: float) -> void:
 	if bar_fill == null:
 		return
-	var mesh: QuadMesh = bar_fill.mesh as QuadMesh
-	if mesh == null:
-		return
-	mesh.size = Vector2(maxf(full_width * ratio, 0.0), BAR_HEIGHT)
-	bar_fill.position.x = -(full_width - mesh.size.x) / 2.0
+	bar_fill.mesh = _make_corner_quad(maxf(full_width * ratio, 0.0), BAR_HEIGHT)
+
+
+static func _make_corner_quad(width: float, height: float) -> ArrayMesh:
+	var mesh: ArrayMesh = ArrayMesh.new()
+	if width <= 0.0 or height <= 0.0:
+		return mesh
+	var vertices: PackedVector3Array = PackedVector3Array(
+		[
+			Vector3(0.0, -height / 2.0, 0.0),
+			Vector3(width, -height / 2.0, 0.0),
+			Vector3(width, height / 2.0, 0.0),
+			Vector3(0.0, height / 2.0, 0.0),
+		]
+	)
+	var indices: PackedInt32Array = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_INDEX] = indices
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 func _make_shield_capsule() -> MeshInstance3D:
@@ -187,9 +247,10 @@ func _make_shield_capsule() -> MeshInstance3D:
 func _make_bar_quad(name: String, color: Color) -> MeshInstance3D:
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	mi.name = name
-	var quad: QuadMesh = QuadMesh.new()
-	quad.size = Vector2(BAR_WIDTH, BAR_HEIGHT)
-	mi.mesh = quad
+	# Corner-anchored quad: the left edge sits at the node origin, so the
+	# fill drain stays pinned on screen regardless of view angle (QuadMesh
+	# has no `centered` in 4.4, so the anchor is built into the vertices).
+	mi.mesh = _make_corner_quad(BAR_WIDTH, BAR_HEIGHT)
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

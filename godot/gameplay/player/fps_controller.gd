@@ -108,6 +108,7 @@ var _look_delta_accum: Vector2 = Vector2.ZERO
 var _base_fov_degrees: float = 90.0
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _soft_tracking_delta: Vector2 = Vector2.ZERO
+var _reticle_target: CombatTarget = null
 var _base_camera_pivot_y: float = 0.0
 var _last_sprint_was_joypad: bool = false
 var _components_ready: bool = false
@@ -275,6 +276,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_stick_look(delta)
+	ShotTracer.update_reticle_target(self)
 	if ability_runner != null:
 		ability_runner.ability_state = ability_state
 		ability_runner.tick(delta)

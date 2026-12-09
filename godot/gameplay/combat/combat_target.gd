@@ -113,6 +113,8 @@ func apply_hit(
 	result["killed"] = killed
 	result["remaining_health"] = _current_health
 
+	if _shield_visual != null:
+		_shield_visual.notify_damaged()
 	_trigger_hit_flash(is_crit)
 	damaged.emit(damage, is_crit, hit_position)
 	if killed:
@@ -147,6 +149,8 @@ func _apply_shielded_hit(
 	result["shield_type"] = shield_type
 	result["multiplier_applied"] = float(shield_result.get("multiplier_applied", 1.0))
 
+	if bool(result["accepted"]) and _shield_visual != null:
+		_shield_visual.notify_damaged()
 	_trigger_hit_flash(is_crit)
 	damaged.emit(damage, is_crit, hit_position)
 
@@ -167,6 +171,8 @@ func _apply_shielded_hit(
 
 func _handle_eliminated(hit_position: Vector3) -> void:
 	_is_alive = false
+	if _shield_visual != null:
+		_shield_visual.set_alive(false)
 	_respawn_remaining = maxf(data.respawn_seconds, 0.0)
 	_set_hitboxes_active(false)
 	_restore_hit_flash_visual()
@@ -199,6 +205,11 @@ func _update_shield_visual_ratios() -> void:
 	if shield_component.max_health > 0.0:
 		health_ratio = shield_component.current_health / shield_component.max_health
 	_shield_visual.update_ratios(shield_ratio, health_ratio)
+
+
+func set_targeted(is_targeted: bool) -> void:
+	if _shield_visual != null:
+		_shield_visual.set_targeted(is_targeted)
 
 
 func is_alive() -> bool:
@@ -334,6 +345,8 @@ func _respawn() -> void:
 	_strafe_phase = 0.0
 	if shield_component != null:
 		shield_component.reset()
+	if _shield_visual != null:
+		_shield_visual.set_alive(true)
 	if _visual_root != null:
 		_visual_root.position.x = 0.0
 	_sync_shield_visual_transform()

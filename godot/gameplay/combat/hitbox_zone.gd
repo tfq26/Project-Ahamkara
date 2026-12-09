@@ -12,6 +12,10 @@ func _ready() -> void:
 	add_to_group("combat_hitbox")
 
 
+func get_target() -> CombatTarget:
+	return _target
+
+
 func configure_target(target: CombatTarget) -> void:
 	_target = target
 

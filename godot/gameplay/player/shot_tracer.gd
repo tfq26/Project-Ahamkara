@@ -117,6 +117,37 @@ static func is_reticle_over_target(controller: FpsController) -> bool:
 	return not best.is_empty()
 
 
+## Per-frame reticle hover: reports the CombatTarget under the crosshair so
+## its overhead bars can follow the target/damage-gated visibility rules.
+static func update_reticle_target(controller: FpsController) -> void:
+	var camera: Camera3D = controller.camera
+	if camera == null or not camera.is_inside_tree() or not Engine.is_in_physics_frame():
+		return
+	var world: World3D = camera.get_world_3d()
+	if world == null:
+		return
+	var origin: Vector3 = camera.global_position
+	var forward: Vector3 = -camera.global_transform.basis.z
+	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+		origin, origin + forward * FpsController.FIRE_RANGE_METERS
+	)
+	query.exclude = [controller.get_rid()]
+	var hit: Dictionary = world.direct_space_state.intersect_ray(query)
+	var new_target: CombatTarget = null
+	if not hit.is_empty() and hit.get("collider") is HitboxZone:
+		var zone: HitboxZone = hit.get("collider") as HitboxZone
+		var target: CombatTarget = zone.get_target()
+		if target != null and target.is_alive():
+			new_target = target
+	if new_target == controller._reticle_target:
+		return
+	if controller._reticle_target != null and is_instance_valid(controller._reticle_target):
+		controller._reticle_target.set_targeted(false)
+	if new_target != null:
+		new_target.set_targeted(true)
+	controller._reticle_target = new_target
+
+
 static func update_aim_assist(controller: FpsController, delta: float) -> float:
 	controller._soft_tracking_delta = Vector2.ZERO
 	var camera: Camera3D = controller.camera
