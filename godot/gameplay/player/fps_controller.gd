@@ -13,6 +13,20 @@ signal loadout_changed(
 	holstered_ammo: int,
 	holstered_max: int,
 )
+signal ability_changed(
+	display_name: String,
+	key_hint: String,
+	cooldown_remaining: float,
+	cooldown_total: float,
+)
+signal reticle_updated(
+	weapon_style: int,
+	target_hovered: bool,
+	is_sprinting: bool,
+	is_reloading: bool,
+	movement_spread: float,
+)
+signal shot_bloom_added(pixels: float)
 
 const FIRE_RANGE_METERS: float = 120.0
 const FALL_RESPAWN_Y: float = -6.0
@@ -22,6 +36,10 @@ const MAX_CAMERA_KICK_DEGREES: float = 8.0
 const DEFAULT_ADS_BLEND_SPEED: float = 14.0
 const DEFAULT_ADS_FOV_ZOOM_FACTOR: float = 1.35
 const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
+const GRENADE_KEY_HINT: String = "G / LB"
+const GRENADE_SPAWN_HEIGHT_METERS: float = 1.4
+const RETICLE_MOVE_SPREAD_MAX: float = 8.0
+const RETICLE_AIRBORNE_SPREAD: float = 6.0
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -34,9 +52,13 @@ const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
 @export var weapon_data: WeaponData = preload("res://data/weapons/hand_cannon_proto.tres")
 @export var secondary_weapon_data: WeaponData = preload("res://data/weapons/auto_rifle_proto.tres")
 @export var aim_assist_enabled: bool = true
+@export var ability_data: AbilityData = preload("res://data/abilities/frag_grenade.tres")
+@export var sprint_toggle: bool = false
 
 var loadout: WeaponLoadout
 var weapon_state: WeaponState
+var movement_state: MovementState = MovementState.new()
+var ability_state: AbilityState
 var _last_ammo: int = -1
 var _last_is_reloading: bool = false
 var _camera_kick_rad: float = 0.0
@@ -49,6 +71,8 @@ var _ads_blend: float = 0.0
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _slot_viewmodels: Array[WeaponViewmodel] = []
 var _soft_tracking_delta: Vector2 = Vector2.ZERO
+var _base_camera_pivot_y: float = 0.0
+var _last_sprint_was_joypad: bool = false
 
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var camera: Camera3D = $CameraPivot/Camera3D
@@ -63,6 +87,7 @@ var _soft_tracking_delta: Vector2 = Vector2.ZERO
 
 func _ready() -> void:
 	_spawn_transform = global_transform
+	ability_state = AbilityState.new(ability_data)
 	if weapon_viewmodel == null:
 		weapon_viewmodel = (
 			get_node_or_null("CameraPivot/Camera3D/WeaponViewmodel") as WeaponViewmodel
@@ -78,6 +103,9 @@ func _ready() -> void:
 		if not settings_store.settings_changed.is_connected(_on_settings_changed):
 			settings_store.settings_changed.connect(_on_settings_changed)
 		apply_settings(settings_store.get_settings())
+	if camera_pivot != null:
+		_base_camera_pivot_y = camera_pivot.position.y
+	_emit_ability_changed()
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 
@@ -188,6 +216,7 @@ func apply_settings(settings: PlayerSettings) -> void:
 	ads_sensitivity_multiplier = settings.ads_sensitivity_multiplier
 	ads_toggle = settings.ads_toggle
 	aim_assist_enabled = settings.aim_assist_enabled
+	sprint_toggle = settings.sprint_toggle
 	_base_fov_degrees = settings.fov_degrees
 	_update_ads_fov()
 
@@ -263,6 +292,11 @@ func _on_settings_changed(settings: PlayerSettings) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("sprint"):
+		if event is InputEventJoypadButton:
+			_last_sprint_was_joypad = true
+		elif event is InputEventKey:
+			_last_sprint_was_joypad = false
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		var look_multiplier: float = get_effective_look_multiplier()
@@ -274,6 +308,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	_update_stick_look(delta)
+	_tick_ability(delta)
 
 	if not is_on_floor():
 		velocity += get_gravity() * delta
@@ -288,12 +323,41 @@ func _physics_process(delta: float) -> void:
 		"move_left", "move_right", "move_forward", "move_backward"
 	)
 	var direction: Vector3 = (transform.basis * Vector3(input_dir.x, 0.0, input_dir.y)).normalized()
-	if direction != Vector3.ZERO:
-		velocity.x = direction.x * walk_speed
-		velocity.z = direction.z * walk_speed
+	(
+		movement_state
+		. step(
+			delta,
+			Input.is_action_pressed("sprint"),
+			Input.is_action_just_pressed("sprint"),
+			Input.is_action_pressed("crouch"),
+			Input.is_action_just_pressed("crouch"),
+			direction,
+			input_dir.y < -0.1,
+			is_on_floor(),
+			sprint_toggle or _last_sprint_was_joypad,
+		)
+	)
+	var speed_multiplier: float = movement_state.get_speed_multiplier()
+	if movement_state.is_sliding:
+		var slide_velocity: Vector3 = movement_state.slide_direction * walk_speed * speed_multiplier
+		velocity.x = slide_velocity.x
+		velocity.z = slide_velocity.z
+	elif direction != Vector3.ZERO:
+		velocity.x = direction.x * walk_speed * speed_multiplier
+		velocity.z = direction.z * walk_speed * speed_multiplier
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, walk_speed)
 		velocity.z = move_toward(velocity.z, 0.0, walk_speed)
+
+	if camera_pivot != null:
+		camera_pivot.position.y = (
+			_base_camera_pivot_y
+			+ movement_state.current_eye_height
+			- MovementState.STANDING_EYE_HEIGHT
+		)
+
+	if Input.is_action_just_pressed("grenade"):
+		throw_grenade()
 
 	move_and_slide()
 	if global_position.y < FALL_RESPAWN_Y:
@@ -303,6 +367,87 @@ func _physics_process(delta: float) -> void:
 	advance_ads(delta)
 	_update_camera_kick(delta)
 	_update_viewmodel_motion()
+	_update_sprint_and_reticle()
+
+
+func _tick_ability(delta: float) -> void:
+	if ability_state == null:
+		return
+	var previous_cooldown: float = ability_state.cooldown_remaining
+	ability_state.tick(delta)
+	if not is_equal_approx(previous_cooldown, ability_state.cooldown_remaining):
+		_emit_ability_changed()
+
+
+func _update_sprint_and_reticle() -> void:
+	if weapon_viewmodel != null:
+		weapon_viewmodel.set_sprinting(movement_state.is_sprinting)
+	var weapon_style: int = 0
+	if weapon_data != null and weapon_data.is_automatic:
+		weapon_style = 1
+	(
+		reticle_updated
+		. emit(
+			weapon_style,
+			_is_reticle_over_target(),
+			movement_state.is_sprinting,
+			_is_reloading(),
+			_movement_spread_pixels(),
+		)
+	)
+
+
+func _is_reticle_over_target() -> bool:
+	if camera == null or not camera.is_inside_tree() or not is_inside_tree():
+		return false
+	var world: World3D = camera.get_world_3d()
+	if world == null:
+		return false
+	var space_state: PhysicsDirectSpaceState3D = world.direct_space_state
+	if space_state == null:
+		return false
+	var origin: Vector3 = camera.global_position
+	var forward: Vector3 = -camera.global_transform.basis.z
+	var zones: Array = get_tree().get_nodes_in_group("combat_hitbox")
+	var best: Dictionary = (
+		AimAssist
+		. find_target_zone_in_cone(
+			space_state,
+			origin,
+			forward,
+			zones,
+			[get_rid()],
+			FIRE_RANGE_METERS,
+			AimAssist.FRICTION_CONE_DEG * 0.6,
+		)
+	)
+	return not best.is_empty()
+
+
+func _movement_spread_pixels() -> float:
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	var reference_speed: float = maxf(walk_speed * MovementState.SPRINT_MULTIPLIER, 0.001)
+	var spread: float = (
+		clampf(horizontal_speed / reference_speed, 0.0, 1.0) * RETICLE_MOVE_SPREAD_MAX
+	)
+	if not is_on_floor():
+		spread += RETICLE_AIRBORNE_SPREAD
+	return spread
+
+
+func _emit_ability_changed() -> void:
+	var display_name: String = ""
+	var cooldown_remaining: float = 0.0
+	var cooldown_total: float = 0.0
+	var data: AbilityData = ability_data
+	if ability_state != null:
+		cooldown_remaining = ability_state.cooldown_remaining
+		if ability_state.data != null:
+			data = ability_state.data
+	if data != null:
+		display_name = data.display_name
+		cooldown_total = data.cooldown_seconds
+	ability_changed.emit(display_name, GRENADE_KEY_HINT, cooldown_remaining, cooldown_total)
 
 
 func equip_weapon(data: WeaponData) -> void:
@@ -339,16 +484,22 @@ func fire_weapon() -> bool:
 		return false
 	if _is_weapon_swapping():
 		return false
+	movement_state.cancel_sprint()
 	if weapon_state == null or not weapon_state.try_fire():
 		return false
 
 	var was_low_ammo: bool = weapon_state.is_low_ammo()
+	var is_automatic: bool = weapon_data != null and weapon_data.is_automatic
 	var shot: Dictionary = _trace_shot()
 	var hit: bool = bool(shot.get("hit", false))
 	var end_point: Vector3 = shot.get("end_point", Vector3.INF) as Vector3
 	shot_fired.emit(hit)
 	if combat_audio != null:
-		combat_audio.play_shot(was_low_ammo)
+		if is_automatic:
+			combat_audio.play_auto_rifle_shot(was_low_ammo)
+		else:
+			combat_audio.play_shot(was_low_ammo)
+	shot_bloom_added.emit(5.0 if is_automatic else 8.0)
 	_handle_target_hit(shot)
 	if weapon_viewmodel != null:
 		weapon_viewmodel.trigger_shot(end_point)
@@ -390,9 +541,75 @@ func reload_weapon() -> bool:
 
 	var started: bool = weapon_state.start_reload()
 	if started:
+		movement_state.cancel_sprint()
 		_is_aiming = false
 		_sync_ammo()
 	return started
+
+
+func throw_grenade() -> bool:
+	if _is_weapon_swapping() or ability_state == null:
+		return false
+	if not ability_state.try_trigger():
+		return false
+
+	movement_state.cancel_sprint()
+	if combat_audio != null:
+		combat_audio.play_grenade_throw()
+
+	var data: AbilityData = ability_state.data
+	if data == null:
+		data = ability_data
+	if data == null:
+		return false
+
+	var parent: Node = null
+	if is_inside_tree():
+		parent = get_tree().current_scene
+	if parent == null:
+		parent = get_parent()
+	if parent == null:
+		return false
+
+	var origin: Vector3 = global_position + Vector3.UP * GRENADE_SPAWN_HEIGHT_METERS
+	var forward: Vector3 = -global_transform.basis.z
+	if camera != null and camera.is_inside_tree():
+		origin = camera.global_position
+		forward = -camera.global_transform.basis.z
+	var initial_velocity: Vector3 = forward * data.throw_speed + Vector3.UP * data.upward_boost
+
+	var projectile: GrenadeProjectile = GrenadeProjectile.new()
+	parent.add_child(projectile)
+	var exclude_rids: Array[RID] = [get_rid()]
+	(
+		projectile
+		. launch(
+			origin,
+			initial_velocity,
+			data.max_damage,
+			data.blast_radius,
+			data.fuse_seconds,
+			data.bounce_damping,
+			data.max_bounces,
+			data.detonate_on_target_hit,
+			exclude_rids,
+		)
+	)
+	projectile.detonated.connect(_on_grenade_detonated)
+	_emit_ability_changed()
+	return true
+
+
+func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) -> void:
+	if combat_audio != null:
+		combat_audio.play_grenade_explosion()
+	for hit: Dictionary in hits:
+		var hit_position: Vector3 = hit.get("hit_position", impact_position) as Vector3
+		var damage: float = float(hit.get("damage", 0.0))
+		var is_crit: bool = bool(hit.get("is_crit", false))
+		var killed: bool = bool(hit.get("killed", false))
+		hit_landed.emit(hit_position, damage, is_crit, killed)
+		_spawn_damage_number(hit_position, damage, is_crit)
 
 
 func advance_weapon(delta: float) -> void:
@@ -522,11 +739,14 @@ func _update_aim_input() -> void:
 	if _is_reloading() or _is_weapon_swapping():
 		_is_aiming = false
 		return
+	var was_aiming: bool = _is_aiming
 	if ads_toggle:
 		if Input.is_action_just_pressed("aim"):
 			_is_aiming = not _is_aiming
 	else:
 		_is_aiming = Input.is_action_pressed("aim")
+	if _is_aiming and not was_aiming:
+		movement_state.cancel_sprint()
 
 
 func _trace_shot() -> Dictionary:

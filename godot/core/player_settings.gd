@@ -27,6 +27,7 @@ const SILENT_VOLUME_THRESHOLD: float = 0.001
 @export var invert_y: bool = false
 @export var ads_toggle: bool = false
 @export var aim_assist_enabled: bool = true
+@export var sprint_toggle: bool = false
 @export_range(0.0, 1.0, 0.01) var master_volume: float = 1.0
 
 
@@ -78,6 +79,7 @@ func reset_to_defaults() -> void:
 	invert_y = defaults.invert_y
 	ads_toggle = defaults.ads_toggle
 	aim_assist_enabled = defaults.aim_assist_enabled
+	sprint_toggle = defaults.sprint_toggle
 	master_volume = defaults.master_volume
 
 
@@ -91,6 +93,7 @@ func to_config_file() -> ConfigFile:
 	config.set_value(CONFIG_SECTION, "invert_y", invert_y)
 	config.set_value(CONFIG_SECTION, "ads_toggle", ads_toggle)
 	config.set_value(CONFIG_SECTION, "aim_assist_enabled", aim_assist_enabled)
+	config.set_value(CONFIG_SECTION, "sprint_toggle", sprint_toggle)
 	config.set_value(CONFIG_SECTION, "master_volume", master_volume)
 	return config
 
@@ -125,6 +128,9 @@ static func from_config_file(config: ConfigFile) -> PlayerSettings:
 	settings.ads_toggle = bool(config.get_value(CONFIG_SECTION, "ads_toggle", settings.ads_toggle))
 	settings.aim_assist_enabled = bool(
 		config.get_value(CONFIG_SECTION, "aim_assist_enabled", settings.aim_assist_enabled)
+	)
+	settings.sprint_toggle = bool(
+		config.get_value(CONFIG_SECTION, "sprint_toggle", settings.sprint_toggle)
 	)
 	settings.master_volume = float(
 		config.get_value(CONFIG_SECTION, "master_volume", settings.master_volume)

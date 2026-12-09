@@ -11,6 +11,10 @@ const LOW_AMMO_INDICATOR_COLOR: Color = Color(1.0, 0.2, 0.2, 1.0)
 const SWAP_BLEND_SPEED: float = 14.0
 const SWAP_DIP_METERS: float = 0.14
 const SWAP_TILT_DEGREES: float = 18.0
+const SPRINT_BLEND_SPEED: float = 10.0
+const SPRINT_PITCH_DEGREES: float = -7.0
+const SPRINT_YAW_DEGREES: float = 10.0
+const SPRINT_DIP_METERS: float = -0.025
 
 var data: ViewmodelData = preload("res://data/weapons/magnum_viewmodel.tres")
 
@@ -33,6 +37,8 @@ var _aiming: bool = false
 var _low_ammo: bool = false
 var _swapping: bool = false
 var _swap_blend: float = 0.0
+var _sprinting: bool = false
+var _sprint_blend: float = 0.0
 var _tracers: Array[TracerStreak] = []
 
 @onready var pivot: Node3D = get_node_or_null("Pivot") as Node3D
@@ -109,6 +115,10 @@ func set_swapping(swapping: bool) -> void:
 	_swapping = swapping
 
 
+func set_sprinting(sprinting: bool) -> void:
+	_sprinting = sprinting
+
+
 func get_swap_blend() -> float:
 	return _swap_blend
 
@@ -136,6 +146,7 @@ func step_animation(delta: float) -> void:
 	var step: float = maxf(delta, 0.0)
 	_update_ads(step)
 	_update_swap(step)
+	_update_sprint(step)
 	_update_recoil(step)
 	_update_reload(step)
 	_update_muzzle_flash(step)
@@ -201,6 +212,14 @@ func _update_swap(delta: float) -> void:
 	_swap_blend = clampf(_damp(_swap_blend, target_blend, SWAP_BLEND_SPEED, delta), 0.0, 1.0)
 	if absf(_swap_blend - target_blend) < 0.0001:
 		_swap_blend = target_blend
+
+
+func _update_sprint(delta: float) -> void:
+	var sprint_active: bool = _sprinting and not _aiming and not _reloading and not _swapping
+	var target_blend: float = 1.0 if sprint_active else 0.0
+	_sprint_blend = clampf(_damp(_sprint_blend, target_blend, SPRINT_BLEND_SPEED, delta), 0.0, 1.0)
+	if absf(_sprint_blend - target_blend) < 0.0001:
+		_sprint_blend = target_blend
 
 
 func _update_recoil(delta: float) -> void:
@@ -283,8 +302,13 @@ func _apply_pose() -> void:
 		+ reload_position
 	)
 	pivot.position.y -= SWAP_DIP_METERS * _swap_blend
+	pivot.position.y += SPRINT_DIP_METERS * _sprint_blend
 	pivot.rotation = Vector3(deg_to_rad(get_recoil_pitch_deg()), 0.0, 0.0) + reload_rotation
 	pivot.rotation.x -= deg_to_rad(SWAP_TILT_DEGREES) * _swap_blend
+	pivot.rotation += (
+		Vector3(deg_to_rad(SPRINT_PITCH_DEGREES), deg_to_rad(SPRINT_YAW_DEGREES), 0.0)
+		* _sprint_blend
+	)
 
 	if slide_node != null:
 		slide_node.position = _slide_rest_position + Vector3(0.0, 0.0, _slide_offset_z)

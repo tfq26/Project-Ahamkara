@@ -127,4 +127,7 @@ script = ExtResource("4_pause")
 [connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
 [connection signal="hit_landed" from="Player" to="CanvasLayer/CombatHud" method="on_hit_landed"]
 [connection signal="loadout_changed" from="Player" to="CanvasLayer/CombatHud" method="on_loadout_changed"]
+[connection signal="ability_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ability_changed"]
+[connection signal="reticle_updated" from="Player" to="CanvasLayer/CombatHud" method="on_reticle_updated"]
+[connection signal="shot_bloom_added" from="Player" to="CanvasLayer/CombatHud" method="on_shot_bloom_added"]
 [connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]

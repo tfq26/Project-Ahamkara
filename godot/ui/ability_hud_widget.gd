@@ -39,6 +39,10 @@ func _build_ui() -> void:
 	var panel_style: StyleBoxFlat = StyleBoxFlat.new()
 	panel_style.bg_color = BG_COLOR
 	panel_style.set_corner_radius_all(CORNER_RADIUS)
+	panel_style.content_margin_left = 10.0
+	panel_style.content_margin_right = 10.0
+	panel_style.content_margin_top = 6.0
+	panel_style.content_margin_bottom = 6.0
 	_panel.add_theme_stylebox_override("panel", panel_style)
 	add_child(_panel)
 
@@ -64,6 +68,10 @@ func _build_ui() -> void:
 	_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_fill.color = READY_COLOR
 	_bar_fill.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	_bar_fill.anchor_right = 1.0
+	_bar_fill.offset_left = 0.0
+	_bar_fill.offset_top = 0.0
+	_bar_fill.offset_right = 0.0
 	_bar_fill.offset_bottom = BAR_HEIGHT
 	_bar_bg.add_child(_bar_fill)
 
@@ -129,10 +137,10 @@ func _refresh_fill() -> void:
 	if _bar_fill == null:
 		return
 	var ratio: float = get_fill_ratio()
-	if _bar_bg != null and _bar_bg.size.x > 0.0:
-		_bar_fill.offset_right = _bar_bg.size.x * ratio
-	else:
-		_bar_fill.offset_right = ratio * get_rect().size.x * 0.85
+	_bar_fill.anchor_left = 0.0
+	_bar_fill.anchor_right = ratio
+	_bar_fill.offset_left = 0.0
+	_bar_fill.offset_right = 0.0
 	_bar_fill.color = READY_COLOR if ratio >= 1.0 else CHARGING_COLOR
 
 

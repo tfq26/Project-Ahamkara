@@ -12,6 +12,8 @@ const LOW_AMMO_TINT: Color = Color(1.0, 0.3, 0.3)
 const LOW_AMMO_RATIO: float = 0.2
 
 var _crosshair_label: Label
+var _dynamic_reticle: DynamicReticle
+var _ability_widget: AbilityHudWidget
 var _ammo_label: Label
 var _active_weapon_label: Label
 var _holstered_label: Label
@@ -27,10 +29,34 @@ var _holstered_max: int = 0
 var _hitmarker_pending: bool = false
 var _pending_hitmarker_color: Color = HITMARKER_BODY_COLOR
 var _pending_hitmarker_font_size: int = HITMARKER_BODY_FONT_SIZE
+var _ability_display_name: String = "FRAG"
+var _ability_key_hint: String = "G / LB"
+var _ability_cooldown_remaining: float = 0.0
+var _ability_cooldown_total: float = 0.0
+var _reticle_weapon_style: int = 0
+var _reticle_target_hovered: bool = false
+var _reticle_is_sprinting: bool = false
+var _reticle_is_reloading: bool = false
+var _reticle_movement_spread: float = 0.0
+var _pending_ads_blend: float = 0.0
 
 
 func _ready() -> void:
 	_build_ui()
+	on_ability_changed(
+		_ability_display_name,
+		_ability_key_hint,
+		_ability_cooldown_remaining,
+		_ability_cooldown_total,
+	)
+	on_reticle_updated(
+		_reticle_weapon_style,
+		_reticle_target_hovered,
+		_reticle_is_sprinting,
+		_reticle_is_reloading,
+		_reticle_movement_spread,
+	)
+	on_ads_changed(_pending_ads_blend, false)
 	_refresh_ammo()
 	_refresh_loadout()
 	if _hitmarker_pending:
@@ -87,14 +113,73 @@ func _flash_hitmarker(color: Color, font_size: int) -> void:
 
 
 func on_ads_changed(ads_blend: float, _is_aiming: bool) -> void:
+	_pending_ads_blend = clampf(ads_blend, 0.0, 1.0)
 	if _crosshair_label != null:
-		_crosshair_label.modulate.a = clampf(1.0 - ads_blend, 0.0, 1.0)
+		_crosshair_label.modulate.a = 1.0 - _pending_ads_blend
+	if _dynamic_reticle != null:
+		_dynamic_reticle.set_ads_blend(_pending_ads_blend)
+
+
+func on_ability_changed(
+	display_name: String,
+	key_hint: String,
+	cooldown_remaining: float,
+	cooldown_total: float,
+) -> void:
+	_ability_display_name = display_name
+	_ability_key_hint = key_hint
+	_ability_cooldown_remaining = cooldown_remaining
+	_ability_cooldown_total = cooldown_total
+	if _ability_widget != null:
+		(
+			_ability_widget
+			. set_ability_state(
+				display_name,
+				key_hint,
+				cooldown_remaining,
+				cooldown_total,
+			)
+		)
+
+
+func on_reticle_updated(
+	weapon_style: int,
+	target_hovered: bool,
+	is_sprinting: bool,
+	is_reloading: bool,
+	movement_spread: float,
+) -> void:
+	_reticle_weapon_style = weapon_style
+	_reticle_target_hovered = target_hovered
+	_reticle_is_sprinting = is_sprinting
+	_reticle_is_reloading = is_reloading
+	_reticle_movement_spread = movement_spread
+	if _dynamic_reticle == null:
+		return
+	_dynamic_reticle.set_weapon_style(_weapon_style_from_index(weapon_style))
+	_dynamic_reticle.set_target_hovered(target_hovered)
+	_dynamic_reticle.set_sprinting(is_sprinting)
+	_dynamic_reticle.set_reloading(is_reloading)
+	_dynamic_reticle.set_movement_spread(movement_spread)
+
+
+func on_shot_bloom_added(pixels: float) -> void:
+	if _dynamic_reticle != null:
+		_dynamic_reticle.add_bloom(pixels)
 
 
 func get_crosshair_alpha() -> float:
-	if _crosshair_label != null:
-		return _crosshair_label.modulate.a
+	if _dynamic_reticle != null:
+		return _dynamic_reticle.get_effective_alpha()
 	return 1.0
+
+
+func get_dynamic_reticle() -> DynamicReticle:
+	return _dynamic_reticle
+
+
+func get_ability_widget() -> AbilityHudWidget:
+	return _ability_widget
 
 
 func get_ammo_text() -> String:
@@ -146,7 +231,12 @@ func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_crosshair_label = _make_centered_label("Crosshair", "+", 24)
+	_crosshair_label.visible = false
 	add_child(_crosshair_label)
+
+	_dynamic_reticle = DynamicReticle.new()
+	_dynamic_reticle.name = "DynamicReticle"
+	add_child(_dynamic_reticle)
 
 	_hitmarker_label = _make_centered_label("Hitmarker", "×", 30)
 	_hitmarker_label.modulate = Color(1.0, 0.85, 0.3)
@@ -176,6 +266,10 @@ func _build_ui() -> void:
 	_holstered_label = _make_loadout_label("HolsteredWeaponLabel", 16, -152.0, -118.0)
 	_holstered_label.add_theme_color_override("font_color", Color(0.86, 0.91, 0.97))
 	add_child(_holstered_label)
+
+	_ability_widget = AbilityHudWidget.new()
+	_ability_widget.name = "AbilityHudWidget"
+	add_child(_ability_widget)
 
 	_hitmarker_timer = Timer.new()
 	_hitmarker_timer.name = "HitmarkerTimer"
@@ -222,6 +316,12 @@ func _make_centered_label(label_name: String, text: String, font_size: int) -> L
 	label.offset_right = 32.0
 	label.offset_bottom = 32.0
 	return label
+
+
+func _weapon_style_from_index(weapon_style: int) -> DynamicReticle.WeaponStyle:
+	if weapon_style == 1:
+		return DynamicReticle.WeaponStyle.STYLE_CARBINE
+	return DynamicReticle.WeaponStyle.STYLE_PRECISION
 
 
 func _refresh_ammo() -> void:
