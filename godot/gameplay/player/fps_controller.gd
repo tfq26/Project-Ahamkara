@@ -89,6 +89,8 @@ var player_vitals: PlayerVitals = PlayerVitals.new()
 var weapon_rig: WeaponRig
 var ability_runner: AbilityRunner
 var input_lockout: InputLockout
+var player_rig: PlayerRig
+var dev_pov_camera: DevPovCamera
 
 var loadout: WeaponLoadout:
 	get:
@@ -147,6 +149,19 @@ func _ready() -> void:
 	player_vitals.sync_snapshot(true)
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	_setup_dev_pov()
+
+
+func _setup_dev_pov() -> void:
+	if not DevPovCamera.is_available():
+		return
+	player_rig = PlayerRig.new()
+	player_rig.name = "PlayerRig"
+	add_child(player_rig)
+	dev_pov_camera = DevPovCamera.new()
+	dev_pov_camera.name = "DevPovCamera"
+	add_child(dev_pov_camera)
+	dev_pov_camera.setup(self, camera_pivot, camera, player_rig)
 
 
 func _create_components() -> void:
@@ -329,6 +344,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if global_position.y < FALL_RESPAWN_Y:
 		respawn_to_spawn()
+	if dev_pov_camera != null:
+		dev_pov_camera.step(delta, velocity, is_on_floor(), movement_state.is_sprinting, walk_speed)
 	_update_weapon(delta)
 	_update_aim_input()
 	advance_ads(delta)
