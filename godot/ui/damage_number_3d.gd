@@ -108,3 +108,17 @@ func get_label() -> Label3D:
 
 func get_age() -> float:
 	return _age
+
+
+static func spawn_for(owner: Node, hit_position: Vector3, damage: float, is_crit: bool) -> void:
+	if not owner.is_inside_tree():
+		return
+	var parent: Node = owner.get_tree().current_scene
+	if parent == null:
+		parent = owner.get_parent()
+	if parent == null:
+		return
+	var damage_number: DamageNumber3D = DamageNumber3D.new()
+	parent.add_child(damage_number)
+	damage_number.global_position = hit_position + SPAWN_OFFSET
+	damage_number.setup(damage, is_crit)

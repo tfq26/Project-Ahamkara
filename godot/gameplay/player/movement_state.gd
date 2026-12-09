@@ -86,6 +86,24 @@ func get_speed_multiplier() -> float:
 	return WALK_MULTIPLIER
 
 
+func apply_horizontal_velocity(
+	current_velocity: Vector3, direction: Vector3, walk_speed: float
+) -> Vector3:
+	var result: Vector3 = current_velocity
+	var speed_multiplier: float = get_speed_multiplier()
+	if is_sliding:
+		var slide_velocity: Vector3 = slide_direction * walk_speed * speed_multiplier
+		result.x = slide_velocity.x
+		result.z = slide_velocity.z
+	elif direction != Vector3.ZERO:
+		result.x = direction.x * walk_speed * speed_multiplier
+		result.z = direction.z * walk_speed * speed_multiplier
+	else:
+		result.x = move_toward(result.x, 0.0, walk_speed)
+		result.z = move_toward(result.z, 0.0, walk_speed)
+	return result
+
+
 func get_target_eye_height() -> float:
 	if is_sliding or is_crouching:
 		return CROUCH_EYE_HEIGHT
