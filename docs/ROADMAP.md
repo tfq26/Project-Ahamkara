@@ -49,6 +49,8 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 
 ---
 
+## Modes (direction): Dynamo (main, 8v8 to 12v12) and Cistern (arena, 4v4 and 6v6). Classes: Support, Tactical, Assault, Scout. See `docs/DESIGN.md`.
+
 ## Phase 4.5 — Movement & First-Person Feel
 *Runs after Phase 4 so enemies are fighting back before movement is locked. Movement is tuned against Titanfall 2 acceleration and Destiny weapon feel. Arms rig source: WRAD ARMS (CC0, IK) to start, with the Quaternius-style clip set to be decided.*
 - [ ] **4.5a Titanfall-style Movement Tuning:** Faster acceleration and stopping, momentum carried through slides and jumps, less camera jitter on landing.

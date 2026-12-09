@@ -77,3 +77,11 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - Exact tie-breaker when both teams evacuate, carry cap for Intel stock, and boss-kill extraction requirement.
 - Which stats qualify for personal positive-stat reward bonuses.
 - When to layer in match betrayal contracts after Gather -> Boss -> Evac reads cleanly.
+
+## Game Modes & Map Pool (Direction — Locked by Director, Dec 2026)
+
+- **Dynamo** (internal name, main mode): large team battle, 8v8 then 12v12. Maps are huge, blending Warzone-scale distances, Battlefield 6 sectors and big-team-battle objectives. Gather -> Boss -> Evac premise still applies.
+- **Cistern** (arena mode): small-team rounds, 4v4 on small/medium maps and 6v6 on bigger maps. Team play and solo play both supported.
+- **Classes (both modes):** Support, Tactical, Assault, Scout. Each class fills a role on the team; builds are crafted around roles rather than raw stats.
+- **Map pool (14 to start):** 10 Cistern maps and 4 Dynamo maps. Four Cistern maps are cut from Dynamo maps (modified or opened up). The rest are dedicated Cistern maps.
+- **Caligo** is the first Dynamo map. It is designed in sections, each suited to a play style (e.g. Scouts gain in one area, Assaults burst through another) and with dedicated lanes. Layout and balance are settled by playing the map, not by spec alone.
