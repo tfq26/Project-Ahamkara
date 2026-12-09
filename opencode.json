@@ -14,18 +14,24 @@
   "default_agent": "builder",
   "agent": {
     "lead": {
-      "description": "Lead Architect (Gemini Neon via OpenRouter): plans atomic Forgejo issues, writes 1-3 file specs, reviews architecture/netcode PRs. Read-only by default.",
+      "description": "Lead Architect (Gemini Neon via OpenRouter): plans atomic Forgejo issues, writes 1-3 file specs, invokes ./scripts/ship.sh with approval, reviews PRs. Read-only by default.",
       "mode": "primary",
       "model": "openrouter/google/gemini-4-neon",
       "steps": 15,
       "permission": {
         "edit": "deny",
+        "websearch": "allow",
+        "webfetch": "allow",
         "bash": {
           "git status*": "allow",
           "git diff*": "allow",
           "git log*": "allow",
           "rg *": "allow",
           "ls *": "allow",
+          "cat /tmp/spec-*": "allow",
+          "./scripts/qa.sh*": "allow",
+          "./scripts/worktree.sh list": "allow",
+          "./scripts/ship.sh *": "ask",
           "*": "ask"
         }
       }
@@ -37,6 +43,8 @@
       "steps": 30,
       "permission": {
         "edit": "allow",
+        "websearch": "ask",
+        "webfetch": "ask",
         "bash": {
           "./scripts/qa.sh*": "allow",
           "./scripts/worktree.sh*": "allow",
@@ -46,9 +54,13 @@
           "git status*": "allow",
           "git diff*": "allow",
           "git log*": "allow",
-          "git add *": "allow",
-          "git commit *": "ask",
-          "git push *": "ask",
+          "ls *": "allow",
+          "cat *": "allow",
+          "rg *": "allow",
+          "find *": "allow",
+          "mkdir *": "allow",
+          "git commit*": "deny",
+          "git push*": "deny",
           "rm -rf *": "deny"
         }
       }
@@ -60,6 +72,8 @@
       "steps": 25,
       "permission": {
         "edit": "allow",
+        "websearch": "ask",
+        "webfetch": "ask",
         "bash": {
           "./scripts/qa.sh*": "allow",
           "gdlint *": "allow",
@@ -68,9 +82,13 @@
           "git status*": "allow",
           "git diff*": "allow",
           "git log*": "allow",
-          "git add *": "allow",
-          "git commit *": "ask",
-          "git push *": "ask",
+          "ls *": "allow",
+          "cat *": "allow",
+          "rg *": "allow",
+          "find *": "allow",
+          "mkdir *": "allow",
+          "git commit*": "deny",
+          "git push*": "deny",
           "rm -rf *": "deny"
         }
       }

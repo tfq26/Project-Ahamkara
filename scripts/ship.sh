@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
+
+if [ "$#" -lt 3 ]; then
+  echo "Usage: $0 <issue-id> <slug> <spec-file-or-prompt> [agent=builder]"
+  exit 1
+fi
+
+ISSUE_ID="$1"
+SLUG="$2"
+SPEC_INPUT="$3"
+AGENT="${4:-builder}"
+MAX_ATTEMPTS=3
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LOG_DIR="${ROOT_DIR}/logs"
+mkdir -p "${LOG_DIR}"
+TS="$(date -u +%Y%m%dT%H%M%SZ)"
+LOG_FILE="${LOG_DIR}/ship-${ISSUE_ID}-${SLUG}-${TS}.log"
+ln -sfn "${LOG_FILE}" "${LOG_DIR}/latest.log"
+LEDGER_FILE="${LOG_DIR}/runs.jsonl"
+
+exec > >(tee -a "${LOG_FILE}") 2>&1
+
+START_EPOCH="$(date +%s)"
+echo "=== [ship.sh] Starting Issue #${ISSUE_ID} (${SLUG}) with agent=${AGENT} at ${TS} ==="
+echo "=== Live log: ${LOG_FILE} (symlink: ${LOG_DIR}/latest.log) ==="
+
+if [ -f "${SPEC_INPUT}" ]; then
+  SPEC_TEXT="$(cat "${SPEC_INPUT}")"
+else
+  SPEC_TEXT="${SPEC_INPUT}"
+fi
+
+# Ensure clean main before branching
+cd "${ROOT_DIR}"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "ERROR: Root working tree ${ROOT_DIR} is dirty. Commit or stash changes first."
+  exit 1
+fi
+git fetch origin main >/dev/null 2>&1 || true
+git merge --ff-only origin/main >/dev/null 2>&1 || true
+
+WT_BASE="$(dirname "${ROOT_DIR}")/worktrees"
+WT_DIR="${WT_BASE}/issue-${ISSUE_ID}-${SLUG}"
+BRANCH="feat/issue-${ISSUE_ID}-${SLUG}"
+
+if [ -d "${WT_DIR}" ]; then
+  echo "ERROR: Worktree already exists at ${WT_DIR}. Inspect or clean with ./scripts/worktree.sh clean ${ISSUE_ID}."
+  exit 1
+fi
+
+"${ROOT_DIR}/scripts/worktree.sh" new "${ISSUE_ID}" "${SLUG}"
+
+record_ledger() {
+  local status="$1"
+  local attempts="$2"
+  local commit_sha="$3"
+  local end_epoch
+  end_epoch="$(date +%s)"
+  local dur=$((end_epoch - START_EPOCH))
+  python3 - "$LEDGER_FILE" "$TS" "$ISSUE_ID" "$SLUG" "$AGENT" "$status" "$attempts" "$dur" "$commit_sha" "$LOG_FILE" << "PY"
+import json, sys
+_, ledger, ts, issue_id, slug, agent, status, attempts, dur, sha, logf = sys.argv
+rec = {
+    "timestamp": ts,
+    "issue_id": issue_id,
+    "slug": slug,
+    "agent": agent,
+    "status": status,
+    "attempts": int(attempts),
+    "duration_sec": int(dur),
+    "commit_sha": sha,
+    "log_file": logf,
+}
+with open(ledger, "a", encoding="utf-8") as f:
+    f.write(json.dumps(rec) + "\n")
+PY
+}
+
+INITIAL_PROMPT="You are executing Issue #${ISSUE_ID} (${SLUG}) inside an isolated Git worktree.
+
+Rules:
+- Read AGENTS.md and load only the skills named in the spec below.
+- Write Godot 4.4.1 GDScript with strict static typing and follow Call Down / Signal Up.
+- Run ./scripts/qa.sh before finishing to verify gdlint, gdformat --check, godot --import, and GUT tests.
+- Do NOT run git commit or git push — the outer ship.sh script handles committing, merging, and pushing after QA passes.
+
+Spec:
+${SPEC_TEXT}"
+
+QA_PASSED=0
+ATTEMPTS_USED=0
+
+for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
+  ATTEMPTS_USED="${ATTEMPT}"
+  echo ""
+  echo "=== [ship.sh] Attempt ${ATTEMPT}/${MAX_ATTEMPTS}: running opencode (${AGENT}) ==="
+  if [ "${ATTEMPT}" -eq 1 ]; then
+    opencode run --agent "${AGENT}" --auto --title "Issue #${ISSUE_ID}: ${SLUG}" --dir "${WT_DIR}" "${INITIAL_PROMPT}" || true
+  else
+    TAIL_LOG="$(tail -n 120 "${QA_LOG}")"
+    FIX_PROMPT="QA failed on attempt $((ATTEMPT - 1))/${MAX_ATTEMPTS}. Fix every error below, re-run ./scripts/qa.sh until green, and do NOT run git commit or git push.
+
+Failing QA output (last 120 lines):
+${TAIL_LOG}"
+    opencode run --agent "${AGENT}" --auto --continue --dir "${WT_DIR}" "${FIX_PROMPT}" || true
+  fi
+
+  QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
+  echo ""
+  echo "=== [ship.sh] Running ${WT_DIR}/scripts/qa.sh (attempt ${ATTEMPT}) ==="
+  set +e
+  "${WT_DIR}/scripts/qa.sh" 2>&1 | tee "${QA_LOG}"
+  QA_RC="${PIPESTATUS[0]}"
+  set -e
+
+  if [ "${QA_RC}" -eq 0 ]; then
+    QA_PASSED=1
+    echo "=== [ship.sh] QA PASSED on attempt ${ATTEMPT}! ==="
+    break
+  fi
+  echo "=== [ship.sh] QA FAILED (exit ${QA_RC}) on attempt ${ATTEMPT}/${MAX_ATTEMPTS} ==="
+done
+
+if [ "${QA_PASSED}" -ne 1 ]; then
+  echo "=== [ship.sh] ESCALATED: Failed ${MAX_ATTEMPTS} QA attempts. Worktree preserved at ${WT_DIR} for lead review. ==="
+  record_ledger "escalated" "${ATTEMPTS_USED}" ""
+  exit 1
+fi
+
+if [ -z "$(git -C "${WT_DIR}" status --porcelain)" ]; then
+  echo "ERROR: Builder exited with no file changes in ${WT_DIR}."
+  record_ledger "empty" "${ATTEMPTS_USED}" ""
+  exit 1
+fi
+
+echo ""
+echo "=== [ship.sh] Committing worktree, squash-merging to main, and pushing ==="
+git -C "${WT_DIR}" add -A
+git -C "${WT_DIR}" commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
+
+cd "${ROOT_DIR}"
+git merge --squash "${BRANCH}"
+git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
+COMMIT_SHA="$(git rev-parse --short HEAD)"
+
+GIT_TERMINAL_PROMPT=0 git push origin main
+"${ROOT_DIR}/scripts/worktree.sh" clean "${ISSUE_ID}"
+git branch -D "${BRANCH}"
+
+record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}"
+echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Forgejo CI will now build & deliver to itch.io. ==="

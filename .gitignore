@@ -18,3 +18,6 @@ godot/export_presets.local.cfg
 Thumbs.db
 *.swp
 *.tmp
+
+# Live OpenCode ship logs & run ledger
+logs/
