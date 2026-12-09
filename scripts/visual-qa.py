@@ -53,7 +53,7 @@ def main() -> int:
 
     payload = {
         "model": args.model,
-        "max_tokens": 500,
+        "max_tokens": 4096,
         "messages": [{"role": "user", "content": content}],
     }
     reply = ""

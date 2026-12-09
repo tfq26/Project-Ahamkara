@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/abilities/ability_data.gd" id="1_ability"]
+
+[resource]
+script = ExtResource("1_ability")
+ability_id = &"frag_grenade"
+display_name = "FRAG"
+cooldown_seconds = 8.0
+max_damage = 120.0
+blast_radius = 5.5
+fuse_seconds = 1.25
+throw_speed = 19.5
+upward_boost = 3.2
+bounce_damping = 0.45
+max_bounces = 1
+detonate_on_target_hit = true
