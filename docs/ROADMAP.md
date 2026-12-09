@@ -1,67 +1,58 @@
-# Ahamkara — Master Feature Roadmap (Steps 1–6)
+# Ahamkara — Master Feature Roadmap (Phases 1–7)
 
 Living high-level feature roadmap kept in sync with `docs/DESIGN.md`. Active tasks live in **Forgejo Issues** (`./scripts/forgejo-issue.sh list`).
-Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)** -> **Wave 2 (Sequential Integration Gate -> itch.io Playtest)**.
+Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)** -> **Wave 2 (Sequential Integration Gate -> itch.io Playtest)**, keeping **1 core capability per milestone** and testing new combat mechanics in `combat_gym.tscn` first before porting to Caligo.
 
 ---
 
-## Step 1 — Combat Gym ("30 Seconds of Fun" on macOS)
+## Phase 1 — Combat Gym Core Feel (Complete)
 - [x] **1.1 Core Loop & Input:** First-person movement, hand cannon `WeaponState`, firing/reload, controller look (`LookMath`), minimal HUD (`df7bc52`).
 - [x] **1.2 First-Person Magnum Viewmodel:** Halo 5 Magnum-inspired 3D viewmodel, reciprocating slide, recoil/recovery, reload cant-and-dip, muzzle flash & tracers (`afe56e8`).
 - [x] **1.2b Pause Menu, Controls & Saved Settings:** Controller-navigable pause overlay, Controls reference, live persistent settings (`PlayerSettings` + `SettingsStore`) (`3e3395b`).
 - [x] **1.2c Magnum Smart-Link ADS & Controller UI Fix:** Hollow cyan micro-optic sight picture, FOV zoom, ADS sensitivity scaling, Hold/Toggle ADS, Cross/Circle UI navigation (`270c3e2`).
-- [x] **1.3 Targets, Crits, Audio Juice & Low-Ammo Polish:**
-  - *Wave 1a:* Respawning `CombatTarget`s + `HitboxZone`s (`150` HP, `1.5x` crit multiplier -> 3-tap Magnum crit kill) + strafing lane target.
-  - *Wave 1b:* Procedural tactical `AudioSfx` synthesizer + `CombatAudio` player pool (shot, low-ammo tick, reload clicks, body thud, crit chime, kill ping).
-  - *Wave 1c:* Auto-reload on empty (`0.12s` post-shot beat) + low-ammo (`<= 20%` mag) red optic dot & rear slide ammo strip.
-  - *Wave 2 (Playtest Gate):* Wire raycast damage, gold/crimson crit hitmarkers, floating damage numbers, audio cues, and 4 gym targets into `combat_gym.tscn`.
-- [x] **1.4 Second Weapon (Auto Rifle) & Weapon Switching:**
-  - *Wave 1:* Data-driven `auto_rifle_proto.tres` + `auto_rifle_viewmodel.tscn` (distinct silhouette, automatic recoil/heat) + `WeaponLoadout` 2-slot swap state.
-  - *Wave 2 (Playtest Gate):* `1`/`2`/Triangle/`Y` quick-swap animation, per-weapon ADS zoom & low-ammo sight, HUD active/holstered ammo readout.
-- [ ] **1.5 Movement Tech & First Ability (Sprint, Slide & Grenade):**
-  - *Wave 1:* `AbilityData` `.tres` + `AbilityState` cooldown machine + `GrenadeProjectile` arc/detonation VFX + sprint/slide movement state.
-  - *Wave 2 (Playtest Gate):* Sprint (`Shift`/L3), crouch-slide (`Ctrl`/`C`/Circle), grenade (`G`/LB), sprint viewmodel tilt, HUD ability meter -> **Mac Feel Gate**.
-- [ ] **1.6 Shielded AI Grunts (Step 1 Exit Gate):**
-  - *Wave 1:* `EnemyData` `.tres`, breakable energy shield + health component, AI patrol/cover/burst-fire state machine.
-  - *Wave 2 (15-Min Mac Playtest Gate):* `NavigationRegion3D` + 3 shielded AI grunts in `combat_gym.tscn` -> **15-minute macOS playtest before Step 2**.
+- [x] **1.3 Targets, Crits, Audio Juice & Low-Ammo Polish:** Respawning `CombatTarget`s (`150` HP, `1.5x` crit), procedural `AudioSfx` + `CombatAudio`, auto-reload on empty (`0.12s`), low-ammo red optics, gold/crimson hitmarkers & auto-fading damage numbers (`2a81760`, `873bec4`).
+- [x] **1.4 Second Weapon (Auto Rifle) & Weapon Switching:** Data-driven `auto_rifle_proto.tres`, `auto_rifle_viewmodel.tscn`, `WeaponLoadout` 2-slot quick-swap, per-weapon ADS/low-ammo, active/holstered HUD, Destiny-style aim assist (`579a197`).
+- [x] **1.5 Movement Tech, First Ability & Dynamic Reticle:** Sprint (`Shift`/L3), crouch-slide (`C`/`Ctrl`/Circle) with mid-slide ADS/fire, Frag Grenade (`G`/LB), `DynamicReticle` (per-weapon silhouettes, live bloom, Halo red target hover), bottom-left `AbilityHudWidget`, distinct Auto Rifle + Grenade SFX (`f0c3b7a`).
 
 ---
 
-## Step 2 — Networked Caligo Skirmish (Pass 2 Infra)
-- [ ] **2.1 Dedicated 60 Hz Server & Netfox Prediction:**
-  - Headless Godot 4.4.1 Linux dedicated server entry point, ENet transport, Netfox `RollbackSynchronizer` + server-authoritative hit validation.
-- [ ] **2.2 Caligo Surface Ruins 3-Lane Greybox (`docs/caligo-map-plan.svg`):**
-  - Modular CSG/FuncGodot blocks: Central Concourse, Collapsed Research Wing, Transformer Service Route, two cross-links, spawn rooms, cover heights & sightlines.
-- [ ] **2.3 Multiplayer Soak & Visual QA Gate:**
-  - Automated headless 6-bot soak test in CI + Stage 3 `xvfb` screenshot capture -> **3v3 Live Skirmish Playtest Gate**.
+## Phase 2 — Core Systems Foundation (Next)
+*Harden core architecture before multiplying enemy types, maps, or multiplayer.*
+- [ ] **2.1 Unified Health, Shields & Weapon Effectiveness Matrix:** Shared `HealthShieldComponent` (health + regenerating energy shield, shield bleed-through/immunity hooks, per-weapon `crit_multiplier`, custom weapon-vs-enemy/shield damage modifiers).
+- [ ] **2.2 Controller Decomposition & Player Vitals:** Split `FpsController` into modular child components (`PlayerVitals`, `WeaponRig`, `AbilityRunner`), centralize the input lockout/priority table, and define server-ready `TeamId` & `MatchPhase` contracts -> **Core Systems Hardening Gate**.
 
 ---
 
-## Step 3 — Gather Phase
-- [ ] **3.1 Contested Outposts & Resource Economy:**
-  - 2 side outposts with capture rings, **Access Progress** (team unlock meter, 2x acceleration when holding both) and spendable **Intel Stock**.
-- [ ] **3.2 Intel Spendables (Turrets & AI Squads):**
-  - Spend Intel Stock at outpost terminals to deploy **1 automated defense turret** or **2 AI grunt reinforcements**; HUD phase tracker -> **Gather Loop Playtest Gate**.
+## Phase 3 — Environment & Map Design (Caligo Surface Ruins)
+- [ ] **3.1 Caligo 3-Lane Greybox (`docs/caligo-map-plan.svg`):** Modular CSG/FuncGodot layout: Central Concourse, Collapsed Research Wing, Transformer Service Route, two cross-links, home bases, cover heights & jump/slide lanes.
+- [ ] **3.2 Sightlines, Landmarks & Lighting Pass:** Color-coded lane callouts, sky/fog/lighting mood pass, outpost & boss arena sightline tuning -> **Solo Walk-Test Gate**.
 
 ---
 
-## Step 4 — Boss Phase
-- [ ] **4.1 Central Unlock & Opening Challenge:**
-  - First team to 100% Access unlocks the central site with a bounded first-mover lead; timed opening challenge awards `+2` bonus drops.
-- [ ] **4.2 Shared Mechanics Boss Encounter:**
-  - Shared boss health pool with shield/immunity phases, weak-point mechanics, and capped damage stacks so rival ambush camping doesn't dominate -> **Boss Playtest Gate**.
+## Phase 4 — Enemies, Bosses & AI
+*Prototype and tune each enemy behavior in `combat_gym.tscn` first, then deploy to Caligo.*
+- [ ] **4.1 Shielded AI Grunts & Navigation (Combat Gym):** `EnemyData` `.tres`, `NavigationRegion3D`, patrol/cover/burst-fire state machine, and 3 shielded grunts in `combat_gym.tscn` -> **15-Min Mac AI Feel Gate**.
+- [ ] **4.2 Enemy Archetypes & Defense Turrets:** Distinct AI roles (Rushers, Snipers, Automated Outpost Turrets) tuned against our weapon effectiveness matrix.
+- [ ] **4.3 Shared Boss Encounter:** Central boss with shield/immunity phases, weak-point mechanics, and capped damage stacks -> **Boss Combat Playtest Gate**.
 
 ---
 
-## Step 5 — Evac Finale
-- [ ] **5.1 Map Collapse & Intel Extraction Carry:**
-  - Post-boss collapse timer, pick up remaining outpost Intel stock, carry back to home evac zone; death during Evac eliminates for the match (loses up to 4 unsecured drops).
-- [ ] **5.2 Drop Math & Match Summary Screen:**
-  - 5-base to 12-max drop calculation (`+1` positive stat lead, `+1` all goals, `+1` first unlock, `+2` boss kill, `+2` opening challenge; min 8 retained if eliminated) -> **Full Match Loop Gate**.
+## Phase 5 — Networking, Objectives & Mechanics Tuning
+- [ ] **5.1 Dedicated 60 Hz Server & Netfox Prediction:** Headless Godot 4.4.1 Linux dedicated server, ENet transport, Netfox `RollbackSynchronizer`, server-authoritative hit/damage validation, and 6-bot CI soak test.
+- [ ] **5.2 Gather Phase (Outposts & Intel Economy):** 2 contested side outposts generating **Access Progress** (`2x` when holding both) and spendable **Intel Stock** (1 turret or 2 AI grunts).
+- [ ] **5.3 Boss Unlock & Evac Finale:** Central site unlock + timed opening challenge (`+2` drops), post-boss map collapse timer, Intel carry to home evac zone, elimination rules, and 5–12 drop reward math.
+- [ ] **5.4 Match Pacing & Mechanics Tuning Freeze:** Dedicated playtest & tuning pass across 3v3/4v4 + bots -> **Full Match Loop Gate**.
 
 ---
 
-## Step 6 — Live Meta (`Wish`) & Artist Pass
-- [ ] **6.1 External Rust `Wish` Service:** Accounts, fireteams, matchmaking, persistent credits, loot rarity, and faction standing (Consortium, SCREAM, Plymouth, Luminos).
-- [ ] **6.2 Artist `.glb` & Audio Pass:** Replace greybox weapons/characters/Caligo blocks with final Blender models, PBR textures, and mastered SFX.
-- [ ] **6.3 Scale to 6v6 & Betrayal Layer:** Scale server/client to 6v6, then evaluate match betrayal contracts (sabotage/defection) and 4-faction campaign routes.
+## Phase 6 — UI Overhaul / Pass
+*Complete visual and UX overhaul once all gameplay, AI, and objective mechanics are locked.*
+- [ ] **6.1 Combat HUD & Objective Trackers:** Outpost capture rings, Access/Intel meters, phase banners, boss health/shield/immunity bar, and Evac countdown.
+- [ ] **6.2 Match Summary, Menus & Input Polish:** Post-match drop breakdown screen, kill/event feed, refined Pause/Settings UI, and auto-switching M&K / Controller glyph prompts -> **UI Polish Gate**.
+
+---
+
+## Phase 7 — Live Meta (`Wish`) & Final Art/Audio Pass
+- [ ] **7.1 External Rust `Wish` Service:** Accounts, fireteams, matchmaking, persistent credits, loot rarity, and faction standing (Consortium, SCREAM, Plymouth, Luminos).
+- [ ] **7.2 Artist `.glb` & Audio Pass:** Replace greybox weapons/characters/Caligo blocks with final Blender models, PBR textures, and mastered SFX.
+- [ ] **7.3 Scale to 6v6 & Betrayal Layer:** Scale server/client to 6v6, then evaluate match betrayal contracts (sabotage/defection) and 4-faction campaign routes.
