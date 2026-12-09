@@ -208,6 +208,15 @@ QA_PASSED=0
 ATTEMPTS_USED=0
 ACTIVE_AGENT="${AGENT}"
 
+# Reasoning chains inflate the prompt snowball every step; only senior
+# escalations need them (see docs/MODEL_ROUTING.md).
+thinking_flags_for() {
+  case "$1" in
+    builder) echo "--thinking" ;;
+    *) echo "" ;;
+  esac
+}
+
 for ATTEMPT in $(seq 1 "${MAX_ATTEMPTS}"); do
   ATTEMPTS_USED="${ATTEMPT}"
   if [ "${ATTEMPT}" -gt 1 ]; then
@@ -241,7 +250,7 @@ ${TAIL_LOG}"
     fi
   elif [ "${ATTEMPT}" -eq 1 ]; then
     set +e
-      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null)
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto $(thinking_flags_for "${ACTIVE_AGENT}") --title "Issue #${ISSUE_ID}: ${SLUG}" "${INITIAL_PROMPT}" < /dev/null)
       AGENT_RC=$?
       set -e
       echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
@@ -252,7 +261,7 @@ ${TAIL_LOG}"
 Failing QA output (last 120 lines):
 ${TAIL_LOG}"
     set +e
-      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null)
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto $(thinking_flags_for "${ACTIVE_AGENT}") --title "Issue #${ISSUE_ID}: ${SLUG} (fix ${ATTEMPT})" "${FIX_PROMPT}" < /dev/null)
       AGENT_RC=$?
       set -e
       echo "=== [ship.sh] agent exit code: ${AGENT_RC} ==="
@@ -336,7 +345,7 @@ ${DIFF_TEXT}" < /dev/null) 2>/dev/null || true )"
       (cd "${WT_DIR}" && codex exec --dangerously-bypass-approvals-and-sandbox "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
 ${REVIEW_OUT}" < /dev/null) || true
     else
-      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto --thinking "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
+      (cd "${WT_DIR}" && opencode run --archived --agent "${ACTIVE_AGENT}" --auto $(thinking_flags_for "${ACTIVE_AGENT}") "Refactor to fix this review finding cleanly (no band-aids), then re-run ./scripts/qa.sh:
 ${REVIEW_OUT}" < /dev/null) || true
     fi
     "${WT_DIR}/scripts/qa.sh"
