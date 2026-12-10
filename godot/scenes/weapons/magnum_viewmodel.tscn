@@ -1,6 +1,7 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://gameplay/weapons/weapon_viewmodel.gd" id="1_vm"]
+[ext_resource type="Script" path="res://gameplay/weapons/first_person_arms.gd" id="2_arms"]
 
 [sub_resource type="StandardMaterial3D" id="Mat_Frame"]
 albedo_color = Color(0.1647, 0.1843, 0.2196, 1)
@@ -96,6 +97,9 @@ height = 0.06
 script = ExtResource("1_vm")
 
 [node name="Pivot" type="Node3D" parent="."]
+
+[node name="FirstPersonArms" type="Node3D" parent="Pivot"]
+script = ExtResource("2_arms")
 
 [node name="LowerFrame" type="MeshInstance3D" parent="Pivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.005, -0.015)

@@ -42,6 +42,9 @@ var _sprint_blend: float = 0.0
 var _tracers: Array[TracerStreak] = []
 
 @onready var pivot: Node3D = get_node_or_null("Pivot") as Node3D
+@onready var first_person_arms: FirstPersonArms = (
+	get_node_or_null("Pivot/FirstPersonArms") as FirstPersonArms
+)
 @onready var slide_node: Node3D = get_node_or_null("Pivot/Slide") as Node3D
 @onready var muzzle_point: Marker3D = get_node_or_null("Pivot/MuzzlePoint") as Marker3D
 @onready var muzzle_flash_mesh: MeshInstance3D = (
@@ -122,8 +125,9 @@ func set_sprinting(sprinting: bool) -> void:
 	_sprinting = sprinting
 
 
-func get_swap_blend() -> float:
-	return _swap_blend
+func set_third_person(enabled: bool) -> void:
+	if first_person_arms != null:
+		first_person_arms.set_first_person_visible(not enabled)
 
 
 func get_ads_blend() -> float:

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ArmData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/arm_data.gd" id="1_arm"]
+
+[resource]
+script = ExtResource("1_arm")
+skin_texture = "res://assets/viewmodel/arms/arm_albedo_pale.png"
+arms_glb_path = "res://assets/viewmodel/arms/arms.glb"
+magnum_grip_offset = Vector3(0.02, -0.12, 0.035)
+auto_rifle_grip_offset = Vector3(0.0, -0.14, 0.01)
+auto_rifle_foregrip_offset = Vector3(0.0, -0.09, -0.19)

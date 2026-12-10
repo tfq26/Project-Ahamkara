@@ -162,6 +162,11 @@ func _setup_dev_pov() -> void:
 	dev_pov_camera.name = "DevPovCamera"
 	add_child(dev_pov_camera)
 	dev_pov_camera.setup(self, camera_pivot, camera, player_rig)
+	var viewmodels: Array[WeaponViewmodel] = [_magnum_viewmodel, auto_rifle_viewmodel]
+	for viewmodel: WeaponViewmodel in viewmodels:
+		if viewmodel == null:
+			continue
+		dev_pov_camera.third_person_changed.connect(viewmodel.set_third_person)
 
 
 func _create_components() -> void:

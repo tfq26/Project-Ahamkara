@@ -5,6 +5,10 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #38 review follow-up: dev POV arms signal wiring uses the controller's
+  typed viewmodel references and WeaponViewmodel.set_third_person(), which
+  delegates to its typed FirstPersonArms reference. Both weapon scenes include
+  the arms node; regression coverage uses the production arms class. QA exits 0.
 - #40 Caligo target clearance — IMPLEMENTED, QA exit 0. Ten obstructed
   targets moved, regression coverage added, and `caligo-overview.svg`
   regenerated with `targets_inside_geometry=0`. The clearance test now uses

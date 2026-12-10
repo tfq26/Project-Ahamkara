@@ -1,6 +1,9 @@
 extends GutTest
 ## Issue #32: debug-only player rig and third-person dev camera.
 
+const MAGNUM_SCENE: PackedScene = preload("res://scenes/weapons/magnum_viewmodel.tscn")
+const RIFLE_SCENE: PackedScene = preload("res://scenes/weapons/auto_rifle_viewmodel.tscn")
+
 
 func _make_controller() -> FpsController:
 	var controller: FpsController = FpsController.new()
@@ -54,6 +57,42 @@ func test_toggle_switches_fp_tp_and_rig_visibility() -> void:
 	assert_false(dev_pov.is_third_person())
 	assert_false(rig.is_dev_visible(), "Rig hides again in first person")
 	assert_true(controller.camera.position.is_equal_approx(fp_camera_position))
+
+
+func test_viewmodel_arm_wiring_uses_controller_references() -> void:
+	var controller: FpsController = FpsController.new()
+	var pivot: Node3D = Node3D.new()
+	pivot.name = "CameraPivot"
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera3D"
+	var magnum: WeaponViewmodel = MAGNUM_SCENE.instantiate() as WeaponViewmodel
+	magnum.name = "MagnumViewmodel"
+	camera.add_child(magnum)
+	var rifle: WeaponViewmodel = RIFLE_SCENE.instantiate() as WeaponViewmodel
+	rifle.name = "AutoRifleViewmodel"
+	camera.add_child(rifle)
+	pivot.add_child(camera)
+	controller.add_child(pivot)
+	add_child_autofree(controller)
+
+	magnum.name = "SidearmViewmodel"
+	rifle.name = "PrimaryViewmodel"
+	controller._setup_dev_pov()
+	assert_true(
+		controller.dev_pov_camera.third_person_changed.is_connected(
+			Callable(magnum, "set_third_person")
+		),
+		"Dev-POV wiring should use the typed magnum viewmodel method"
+	)
+	assert_true(
+		controller.dev_pov_camera.third_person_changed.is_connected(
+			Callable(rifle, "set_third_person")
+		),
+		"Dev-POV wiring should use the typed rifle viewmodel method"
+	)
+	controller.dev_pov_camera.set_third_person(true)
+	assert_false(magnum.first_person_arms.is_visible_in_first_person())
+	assert_false(rifle.first_person_arms.is_visible_in_first_person())
 
 
 func test_debug_guard_registers_both_inputs_only_when_enabled() -> void:
