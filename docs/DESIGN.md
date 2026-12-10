@@ -94,3 +94,11 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **Lever:** a lever sits at each outpost. It stays locked until both teleporters are active. Any player presses it to send the team to the other outpost or to the central platform.
 - **Central platform:** reachable only through the lever. Bridges connect spawns to outposts.
 - **Enemy density:** about 30 enemy targets spread across the map (outposts, central, bridge approaches, and the floating platform edges).
+
+### Caligo Objective Rules (locked answers, Dec 2026)
+
+- **Enemy split (~33 targets):** 6 per outpost (12), 12 on the central platform, 3 on each spawn bridge (6), 3 spread across the map.
+- **Capture progress is one shared value with an owner.** Only the team standing alone on the flag gains progress, taking 12 seconds from empty to full.
+- **Contest rule:** if an enemy and a teammate are both on the flag, the bar says "Contested" and progress halts until it's no longer contested.
+- **Progress loss:** if the team's capturer leaves and an enemy is alone on the flag, the team's progress is lost and the enemy starts capturing from zero.
+- **Dependency:** enemy capture needs enemies that stand and capture. Today's enemies are stationary targets, so enemy capture waits for Phase 4.1 (AI grunts). Until then, the contest and halt rules are testable, but enemy capture is not.
