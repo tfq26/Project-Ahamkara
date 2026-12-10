@@ -69,3 +69,8 @@ Record any 3-retry escalation or repeated mistake here (max 3 lines per entry), 
 ## 2026-12-09 — ship.sh lint stage crashed silently on large parallel-wave diffs (#31)
 - **Root Cause:** `set -o pipefail` + `git diff main | head -n 350`: in a parallel wave `main` had already absorbed sibling merges (#32/#33), so the diff exceeded 350 lines; `head` exited early, git took SIGPIPE (exit 141), and pipefail killed ship.sh after QA + Visual QA had already passed — no ledger entry, no merge, work stranded uncommitted. The stale-base diff also fed the lint reviewer phantom deletions of sibling work.
 - **System Upgrade:** `[scripts/ship.sh]` Lint diff now scopes to the worktree fork point (`git diff "$(git merge-base HEAD main)"`) so the reviewer sees only this issue's changes, and pipes through `sed -n '1,350p'`, which reads all input — no SIGPIPE under pipefail.
+
+## #40 Caligo target move: three failed runs (Dec 2026)
+- **Symptom:** builder-cheap (two runs) and builder-v4pro (one run) exited with no file edits.
+- **Root cause:** the agents explored the whole repo (Glob and Grep returning 100+ matches) and hit the output token limit ("Response still truncated after two output token limit continuations") before editing. The junior run also exited 0 with no edits.
+- **Rule:** when a spec gives exact coordinates, the agent must edit directly and skip repo-wide searches. Route to `codex`.
