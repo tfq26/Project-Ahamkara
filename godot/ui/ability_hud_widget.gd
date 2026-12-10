@@ -18,6 +18,7 @@ var _bar_fill: ColorRect
 
 var _cooldown_remaining: float = 0.0
 var _cooldown_total: float = 10.0
+var _ui_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -94,6 +95,28 @@ func get_fill_ratio() -> float:
 	if _cooldown_total <= 0.0:
 		return 1.0
 	return clampf(1.0 - _cooldown_remaining / _cooldown_total, 0.0, 1.0)
+
+
+func set_ui_scale(zoom: float) -> void:
+	_ui_zoom = zoom
+	offset_left = 32.0 * zoom
+	offset_top = -(32.0 + WIDGET_HEIGHT) * zoom
+	offset_right = (32.0 + WIDGET_WIDTH) * zoom
+	offset_bottom = -32.0 * zoom
+	if _panel != null:
+		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if panel_style != null:
+			panel_style.set_corner_radius_all(int(CORNER_RADIUS * zoom))
+			panel_style.content_margin_left = 10.0 * zoom
+			panel_style.content_margin_right = 10.0 * zoom
+			panel_style.content_margin_top = 6.0 * zoom
+			panel_style.content_margin_bottom = 6.0 * zoom
+	if _bar_bg != null:
+		_bar_bg.custom_minimum_size = Vector2(0.0, BAR_HEIGHT * zoom)
+	if _bar_fill != null:
+		_bar_fill.offset_bottom = BAR_HEIGHT * zoom
+	if _content_vbox != null:
+		_content_vbox.add_theme_constant_override("separation", int(4.0 * zoom))
 
 
 func is_ready_visual() -> bool:

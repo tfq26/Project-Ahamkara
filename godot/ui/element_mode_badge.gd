@@ -21,6 +21,7 @@ var _hint_container: HBoxContainer
 var _damage_type: int = DamageType.MECH
 var _supports_toggle: bool = false
 var _hint_text: String = DEFAULT_HINT
+var _ui_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -94,6 +95,28 @@ func get_hint_text() -> String:
 
 func get_accent_color() -> Color:
 	return _damage_type_color(_damage_type)
+
+
+func set_ui_scale(zoom: float) -> void:
+	_ui_zoom = zoom
+	offset_left = -175.0 * zoom
+	offset_top = -28.0 * zoom
+	offset_right = 0.0
+	offset_bottom = 0.0
+	if _element_label != null:
+		_element_label.add_theme_font_size_override("font_size", int(14.0 * zoom))
+	if _hint_label != null:
+		_hint_label.add_theme_font_size_override("font_size", int(12.0 * zoom))
+	if _panel != null:
+		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if panel_style != null:
+			panel_style.set_corner_radius_all(int(CORNER_RADIUS * zoom))
+			panel_style.content_margin_left = 10.0 * zoom
+			panel_style.content_margin_right = 10.0 * zoom
+			panel_style.content_margin_top = 4.0 * zoom
+			panel_style.content_margin_bottom = 4.0 * zoom
+	if _hint_container != null:
+		_hint_container.add_theme_constant_override("separation", int(8.0 * zoom))
 
 
 # --- Internal helpers ---

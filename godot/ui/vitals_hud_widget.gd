@@ -31,6 +31,7 @@ var _current_health: float = 100.0
 var _max_health: float = 100.0
 var _shield_type: int = ShieldType.MECH
 var _is_recharging: bool = false
+var _ui_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -115,6 +116,32 @@ func get_health_ratio() -> float:
 
 func is_recharging() -> bool:
 	return _is_recharging
+
+
+func set_ui_scale(zoom: float) -> void:
+	_ui_zoom = zoom
+	var scaled_width: float = WIDGET_WIDTH * zoom
+	var scaled_height: float = WIDGET_HEIGHT * zoom
+	offset_left = -scaled_width / 2.0
+	offset_top = 18.0 * zoom
+	offset_right = scaled_width / 2.0
+	offset_bottom = (18.0 + WIDGET_HEIGHT) * zoom
+	if _panel != null:
+		var panel_style: StyleBoxFlat = _panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if panel_style != null:
+			panel_style.set_corner_radius_all(int(CORNER_RADIUS * zoom))
+			panel_style.content_margin_left = 10.0 * zoom
+			panel_style.content_margin_right = 10.0 * zoom
+			panel_style.content_margin_top = 4.0 * zoom
+			panel_style.content_margin_bottom = 4.0 * zoom
+	if _shield_bar_bg != null:
+		_shield_bar_bg.custom_minimum_size = Vector2(0.0, BAR_HEIGHT * zoom)
+	if _health_bar_bg != null:
+		_health_bar_bg.custom_minimum_size = Vector2(0.0, BAR_HEIGHT * zoom)
+	if _shield_bar_fill != null:
+		_shield_bar_fill.offset_bottom = BAR_HEIGHT * zoom
+	if _health_bar_fill != null:
+		_health_bar_fill.offset_bottom = BAR_HEIGHT * zoom
 
 
 # --- Internal helpers ---

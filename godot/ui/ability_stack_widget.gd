@@ -44,6 +44,15 @@ func set_barrier_element_type(element_type: int) -> void:
 	set_barrier_element(element_type)
 
 
+func set_ui_scale(zoom: float) -> void:
+	super.set_ui_scale(zoom)
+	offset_top = -96.0 * zoom
+	if _barrier_bar_bg != null:
+		_barrier_bar_bg.custom_minimum_size = Vector2(0.0, BAR_HEIGHT * zoom)
+	if _barrier_bar_fill != null:
+		_barrier_bar_fill.offset_bottom = BAR_HEIGHT * zoom
+
+
 func get_barrier_fill_ratio() -> float:
 	if _barrier_cooldown_total <= 0.0:
 		return 1.0

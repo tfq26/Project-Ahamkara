@@ -37,6 +37,7 @@ var _ads_blend: float = 0.0
 var _target_hovered: bool = false
 var _is_sprinting: bool = false
 var _is_reloading: bool = false
+var _ui_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -81,6 +82,11 @@ func set_reloading(reloading: bool) -> void:
 	_is_reloading = reloading
 
 
+func set_ui_scale(zoom: float) -> void:
+	_ui_zoom = zoom
+	queue_redraw()
+
+
 func step_reticle(delta: float) -> void:
 	if delta <= 0.0:
 		return
@@ -120,7 +126,7 @@ func is_target_hovered() -> bool:
 
 
 func _draw() -> void:
-	var gap: float = get_current_gap()
+	var gap: float = get_current_gap() * _ui_zoom
 	var color: Color = get_current_color()
 	var alpha: float = get_effective_alpha()
 	if alpha <= 0.0:
@@ -138,35 +144,35 @@ func _draw() -> void:
 		WeaponStyle.STYLE_CARBINE:
 			_draw_carbine_arcs(center, gap, bg, fg)
 
-	_draw_center_dot(center, bg, fg)
+	_draw_circle_dot(center, bg, fg)
 
 
 func _draw_precision_ticks(center: Vector2, gap: float, bg_color: Color, fg_color: Color) -> void:
 	# Top tick: horizontal line at (center.x, center.y - gap)
 	_draw_tick_line(
-		Vector2(center.x - TICK_LENGTH, center.y - gap),
-		Vector2(center.x + TICK_LENGTH, center.y - gap),
+		Vector2(center.x - TICK_LENGTH * _ui_zoom, center.y - gap),
+		Vector2(center.x + TICK_LENGTH * _ui_zoom, center.y - gap),
 		bg_color,
 		fg_color,
 	)
 	# Bottom tick: horizontal line at (center.x, center.y + gap)
 	_draw_tick_line(
-		Vector2(center.x - TICK_LENGTH, center.y + gap),
-		Vector2(center.x + TICK_LENGTH, center.y + gap),
+		Vector2(center.x - TICK_LENGTH * _ui_zoom, center.y + gap),
+		Vector2(center.x + TICK_LENGTH * _ui_zoom, center.y + gap),
 		bg_color,
 		fg_color,
 	)
 	# Left tick: vertical line at (center.x - gap, center.y)
 	_draw_tick_line(
-		Vector2(center.x - gap, center.y - TICK_LENGTH),
-		Vector2(center.x - gap, center.y + TICK_LENGTH),
+		Vector2(center.x - gap, center.y - TICK_LENGTH * _ui_zoom),
+		Vector2(center.x - gap, center.y + TICK_LENGTH * _ui_zoom),
 		bg_color,
 		fg_color,
 	)
 	# Right tick: vertical line at (center.x + gap, center.y)
 	_draw_tick_line(
-		Vector2(center.x + gap, center.y - TICK_LENGTH),
-		Vector2(center.x + gap, center.y + TICK_LENGTH),
+		Vector2(center.x + gap, center.y - TICK_LENGTH * _ui_zoom),
+		Vector2(center.x + gap, center.y + TICK_LENGTH * _ui_zoom),
 		bg_color,
 		fg_color,
 	)
@@ -192,7 +198,7 @@ func _draw_arc_segment(
 	var step_deg: float = (end_deg - start_deg) / float(CARBINE_ARC_SEGMENTS)
 	var points_bg: PackedVector2Array = PackedVector2Array()
 	var points_fg: PackedVector2Array = PackedVector2Array()
-	var thick_offset_bg: float = 1.8  # Slightly thicker outline
+	var thick_offset_bg: float = 1.8 * _ui_zoom  # Slightly thicker outline
 
 	for i: int in range(CARBINE_ARC_SEGMENTS + 1):
 		var angle_rad: float = deg_to_rad(start_deg + step_deg * float(i))
@@ -204,26 +210,26 @@ func _draw_arc_segment(
 	# Draw outline as thicker multi-line
 	for i: int in range(points_bg.size() / 2 - 1):
 		var idx: int = i * 2
-		draw_line(points_bg[idx], points_bg[idx + 2], bg_color, 2.5)
-		draw_line(points_bg[idx + 1], points_bg[idx + 3], bg_color, 2.5)
+		draw_line(points_bg[idx], points_bg[idx + 2], bg_color, 2.5 * _ui_zoom)
+		draw_line(points_bg[idx + 1], points_bg[idx + 3], bg_color, 2.5 * _ui_zoom)
 
 	# Draw foreground arc as connected line segments
 	for i: int in range(points_fg.size() - 1):
-		draw_line(points_fg[i], points_fg[i + 1], fg_color, 1.5)
+		draw_line(points_fg[i], points_fg[i + 1], fg_color, 1.5 * _ui_zoom)
 
 
 func _draw_tick_line(from: Vector2, to: Vector2, bg_color: Color, fg_color: Color) -> void:
 	# Dark outline strokes underneath
-	var perp: Vector2 = (to - from).orthogonal().normalized() * 1.5
-	draw_line(from + perp, to + perp, bg_color, 2.5)
-	draw_line(from - perp, to - perp, bg_color, 2.5)
+	var perp: Vector2 = (to - from).orthogonal().normalized() * 1.5 * _ui_zoom
+	draw_line(from + perp, to + perp, bg_color, 2.5 * _ui_zoom)
+	draw_line(from - perp, to - perp, bg_color, 2.5 * _ui_zoom)
 	# Foreground stroke
-	draw_line(from, to, fg_color, 1.5)
+	draw_line(from, to, fg_color, 1.5 * _ui_zoom)
 
 
-func _draw_center_dot(center: Vector2, bg_color: Color, fg_color: Color) -> void:
-	draw_circle(center, CENTER_DOT_RADIUS + 1.0, bg_color)
-	draw_circle(center, CENTER_DOT_RADIUS, fg_color)
+func _draw_circle_dot(center: Vector2, bg_color: Color, fg_color: Color) -> void:
+	draw_circle(center, (CENTER_DOT_RADIUS + 1.0) * _ui_zoom, bg_color)
+	draw_circle(center, CENTER_DOT_RADIUS * _ui_zoom, fg_color)
 
 
 # --- Helpers ---

@@ -39,6 +39,7 @@ var _reticle_is_sprinting: bool = false
 var _reticle_is_reloading: bool = false
 var _reticle_movement_spread: float = 0.0
 var _pending_ads_blend: float = 0.0
+var _ui_zoom: float = 1.0
 
 
 func _ready() -> void:
@@ -182,7 +183,53 @@ func on_ui_scale_changed(scale_factor: float) -> void:
 	var clamped: float = clampf(
 		scale_factor, PlayerSettings.UI_SCALE_MIN, PlayerSettings.UI_SCALE_MAX
 	)
-	scale = Vector2.ONE * clamped
+	_apply_ui_zoom(clamped)
+
+
+func _apply_ui_zoom(zoom: float) -> void:
+	_ui_zoom = zoom
+
+	if _crosshair_label != null:
+		_crosshair_label.add_theme_font_size_override("font_size", int(24.0 * zoom))
+	if _dynamic_reticle != null:
+		_dynamic_reticle.set_ui_scale(zoom)
+	if _ammo_label != null:
+		_ammo_label.add_theme_font_size_override("font_size", int(24.0 * zoom))
+	if _active_weapon_label != null:
+		_active_weapon_label.add_theme_font_size_override("font_size", int(20.0 * zoom))
+	if _holstered_label != null:
+		_holstered_label.add_theme_font_size_override("font_size", int(16.0 * zoom))
+	if _hitmarker_label != null:
+		_hitmarker_label.add_theme_font_size_override(
+			"font_size", int(_pending_hitmarker_font_size * zoom)
+		)
+	if _ability_widget != null:
+		_ability_widget.set_ui_scale(zoom)
+	if _vitals_widget != null:
+		_vitals_widget.set_ui_scale(zoom)
+	if _element_badge != null:
+		_element_badge.set_ui_scale(zoom)
+	if _ammo_label != null:
+		_ammo_label.offset_left = -260.0 * zoom
+		_ammo_label.offset_top = -72.0 * zoom
+		_ammo_label.offset_right = -32.0 * zoom
+		_ammo_label.offset_bottom = -32.0 * zoom
+	if _active_weapon_label != null:
+		_set_loadout_label_scale(_active_weapon_label, -116.0, -78.0, zoom)
+	if _holstered_label != null:
+		_set_loadout_label_scale(_holstered_label, -152.0, -118.0, zoom)
+	if _hitmarker_label != null:
+		_hitmarker_label.offset_left = -32.0 * zoom
+		_hitmarker_label.offset_top = -32.0 * zoom
+		_hitmarker_label.offset_right = 32.0 * zoom
+		_hitmarker_label.offset_bottom = 32.0 * zoom
+
+
+func _set_loadout_label_scale(label: Label, top: float, bottom: float, zoom: float) -> void:
+	label.offset_left = -460.0 * zoom
+	label.offset_top = top * zoom
+	label.offset_right = -32.0 * zoom
+	label.offset_bottom = bottom * zoom
 
 
 func on_shot_bloom_added(pixels: float) -> void:
@@ -314,6 +361,7 @@ func _build_ui() -> void:
 	add_child(_hitmarker_timer)
 
 	_build_blind_flash_overlay()
+	_apply_ui_zoom(_ui_zoom)
 
 
 func _make_loadout_label(
@@ -395,7 +443,9 @@ func _format_ammo() -> String:
 func _show_hitmarker() -> void:
 	_hitmarker_pending = false
 	_hitmarker_label.modulate = _pending_hitmarker_color
-	_hitmarker_label.add_theme_font_size_override("font_size", _pending_hitmarker_font_size)
+	_hitmarker_label.add_theme_font_size_override(
+		"font_size", int(_pending_hitmarker_font_size * _ui_zoom)
+	)
 	_hitmarker_label.visible = true
 	_hitmarker_timer.start()
 

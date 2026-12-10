@@ -5,6 +5,10 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #42 UI zoom — implementation complete; QA in progress. HUD root stays at
+  unit scale while fonts, offsets, panels, bars, badge, and reticle artwork
+  scale from the selected zoom. Regression coverage aligns #37 with the newer
+  fixed-root contract and checks widget bounds at 50% and 200%.
 - #38 review follow-up: dev POV arms signal wiring uses the controller's
   typed viewmodel references and WeaponViewmodel.set_third_person(), which
   delegates to its typed FirstPersonArms reference. Both weapon scenes include
@@ -38,10 +42,7 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 ## Next
 1. User runs `./scripts/ship.sh` to commit, merge, and push #40.
 2. Ship #34 after #40 lands; then user Solo Walk-Test Milestone Gate → itch.io playtest round 5.
-3. Pending amendment from #34 (NOT implemented this session): UI scaling
-   fix — HUD auto-fits canvas, UI Scale slider 50-200%. Deferred to a
-   follow-up issue (no code changes to combat_hud.gd or weapon_viewmodel.gd
-   allowed this session per the 20-method ceiling).
+3. Finish QA and ship #42 UI zoom fix.
 4. Phase 4 note: buy Quaternius Pro ($9.99, CC0) for turn-in-place and
    8-directional clips (turning deferred to Phase 4).
 
@@ -50,7 +51,6 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
   cover and props only (no enemy marks). ~12s fade, ~50 cap with smooth
   oldest-fade, element sparks (Mech cyan / Photon amber / Doppler violet).
   DEPENDS ON #34 landing first. Dispatch after the Caligo integration.
-- UI Scaling fix (#34 amendment): HUD auto-fits canvas, UI Scale slider.
 
 ## Watch / Constraints
 - BUDGET REALITY (Dec 9): true month-to-date from OpenRouter

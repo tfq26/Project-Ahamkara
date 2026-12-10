@@ -56,18 +56,18 @@ func test_ui_scale_clamps_to_new_range() -> void:
 # ---------------------------------------------------------------------------
 
 
-func test_ui_scale_changes_combat_hud_root_scale() -> void:
+func test_ui_scale_keeps_combat_hud_root_scale_fixed() -> void:
 	var hud: CombatHud = CombatHud.new()
 	add_child_autofree(hud)
 
 	hud.on_ui_scale_changed(0.5)
-	assert_eq(hud.scale, Vector2(0.5, 0.5), "CombatHud root scale should be set to 0.5")
+	assert_eq(hud.scale, Vector2.ONE, "CombatHud root scale must remain fixed")
 
 	hud.on_ui_scale_changed(1.0)
-	assert_eq(hud.scale, Vector2(1.0, 1.0), "CombatHud root scale should be set to 1.0")
+	assert_eq(hud.scale, Vector2.ONE, "CombatHud root scale must remain fixed")
 
 	hud.on_ui_scale_changed(2.0)
-	assert_eq(hud.scale, Vector2(2.0, 2.0), "CombatHud root scale should be set to 2.0")
+	assert_eq(hud.scale, Vector2.ONE, "CombatHud root scale must remain fixed")
 
 
 func test_ui_scale_clamps_at_combat_hud_level() -> void:
@@ -75,10 +75,10 @@ func test_ui_scale_clamps_at_combat_hud_level() -> void:
 	add_child_autofree(hud)
 
 	hud.on_ui_scale_changed(3.0)
-	assert_eq(hud.scale, Vector2(2.0, 2.0), "scale above max must clamp to 2.0")
+	assert_eq(hud.scale, Vector2.ONE, "clamped zoom must not scale the HUD root")
 
 	hud.on_ui_scale_changed(0.1)
-	assert_eq(hud.scale, Vector2(0.5, 0.5), "scale below min must clamp to 0.5")
+	assert_eq(hud.scale, Vector2.ONE, "clamped zoom must not scale the HUD root")
 
 
 # ---------------------------------------------------------------------------
