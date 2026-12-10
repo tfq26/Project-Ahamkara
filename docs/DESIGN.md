@@ -85,3 +85,12 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **Classes (both modes):** Support, Tactical, Assault, Scout. Each class fills a role on the team; builds are crafted around roles rather than raw stats.
 - **Map pool (14 to start):** 10 Cistern maps and 4 Dynamo maps. Four Cistern maps are cut from Dynamo maps (modified or opened up). The rest are dedicated Cistern maps.
 - **Caligo** is the first Dynamo map. It is designed in sections, each suited to a play style (e.g. Scouts gain in one area, Assaults burst through another) and with dedicated lanes. Layout and balance are settled by playing the map, not by spec alone.
+
+## Caligo Outpost Objectives (Direction — Locked Dec 2026)
+
+- **Layout:** the Research and Transformer routes are removed. Each spawn gets a bridge to its outpost. The central platform floats in the sky above the middle of the map. Outposts are larger and wider and extend outward.
+- **Flag capture:** each outpost has a flag. Stand on it for 12 seconds to capture it. A progress bar shows in the HUD while capturing. Default: the bar pauses while enemies are on the flag and does not reset.
+- **Teleporter:** each captured outpost has a distinct teleporter structure. After capture, 10 kills at that outpost (from any teammate) activate the teleporter to the other outpost. Kills reset when the outpost is lost.
+- **Lever:** a lever sits at each outpost. It stays locked until both teleporters are active. Any player presses it to send the team to the other outpost or to the central platform.
+- **Central platform:** reachable only through the lever. Bridges connect spawns to outposts.
+- **Enemy density:** about 30 enemy targets spread across the map (outposts, central, bridge approaches, and the floating platform edges).
