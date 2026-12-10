@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/combat/combat_target.tscn" id="7_target"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/auto_rifle_viewmodel.tscn" id="8_auto_vm"]
 [ext_resource type="Script" path="res://gameplay/world/hazard_pad.gd" id="9_hazard"]
+[ext_resource type="Script" path="res://gameplay/world/debug_scene_switcher.gd" id="10_switcher"]
 
 [sub_resource type="Environment" id="Environment_gym"]
 background_mode = 1
@@ -114,6 +115,9 @@ max_shield = 90.0
 [node name="HazardPad" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.06, 3.5)
 script = ExtResource("9_hazard")
+
+[node name="DebugSceneSwitcher" type="Node" parent="."]
+script = ExtResource("10_switcher")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 

@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Ahamkara"
 config/description="Godot 4.4.1 Destiny-inspired PvPvE FPS Vertical Slice"
-run/main_scene="res://scenes/qa/combat_gym.tscn"
+run/main_scene="res://scenes/maps/caligo_surface.tscn"
 config/features=PackedStringArray("4.4", "Forward Plus")
 
 [autoload]

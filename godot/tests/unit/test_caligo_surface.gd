@@ -1,6 +1,7 @@
 extends GutTest
 
 const CALIGO_SCENE: PackedScene = preload("res://scenes/maps/caligo_surface.tscn")
+const TARGET_SCENE: PackedScene = preload("res://scenes/combat/combat_target.tscn")
 
 
 func test_caligo_surface_loads_headless() -> void:
@@ -9,19 +10,20 @@ func test_caligo_surface_loads_headless() -> void:
 	assert_not_null(map, "CaligoSurface scene should instantiate")
 
 
-func test_spawn_transforms_valid() -> void:
+func test_main_scene_configured() -> void:
+	var main_scene := ProjectSettings.get_setting("application/run/main_scene", "") as String
+	assert_eq(
+		main_scene, "res://scenes/maps/caligo_surface.tscn", "Project main scene should be caligo"
+	)
+
+
+func test_player_spawns_at_home_base_a() -> void:
 	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
 	add_child_autofree(map)
 
-	var player_a: FpsController = map.get_node_or_null("PlayerA") as FpsController
-	assert_not_null(player_a, "CaligoSurface should have a PlayerA node")
-	assert_eq(
-		player_a.global_position, Vector3(-126, 1.0, 0), "PlayerA should spawn at Team A home"
-	)
-
-	var player_b: FpsController = map.get_node_or_null("PlayerB") as FpsController
-	assert_not_null(player_b, "CaligoSurface should have a PlayerB node")
-	assert_eq(player_b.global_position, Vector3(126, 1.0, 0), "PlayerB should spawn at Team B home")
+	var player: FpsController = map.get_node_or_null("Player") as FpsController
+	assert_not_null(player, "CaligoSurface should have a single Player node")
+	assert_eq(player.global_position, Vector3(-126, 1.0, 0), "Player should spawn at HomeBaseA")
 
 
 func test_caligo_surface_structure() -> void:
@@ -54,6 +56,138 @@ func test_caligo_surface_structure() -> void:
 
 	var pause: Control = map.get_node_or_null("CanvasLayer/PauseMenu") as Control
 	assert_not_null(pause, "PauseMenu should be present")
+
+
+func test_fps_controller_present_with_components() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	var player: FpsController = map.get_node_or_null("Player") as FpsController
+	assert_not_null(player, "Player should be FpsController")
+	assert_not_null(player.camera_pivot, "Player should have CameraPivot")
+	assert_not_null(player.camera, "Player should have Camera3D")
+
+	var vitals: PlayerVitals = player.player_vitals
+	assert_not_null(vitals, "Player should own player_vitals")
+
+	var loadout: WeaponLoadout = player.loadout
+	assert_not_null(loadout, "Player should own a weapon loadout")
+
+
+func test_target_count_and_positions() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	var targets: Array[Node] = map.find_children("Tg_*", "Node3D", false, false)
+	assert_eq(targets.size(), 10, "CaligoSurface should have exactly 10 placed targets")
+
+	var target_names: Array[String] = [
+		"Tg_Concourse_West",
+		"Tg_Concourse_East",
+		"Tg_Research_West",
+		"Tg_Research_East",
+		"Tg_Transformer_West",
+		"Tg_Transformer_East",
+		"Tg_Central_NE",
+		"Tg_Central_SW",
+		"Tg_OutpostA",
+		"Tg_OutpostB",
+	]
+	for name: String in target_names:
+		var target: CombatTarget = map.get_node_or_null(name) as CombatTarget
+		assert_not_null(target, "Target %s should exist" % name)
+		assert_true(target.has_shield, "Target %s should have a shield" % name)
+
+
+func test_target_shield_types_cover_all_three() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	var seen_mech: bool = false
+	var seen_photon: bool = false
+	var seen_doppler: bool = false
+
+	for child: Node in map.get_children():
+		var target: CombatTarget = child as CombatTarget
+		if target == null:
+			continue
+		if not target.has_shield:
+			continue
+		match target.shield_type:
+			0:
+				seen_mech = true
+			1:
+				seen_photon = true
+			2:
+				seen_doppler = true
+
+	assert_true(seen_mech, "At least one target should have MECH (0) shield")
+	assert_true(seen_photon, "At least one target should have PHOTON (1) shield")
+	assert_true(seen_doppler, "At least one target should have DOPPLER (2) shield")
+
+
+func test_targets_have_head_crit_zone() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	for child: Node in map.get_children():
+		var target: CombatTarget = child as CombatTarget
+		if target == null:
+			continue
+		var head: HitboxZone = target.get_node_or_null("VisualRoot/HeadHitbox") as HitboxZone
+		assert_not_null(head, "Target %s should have a HeadHitbox" % child.name)
+		assert_true(head.is_crit, "Target %s HeadHitbox should be crit" % child.name)
+
+
+func test_f8_swap_input_registered() -> void:
+	# Verify the scanner action is registered (debug builds only — this is a headless debug run).
+	if not OS.is_debug_build():
+		pass_test("F8 input is debug-only; skipping in release")
+		return
+	var registered: bool = DebugSceneSwitcher.register_swap_input(true)
+	assert_true(registered, "F8 scene-swap input should register in debug builds")
+	assert_true(
+		InputMap.has_action("dev_swap_scene"),
+		"dev_swap_scene action should exist in the InputMap",
+	)
+
+	var has_key: bool = false
+	for event: InputEvent in InputMap.action_get_events("dev_swap_scene"):
+		if event is InputEventKey and (event as InputEventKey).keycode == KEY_F8:
+			has_key = true
+			break
+	assert_true(has_key, "F8 key should be bound to dev_swap_scene action")
+
+
+func test_scene_switcher_present() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	var switcher: DebugSceneSwitcher = (
+		map.get_node_or_null("DebugSceneSwitcher") as DebugSceneSwitcher
+	)
+	assert_not_null(switcher, "DebugSceneSwitcher should be present in caligo_surface")
+
+
+func test_dusk_mood_parameters() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+
+	var world_env: WorldEnvironment = map.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	assert_not_null(world_env, "WorldEnvironment should exist")
+	var env: Environment = world_env.environment
+	assert_not_null(env, "Environment resource should be set")
+
+	assert_true(env.fog_enabled, "Dusk mood: fog should be enabled")
+	assert_gt(env.fog_density, 0.0, "Dusk mood: fog density should be > 0")
+	assert_lt(env.ambient_light_color.r, 0.35, "Dusk mood: ambient should be dim (low R)")
+	assert_lt(env.ambient_light_color.g, 0.30, "Dusk mood: ambient should be dim (low G)")
+	assert_gt(env.fog_light_color.r, 0.45, "Dusk mood: fog light should have warm hue (R > 0.45)")
+
+	var sun: DirectionalLight3D = map.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	assert_not_null(sun, "DirectionalLight3D should exist")
+	assert_gt(sun.light_color.r, 0.7, "Dusk mood: sun should be warm (R > 0.7)")
+	assert_lt(sun.light_color.b, 0.4, "Dusk mood: sun should be warm (B < 0.4)")
 
 
 func test_all_zone_subscenes_have_no_missing_resources() -> void:
@@ -89,18 +223,3 @@ func test_all_map_materials_exist_and_valid() -> void:
 		var mat: StandardMaterial3D = load(mat_path) as StandardMaterial3D
 		assert_not_null(mat, "Should load material: " + mat_path)
 		assert_gt(mat.albedo_color.a, 0.0, "Material should have visible alpha: " + mat_path)
-
-
-func test_players_have_vitals_and_weapons() -> void:
-	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
-	add_child_autofree(map)
-
-	for player_name: String in ["PlayerA", "PlayerB"]:
-		var player: FpsController = map.get_node_or_null(player_name) as FpsController
-		assert_not_null(player, "%s should exist" % player_name)
-
-		var vitals: PlayerVitals = player.player_vitals
-		assert_not_null(vitals, "%s should own player_vitals" % player_name)
-
-		var loadout: WeaponLoadout = player.loadout
-		assert_not_null(loadout, "%s should own a weapon loadout" % player_name)
