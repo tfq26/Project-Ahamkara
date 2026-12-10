@@ -151,6 +151,32 @@ func test_third_person_boom_pulls_in_against_wall() -> void:
 	assert_gt(camera_z, 0.5, "Boom should still sit behind the player")
 
 
+func test_dpad_up_toggles_when_control_has_focus() -> void:
+	var controller: FpsController = _make_controller()
+	var dev_pov: DevPovCamera = _dev_pov(controller)
+	assert_not_null(dev_pov)
+	assert_false(dev_pov.is_third_person())
+
+	var button: Button = Button.new()
+	button.text = "FocusTrap"
+	add_child_autofree(button)
+	button.grab_focus()
+	assert_true(button.has_focus(), "Button must hold focus to reproduce #55")
+
+	var dpad_event := InputEventJoypadButton.new()
+	dpad_event.button_index = JOY_BUTTON_DPAD_UP
+	dpad_event.pressed = true
+	Input.parse_input_event(dpad_event)
+	Input.flush_buffered_events()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+	assert_true(
+		dev_pov.is_third_person(),
+		"DPad-up must toggle third-person even when a UI Control has focus"
+	)
+
+
 func test_locomotion_anim_matches_velocity_buckets() -> void:
 	var controller: FpsController = _make_controller()
 	var rig: PlayerRig = _player_rig(controller)

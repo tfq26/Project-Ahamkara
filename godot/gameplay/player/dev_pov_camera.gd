@@ -32,7 +32,7 @@ func _ready() -> void:
 	_input_registered = register_toggle_input(OS.is_debug_build())
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _input_registered or not InputMap.has_action(TOGGLE_ACTION):
 		return
 	if event is InputEventKey and (event as InputEventKey).echo:
