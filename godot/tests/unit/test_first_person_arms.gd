@@ -24,6 +24,14 @@ func test_auto_rifle_viewmodel_has_arms_node_and_visible_fp() -> void:
 	assert_true(arms.is_visible_in_first_person(), "Arms must be visible in first-person mode")
 
 
+func test_magnum_scene_contains_arms_mesh() -> void:
+	_assert_scene_contains_arms_mesh(MAGNUM_SCENE, "Magnum")
+
+
+func test_auto_rifle_scene_contains_arms_mesh() -> void:
+	_assert_scene_contains_arms_mesh(RIFLE_SCENE, "Auto rifle")
+
+
 # ----- Requirement 2: arms are hidden in dev-POV / third-person mode -----
 
 
@@ -115,6 +123,32 @@ func test_grip_offset_plus_sway_max_stays_in_bound() -> void:
 
 
 # ----- Helpers -----
+
+
+func _assert_scene_contains_arms_mesh(scene: PackedScene, label: String) -> void:
+	var viewmodel: WeaponViewmodel = _instantiate_viewmodel(scene)
+
+	assert_not_null(
+		viewmodel.first_person_arms,
+		"%s scene must resolve first_person_arms" % label,
+	)
+	var arms: FirstPersonArms = (
+		viewmodel.get_node_or_null("Pivot/FirstPersonArms") as FirstPersonArms
+	)
+	assert_not_null(arms, "%s scene must contain FirstPersonArms" % label)
+	if arms == null:
+		return
+
+	assert_true(
+		viewmodel.is_ancestor_of(arms),
+		"%s FirstPersonArms must be a descendant of the viewmodel" % label,
+	)
+	var arm_meshes: Array[Node] = arms.find_children("*", "MeshInstance3D", true, false)
+	assert_gt(
+		arm_meshes.size(),
+		0,
+		"%s FirstPersonArms must contain an arms MeshInstance3D" % label,
+	)
 
 
 func _instantiate_viewmodel(scene: PackedScene) -> WeaponViewmodel:
