@@ -1,3 +1,8 @@
+---
+name: forgejo-issue-management
+description: Rules for treating Forgejo Issues as the single source of truth, with required goal, files allowed, skills, tier, and acceptance criteria.
+---
+
 # Skill: Forgejo Issue Management
 
 ## Rules

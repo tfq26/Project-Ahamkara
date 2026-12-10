@@ -1,3 +1,8 @@
+---
+name: context-hygiene
+description: Rules for keeping tokens and cost lean by searching before reading, capping noisy output, and stopping once QA passes.
+---
+
 # Skill: Context Hygiene (Keep Tokens & Cost Lean)
 
 ## Rules

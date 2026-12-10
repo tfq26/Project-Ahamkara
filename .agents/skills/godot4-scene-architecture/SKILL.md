@@ -1,3 +1,8 @@
+---
+name: godot4-scene-architecture
+description: Rules for keeping Godot scenes and resources text-based, small, and modular with Call Down / Signal Up and data-driven tuning.
+---
+
 # Skill: Godot 4 Scene Architecture
 
 ## Rules

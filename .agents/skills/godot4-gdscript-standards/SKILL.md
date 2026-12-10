@@ -1,3 +1,8 @@
+---
+name: godot4-gdscript-standards
+description: Rules for Godot 4.4.1 GDScript style covering strict static typing, pure RefCounted state classes, 100-character lines, and required class member ordering.
+---
+
 # Skill: Godot 4.4.1 GDScript Standards
 
 ## Rules

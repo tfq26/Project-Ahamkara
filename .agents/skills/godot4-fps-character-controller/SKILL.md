@@ -1,3 +1,8 @@
+---
+name: godot4-fps-character-controller
+description: Rules for building a Godot 4 first-person CharacterBody3D controller with metric scale, gravity, headless-safe mouse capture, and tuned look input.
+---
+
 # Skill: Godot 4 FPS Character Controller
 
 ## Rules

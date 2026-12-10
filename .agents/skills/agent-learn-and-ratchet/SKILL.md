@@ -1,3 +1,8 @@
+---
+name: agent-learn-and-ratchet
+description: Rules for logging 3-retry failures in docs/LESSONS.md and converting each lesson into a durable CI or GUT guard as part of the /learn protocol.
+---
+
 # Skill: Agent Learn & Ratchet (/learn Protocol)
 
 ## Rules

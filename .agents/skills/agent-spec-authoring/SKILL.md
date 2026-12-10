@@ -1,3 +1,8 @@
+---
+name: agent-spec-authoring
+description: Rules for breaking user goals into atomic 1-3 file Forgejo issues with exact paths, signatures, skill names, and GUT invariants.
+---
+
 # Skill: Agent Spec Authoring (Lead Agent)
 
 ## Rules

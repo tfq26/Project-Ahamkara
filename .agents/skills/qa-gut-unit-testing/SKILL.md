@@ -1,3 +1,8 @@
+---
+name: qa-gut-unit-testing
+description: Rules for GUT headless unit and invariant testing covering test layout, behavior-focused assertions, and resource validation.
+---
+
 # Skill: GUT Headless Unit & Invariant Testing
 
 ## Rules

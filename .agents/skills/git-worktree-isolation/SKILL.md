@@ -1,3 +1,8 @@
+---
+name: git-worktree-isolation
+description: Rules for isolating parallel workers in git worktrees and keeping build artifacts and un-LFS binary assets out of commits.
+---
+
 # Skill: Git Worktree Isolation
 
 ## Rules

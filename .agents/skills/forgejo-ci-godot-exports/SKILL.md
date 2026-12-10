@@ -1,3 +1,8 @@
+---
+name: forgejo-ci-godot-exports
+description: Rules for the Forgejo Godot 4 export pipeline covering CI image pinning, stage gating, web compatibility settings, and artifact actions.
+---
+
 # Skill: Forgejo CI & Godot 4 Exports
 
 ## Rules
