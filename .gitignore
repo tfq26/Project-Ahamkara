@@ -25,3 +25,4 @@ logs/
 
 # Obsidian vault settings (local viewer prefs; the markdown itself is committed)
 .obsidian/
+__pycache__/
