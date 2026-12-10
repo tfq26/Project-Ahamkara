@@ -131,3 +131,6 @@ Open confirmations: (1) whether the ground four-way is walkable before activatio
 - **Cover:** low walls and pillars, no open lanes through the middle (recommended default, confirmed).
 - **Rising phase:** when both outposts activate, only the pit floor rises into the sky and leaves a hole in the ground.
 - **Reference:** the Warzone Gulag, a CQC pit.
+- **Duel:** the Gulag is a 1v1. The trapped player fights one enemy in the pit until one dies.
+- **Timing:** the floor raises and lowers on a fixed cycle of about 4 seconds, so the player times the jump out.
+- **Dependency:** a real duel needs AI grunts (Phase 4.1). Until then, a stationary target can stand in as the enemy, and the release rule works the same.
