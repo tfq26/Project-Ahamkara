@@ -107,3 +107,14 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 1. **Caligo layout rebuild:** outposts widened, research/transformer routes removed, floating central platform, spawn bridges, ~33 enemy targets placed around geometry, CC0 asset pass. Does not depend on AI.
 2. **Phase 4.1 grunts:** navigation, cover, peeking, and the capture behavior. Needs its own interview before a spec.
 3. **Outpost objectives:** flag capture with the 12-second bar and contest rules, kill-gated teleporters, and the lever. Ships with 4.1 so enemies can capture.
+
+## Caligo Cross Layout (direction from user, Dec 2026, pending confirmations)
+
+- **Shape:** a + (cross). Two prongs are the spawns (west and east). Two prongs are the outposts (north and south). All four meet at a four-way intersection in the middle.
+- **Ground phase:** the intersection sits on the ground and the four prongs connect through it.
+- **Activation:** once both outposts are activated, the intersection rises from the middle into the sky.
+- **Access after rising:** the teleporters are the only way up to the intersection.
+- **Asset kit:** Quaternius Modular Sci-Fi Megakit and KayKit Space Base Bits (both CC0, glTF). Sand, flags, and glass still need sources.
+- **UI:** browser-style zoom. One scale grows or shrinks all 2D UI and text together, and it stays inside the screen.
+
+Open confirmations: (1) whether the ground four-way is walkable before activation, (2) whether the lever still exists, since the lever was previously the only way to the centre.
