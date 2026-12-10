@@ -96,7 +96,7 @@ func test_damage_number_is_world_space_not_control() -> void:
 	var dn: DamageNumber3D = DamageNumber3D.new()
 	add_child_autofree(dn)
 	assert_true(dn is Node3D, "DamageNumber3D must be Node3D (world-space, not 2D UI)")
-	assert_false(dn is Control, "DamageNumber3D must not be a Control node")
+	assert_false(dn.is_class("Control"), "DamageNumber3D must not be a Control node")
 
 
 # ---------------------------------------------------------------------------
