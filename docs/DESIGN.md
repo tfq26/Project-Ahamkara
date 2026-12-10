@@ -102,3 +102,8 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **Contest rule:** if an enemy and a teammate are both on the flag, the bar says "Contested" and progress halts until it's no longer contested.
 - **Progress loss:** if the team's capturer leaves and an enemy is alone on the flag, the team's progress is lost and the enemy starts capturing from zero.
 - **Dependency:** enemy capture needs enemies that stand and capture. Today's enemies are stationary targets, so enemy capture waits for Phase 4.1 (AI grunts). Until then, the contest and halt rules are testable, but enemy capture is not.
+
+### Sequencing (decided Dec 2026)
+1. **Caligo layout rebuild:** outposts widened, research/transformer routes removed, floating central platform, spawn bridges, ~33 enemy targets placed around geometry, CC0 asset pass. Does not depend on AI.
+2. **Phase 4.1 grunts:** navigation, cover, peeking, and the capture behavior. Needs its own interview before a spec.
+3. **Outpost objectives:** flag capture with the 12-second bar and contest rules, kill-gated teleporters, and the lever. Ships with 4.1 so enemies can capture.
