@@ -122,3 +122,12 @@ Open confirmations: (1) whether the ground four-way is walkable before activatio
 ### Confirmed (Dec 2026)
 - **Centre is walkable on the ground.** It is a recessed circular pit, a fighting-pit bowl built for close-quarters combat.
 - **Levers are removed.** Teleporters are the only way to reach the raised intersection.
+
+### Pit rules (locked Dec 2026)
+- **Depth:** 5 metres.
+- **Entry:** no ramps. Players slide down the pit edges.
+- **Trap:** a player who jumps into the pit stays inside until an enemy in the pit is killed.
+- **Release:** after a kill, the pit floor slowly raises and lowers, so the player can time a jump out.
+- **Cover:** low walls and pillars, no open lanes through the middle (recommended default, confirmed).
+- **Rising phase:** when both outposts activate, only the pit floor rises into the sky and leaves a hole in the ground.
+- **Reference:** the Warzone Gulag, a CQC pit.
