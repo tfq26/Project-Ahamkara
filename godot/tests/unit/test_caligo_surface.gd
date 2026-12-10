@@ -30,22 +30,19 @@ func test_caligo_surface_structure() -> void:
 	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
 	add_child_autofree(map)
 
-	assert_not_null(map.get_node_or_null("Concourse"), "Concourse lane should be present")
-	assert_not_null(map.get_node_or_null("ResearchWing"), "ResearchWing lane should be present")
-	assert_not_null(
-		map.get_node_or_null("TransformerRoute"), "TransformerRoute lane should be present"
-	)
-	assert_not_null(map.get_node_or_null("CrossLinkWest"), "CrossLinkWest should be present")
-	assert_not_null(map.get_node_or_null("CrossLinkEast"), "CrossLinkEast should be present")
+	assert_not_null(map.get_node_or_null("Concourse"), "Concourse should be present")
 	assert_not_null(map.get_node_or_null("HomeBaseA"), "HomeBaseA should be present")
 	assert_not_null(map.get_node_or_null("HomeBaseB"), "HomeBaseB should be present")
 	assert_not_null(map.get_node_or_null("CentralObjective"), "CentralObjective should be present")
+	assert_not_null(map.get_node_or_null("FloatingPlatform"), "FloatingPlatform should be present")
 	assert_not_null(
 		map.get_node_or_null("OutpostA"), "OutpostA (research wing outpost) should be present"
 	)
 	assert_not_null(
 		map.get_node_or_null("OutpostB"), "OutpostB (transformer route outpost) should be present"
 	)
+	assert_not_null(map.get_node_or_null("BridgeA"), "BridgeA should be present")
+	assert_not_null(map.get_node_or_null("BridgeB"), "BridgeB should be present")
 
 	var fall_catch: FallCatchZone = map.get_node_or_null("FallCatchPlane") as FallCatchZone
 	assert_not_null(fall_catch, "FallCatchPlane should be present")
@@ -79,19 +76,42 @@ func test_target_count_and_positions() -> void:
 	add_child_autofree(map)
 
 	var targets: Array[Node] = map.find_children("Tg_*", "Node3D", false, false)
-	assert_eq(targets.size(), 10, "CaligoSurface should have exactly 10 placed targets")
+	assert_eq(targets.size(), 33, "CaligoSurface should have exactly 33 placed targets")
 
 	var target_names: Array[String] = [
-		"Tg_Concourse_West",
-		"Tg_Concourse_East",
-		"Tg_Research_West",
-		"Tg_Research_East",
-		"Tg_Transformer_West",
-		"Tg_Transformer_East",
-		"Tg_Central_NE",
-		"Tg_Central_SW",
-		"Tg_OutpostA",
-		"Tg_OutpostB",
+		"Tg_OutpostA_01",
+		"Tg_OutpostA_02",
+		"Tg_OutpostA_03",
+		"Tg_OutpostA_04",
+		"Tg_OutpostA_05",
+		"Tg_OutpostA_06",
+		"Tg_OutpostB_01",
+		"Tg_OutpostB_02",
+		"Tg_OutpostB_03",
+		"Tg_OutpostB_04",
+		"Tg_OutpostB_05",
+		"Tg_OutpostB_06",
+		"Tg_Central_01",
+		"Tg_Central_02",
+		"Tg_Central_03",
+		"Tg_Central_04",
+		"Tg_Central_05",
+		"Tg_Central_06",
+		"Tg_Central_07",
+		"Tg_Central_08",
+		"Tg_Central_09",
+		"Tg_Central_10",
+		"Tg_Central_11",
+		"Tg_Central_12",
+		"Tg_BridgeA_01",
+		"Tg_BridgeA_02",
+		"Tg_BridgeA_03",
+		"Tg_BridgeB_01",
+		"Tg_BridgeB_02",
+		"Tg_BridgeB_03",
+		"Tg_Ground_01",
+		"Tg_Ground_02",
+		"Tg_Ground_03",
 	]
 	for name: String in target_names:
 		var target: CombatTarget = map.get_node_or_null(name) as CombatTarget

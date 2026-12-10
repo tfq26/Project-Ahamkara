@@ -1,0 +1,17 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Material" path="res://data/maps/caligo_material_platform.tres" id="1_mat"]
+
+[node name="FloatingPlatform" type="Node3D"]
+
+[node name="Floor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 0)
+use_collision = true
+size = Vector3(28, 1, 32)
+material = ExtResource("1_mat")
+
+[node name="LandingMarker" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.25, 0)
+use_collision = true
+size = Vector3(4, 0.2, 4)
+material = ExtResource("1_mat")

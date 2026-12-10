@@ -66,9 +66,8 @@ func test_combat_hud_builds_dynamic_reticle_and_ability_widget() -> void:
 	assert_true(reticle.get_current_color().is_equal_approx(DynamicReticle.TARGET_HOSTILE_COLOR))
 
 	hud.on_ability_changed("FRAG", "G / LB", 4.0, 8.0)
-	assert_eq(ability_widget.get_title_text(), "[G / LB]  FRAG")
-	assert_eq(ability_widget.get_status_text(), "4.0s")
 	assert_almost_eq(ability_widget.get_fill_ratio(), 0.5, 0.001)
+	assert_false(ability_widget.is_ready_visual())
 
 	hud.on_shot_bloom_added(5.0)
 	reticle.step_reticle(0.016)
@@ -82,7 +81,8 @@ func test_combat_hud_applies_pending_state_when_ready() -> void:
 	hud.on_ads_changed(0.5, false)
 	add_child_autofree(hud)
 
-	assert_eq(hud.get_ability_widget().get_status_text(), "2.0s")
+	assert_almost_eq(hud.get_ability_widget().get_fill_ratio(), 0.75, 0.001)
+	assert_false(hud.get_ability_widget().is_ready_visual())
 	assert_eq(
 		hud.get_dynamic_reticle().get_weapon_style(),
 		DynamicReticle.WeaponStyle.STYLE_CARBINE,
