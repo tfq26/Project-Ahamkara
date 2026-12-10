@@ -13,34 +13,6 @@
 <rect x="852.0" y="277.6" width="16.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>Concourse/CoverMidRight top=1.8</title></rect>
 <rect x="284.0" y="276.0" width="32.0" height="24.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>Concourse/RampBoxA top=1.6</title></rect>
 <rect x="1164.0" y="220.0" width="32.0" height="24.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>Concourse/RampBoxB top=1.6</title></rect>
-<rect x="220.0" y="52.0" width="1040.0" height="56.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>ResearchWing/Floor top=0.0</title></rect>
-<rect x="220.0" y="54.0" width="720.0" height="4.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>ResearchWing/OuterWall top=3.5</title></rect>
-<rect x="220.0" y="102.0" width="720.0" height="4.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>ResearchWing/InnerLedge top=1.0</title></rect>
-<rect x="496.0" y="72.0" width="8.0" height="24.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>ResearchWing/SlideUnderBarrier top=1.9</title></rect>
-<rect x="652.0" y="64.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>ResearchWing/JumpBoxA top=1.6</title></rect>
-<rect x="972.0" y="64.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>ResearchWing/JumpBoxB top=1.6</title></rect>
-<rect x="337.0" y="82.0" width="6.0" height="12.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>ResearchWing/CoverPillarA top=2.7</title></rect>
-<rect x="1137.0" y="82.0" width="6.0" height="12.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>ResearchWing/CoverPillarB top=2.7</title></rect>
-<rect x="220.0" y="412.0" width="1040.0" height="56.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>TransformerRoute/Floor top=0.0</title></rect>
-<rect x="220.0" y="462.0" width="720.0" height="4.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>TransformerRoute/OuterWall top=3.5</title></rect>
-<rect x="220.0" y="414.0" width="720.0" height="4.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>TransformerRoute/InnerLedge top=1.0</title></rect>
-<rect x="496.0" y="424.0" width="8.0" height="24.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>TransformerRoute/SlideUnderBarrier top=1.9</title></rect>
-<rect x="652.0" y="440.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>TransformerRoute/JumpBoxA top=1.6</title></rect>
-<rect x="972.0" y="440.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>TransformerRoute/JumpBoxB top=1.6</title></rect>
-<rect x="337.0" y="426.0" width="6.0" height="12.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>TransformerRoute/CoverPillarA top=2.7</title></rect>
-<rect x="1137.0" y="426.0" width="6.0" height="12.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>TransformerRoute/CoverPillarB top=2.7</title></rect>
-<rect x="448.0" y="80.0" width="24.0" height="360.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/Floor top=0.0</title></rect>
-<rect x="452.0" y="80.0" width="16.0" height="360.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/OverheadBeam top=2.7</title></rect>
-<rect x="456.0" y="96.0" width="8.0" height="8.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/PillarN top=2.5</title></rect>
-<rect x="456.0" y="416.0" width="8.0" height="8.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/PillarS top=2.5</title></rect>
-<rect x="452.0" y="132.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/JumpBoxN top=1.6</title></rect>
-<rect x="452.0" y="372.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CrossLinkWest/JumpBoxS top=1.6</title></rect>
-<rect x="1008.0" y="80.0" width="24.0" height="360.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/Floor top=0.0</title></rect>
-<rect x="1012.0" y="80.0" width="16.0" height="360.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/OverheadBeam top=2.7</title></rect>
-<rect x="1016.0" y="96.0" width="8.0" height="8.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/PillarN top=2.5</title></rect>
-<rect x="1016.0" y="416.0" width="8.0" height="8.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/PillarS top=2.5</title></rect>
-<rect x="1012.0" y="132.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/JumpBoxN top=1.6</title></rect>
-<rect x="1012.0" y="372.0" width="16.0" height="16.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CrossLinkEast/JumpBoxS top=1.6</title></rect>
 <rect x="188.0" y="236.0" width="64.0" height="48.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>HomeBaseA/FloorPad top=0.0</title></rect>
 <rect x="186.0" y="236.0" width="4.0" height="48.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>HomeBaseA/BackWall top=3.5</title></rect>
 <rect x="192.0" y="234.0" width="56.0" height="4.0" fill="#3e3a33" stroke="#222" stroke-width="0.5"><title>HomeBaseA/LeftWall top=3.5</title></rect>
@@ -65,36 +37,84 @@
 <rect x="689.0" y="302.0" width="6.0" height="12.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CentralObjective/CoverSW top=1.8</title></rect>
 <rect x="756.0" y="233.6" width="16.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CentralObjective/LowCoverA top=1.2</title></rect>
 <rect x="708.0" y="281.6" width="16.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>CentralObjective/LowCoverB top=1.2</title></rect>
-<rect x="708.0" y="48.0" width="64.0" height="64.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostA/Floor top=0.0</title></rect>
-<rect x="728.0" y="68.0" width="24.0" height="24.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostA/CapturePoint top=0.1</title></rect>
-<rect x="724.0" y="53.6" width="32.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/CoverFront top=1.5</title></rect>
-<rect x="724.0" y="101.6" width="32.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/CoverBack top=1.5</title></rect>
-<rect x="713.6" y="64.0" width="4.8" height="32.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/LowCoverLeft top=1.3</title></rect>
-<rect x="708.0" y="408.0" width="64.0" height="64.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostB/Floor top=0.0</title></rect>
-<rect x="728.0" y="428.0" width="24.0" height="24.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostB/CapturePoint top=0.1</title></rect>
-<rect x="724.0" y="413.6" width="32.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/CoverFront top=1.5</title></rect>
-<rect x="724.0" y="461.6" width="32.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/CoverBack top=1.5</title></rect>
-<rect x="713.6" y="424.0" width="4.8" height="32.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/LowCoverLeft top=1.3</title></rect>
-<circle cx="380.0" cy="244.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Concourse_West (-90.0,-4.0) INSIDE Concourse/PillarNearA</title></circle>
-<text x="387.0" y="248.0" fill="#f0f0f0" font-size="9">Concourse_West</text>
-<circle cx="1100.0" cy="276.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Concourse_East (90.0,4.0) INSIDE Concourse/PillarNearB2</title></circle>
-<text x="1107.0" y="280.0" fill="#f0f0f0" font-size="9">Concourse_East</text>
-<circle cx="340.0" cy="64.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Research_West (-100.0,-49.0)</title></circle>
-<text x="347.0" y="68.0" fill="#f0f0f0" font-size="9">Research_West</text>
-<circle cx="980.0" cy="72.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Research_East (60.0,-47.0) INSIDE ResearchWing/JumpBoxB</title></circle>
-<text x="987.0" y="76.0" fill="#f0f0f0" font-size="9">Research_East</text>
-<circle cx="340.0" cy="456.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Transformer_West (-100.0,49.0)</title></circle>
-<text x="347.0" y="460.0" fill="#f0f0f0" font-size="9">Transformer_West</text>
-<circle cx="980.0" cy="448.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Transformer_East (60.0,47.0) INSIDE TransformerRoute/JumpBoxB</title></circle>
-<text x="987.0" y="452.0" fill="#f0f0f0" font-size="9">Transformer_East</text>
-<circle cx="780.0" cy="220.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_NE (10.0,-10.0) INSIDE CentralObjective/PillarNE</title></circle>
-<text x="787.0" y="224.0" fill="#f0f0f0" font-size="9">Central_NE</text>
-<circle cx="700.0" cy="300.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_SW (-10.0,10.0) INSIDE CentralObjective/PillarSW</title></circle>
-<text x="707.0" y="304.0" fill="#f0f0f0" font-size="9">Central_SW</text>
-<circle cx="740.0" cy="64.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA (0.0,-49.0)</title></circle>
-<text x="747.0" y="68.0" fill="#f0f0f0" font-size="9">OutpostA</text>
-<circle cx="740.0" cy="456.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB (0.0,49.0)</title></circle>
-<text x="747.0" y="460.0" fill="#f0f0f0" font-size="9">OutpostB</text>
+<rect x="676.0" y="32.0" width="128.0" height="96.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostA/Floor top=0.0</title></rect>
+<rect x="724.0" y="64.0" width="32.0" height="32.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostA/CapturePoint top=0.1</title></rect>
+<rect x="712.0" y="37.6" width="56.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/CoverFront top=1.5</title></rect>
+<rect x="712.0" y="117.6" width="56.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/CoverBack top=1.5</title></rect>
+<rect x="681.6" y="52.0" width="4.8" height="56.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/LowCoverLeft top=1.3</title></rect>
+<rect x="793.6" y="52.0" width="4.8" height="56.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostA/LowCoverRight top=1.3</title></rect>
+<rect x="676.0" y="392.0" width="128.0" height="96.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostB/Floor top=0.0</title></rect>
+<rect x="724.0" y="424.0" width="32.0" height="32.0" fill="#5a6470" stroke="#222" stroke-width="0.5"><title>OutpostB/CapturePoint top=0.1</title></rect>
+<rect x="712.0" y="397.6" width="56.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/CoverFront top=1.5</title></rect>
+<rect x="712.0" y="477.6" width="56.0" height="4.8" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/CoverBack top=1.5</title></rect>
+<rect x="681.6" y="412.0" width="4.8" height="56.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/LowCoverLeft top=1.3</title></rect>
+<rect x="793.6" y="412.0" width="4.8" height="56.0" fill="#8b7d62" stroke="#222" stroke-width="0.5"><title>OutpostB/LowCoverRight top=1.3</title></rect>
+<circle cx="692.0" cy="64.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_01 (-12.0,-49.0)</title></circle>
+<text x="699.0" y="68.0" fill="#f0f0f0" font-size="9">OutpostA_01</text>
+<circle cx="788.0" cy="64.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_02 (12.0,-49.0)</title></circle>
+<text x="795.0" y="68.0" fill="#f0f0f0" font-size="9">OutpostA_02</text>
+<circle cx="692.0" cy="108.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_03 (-12.0,-38.0)</title></circle>
+<text x="699.0" y="112.0" fill="#f0f0f0" font-size="9">OutpostA_03</text>
+<circle cx="788.0" cy="108.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_04 (12.0,-38.0)</title></circle>
+<text x="795.0" y="112.0" fill="#f0f0f0" font-size="9">OutpostA_04</text>
+<circle cx="740.0" cy="52.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_05 (0.0,-52.0)</title></circle>
+<text x="747.0" y="56.0" fill="#f0f0f0" font-size="9">OutpostA_05</text>
+<circle cx="740.0" cy="120.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostA_06 (0.0,-35.0) INSIDE OutpostA/CoverBack</title></circle>
+<text x="747.0" y="124.0" fill="#f0f0f0" font-size="9">OutpostA_06</text>
+<circle cx="692.0" cy="456.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_01 (-12.0,49.0)</title></circle>
+<text x="699.0" y="460.0" fill="#f0f0f0" font-size="9">OutpostB_01</text>
+<circle cx="788.0" cy="456.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_02 (12.0,49.0)</title></circle>
+<text x="795.0" y="460.0" fill="#f0f0f0" font-size="9">OutpostB_02</text>
+<circle cx="692.0" cy="412.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_03 (-12.0,38.0)</title></circle>
+<text x="699.0" y="416.0" fill="#f0f0f0" font-size="9">OutpostB_03</text>
+<circle cx="788.0" cy="412.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_04 (12.0,38.0)</title></circle>
+<text x="795.0" y="416.0" fill="#f0f0f0" font-size="9">OutpostB_04</text>
+<circle cx="740.0" cy="468.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_05 (0.0,52.0)</title></circle>
+<text x="747.0" y="472.0" fill="#f0f0f0" font-size="9">OutpostB_05</text>
+<circle cx="740.0" cy="400.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_OutpostB_06 (0.0,35.0) INSIDE OutpostB/CoverFront</title></circle>
+<text x="747.0" y="404.0" fill="#f0f0f0" font-size="9">OutpostB_06</text>
+<circle cx="716.0" cy="236.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_01 (-6.0,-6.0)</title></circle>
+<text x="723.0" y="240.0" fill="#f0f0f0" font-size="9">Central_01</text>
+<circle cx="764.0" cy="236.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_02 (6.0,-6.0) INSIDE CentralObjective/LowCoverA</title></circle>
+<text x="771.0" y="240.0" fill="#f0f0f0" font-size="9">Central_02</text>
+<circle cx="716.0" cy="284.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_03 (-6.0,6.0) INSIDE CentralObjective/LowCoverB</title></circle>
+<text x="723.0" y="288.0" fill="#f0f0f0" font-size="9">Central_03</text>
+<circle cx="764.0" cy="284.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_04 (6.0,6.0)</title></circle>
+<text x="771.0" y="288.0" fill="#f0f0f0" font-size="9">Central_04</text>
+<circle cx="700.0" cy="260.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_05 (-10.0,0.0)</title></circle>
+<text x="707.0" y="264.0" fill="#f0f0f0" font-size="9">Central_05</text>
+<circle cx="780.0" cy="260.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_06 (10.0,0.0)</title></circle>
+<text x="787.0" y="264.0" fill="#f0f0f0" font-size="9">Central_06</text>
+<circle cx="740.0" cy="220.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_07 (0.0,-10.0)</title></circle>
+<text x="747.0" y="224.0" fill="#f0f0f0" font-size="9">Central_07</text>
+<circle cx="740.0" cy="300.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Central_08 (0.0,10.0)</title></circle>
+<text x="747.0" y="304.0" fill="#f0f0f0" font-size="9">Central_08</text>
+<circle cx="692.0" cy="212.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_09 (-12.0,-12.0) INSIDE CentralObjective/CoverNW</title></circle>
+<text x="699.0" y="216.0" fill="#f0f0f0" font-size="9">Central_09</text>
+<circle cx="788.0" cy="212.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_10 (12.0,-12.0) INSIDE CentralObjective/CoverNE</title></circle>
+<text x="795.0" y="216.0" fill="#f0f0f0" font-size="9">Central_10</text>
+<circle cx="692.0" cy="308.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_11 (-12.0,12.0) INSIDE CentralObjective/CoverSW</title></circle>
+<text x="699.0" y="312.0" fill="#f0f0f0" font-size="9">Central_11</text>
+<circle cx="788.0" cy="308.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_Central_12 (12.0,12.0) INSIDE CentralObjective/CoverSE</title></circle>
+<text x="795.0" y="312.0" fill="#f0f0f0" font-size="9">Central_12</text>
+<circle cx="748.0" cy="220.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeA_01 (2.0,-10.0)</title></circle>
+<text x="755.0" y="224.0" fill="#f0f0f0" font-size="9">BridgeA_01</text>
+<circle cx="732.0" cy="172.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeA_02 (-2.0,-22.0)</title></circle>
+<text x="739.0" y="176.0" fill="#f0f0f0" font-size="9">BridgeA_02</text>
+<circle cx="748.0" cy="120.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeA_03 (2.0,-35.0) INSIDE OutpostA/CoverBack</title></circle>
+<text x="755.0" y="124.0" fill="#f0f0f0" font-size="9">BridgeA_03</text>
+<circle cx="748.0" cy="300.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeB_01 (2.0,10.0)</title></circle>
+<text x="755.0" y="304.0" fill="#f0f0f0" font-size="9">BridgeB_01</text>
+<circle cx="732.0" cy="348.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeB_02 (-2.0,22.0)</title></circle>
+<text x="739.0" y="352.0" fill="#f0f0f0" font-size="9">BridgeB_02</text>
+<circle cx="748.0" cy="400.0" r="5" fill="#ffa000" stroke="#fff" stroke-width="0.6"><title>Tg_BridgeB_03 (2.0,35.0) INSIDE OutpostB/CoverFront</title></circle>
+<text x="755.0" y="404.0" fill="#f0f0f0" font-size="9">BridgeB_03</text>
+<circle cx="420.0" cy="200.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Ground_01 (-80.0,-15.0)</title></circle>
+<text x="427.0" y="204.0" fill="#f0f0f0" font-size="9">Ground_01</text>
+<circle cx="1060.0" cy="320.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Ground_02 (80.0,15.0)</title></circle>
+<text x="1067.0" y="324.0" fill="#f0f0f0" font-size="9">Ground_02</text>
+<circle cx="740.0" cy="260.0" r="5" fill="#ff4040" stroke="#fff" stroke-width="0.6"><title>Tg_Ground_03 (0.0,0.0)</title></circle>
+<text x="747.0" y="264.0" fill="#f0f0f0" font-size="9">Ground_03</text>
 <rect x="232.0" y="256.0" width="8" height="8" fill="#4da3ff"><title>Player spawn</title></rect>
 <rect x="200.0" y="256.0" width="8" height="8" fill="#4da3ff"><title>HomeBaseA spawn</title></rect>
 <rect x="1272.0" y="256.0" width="8" height="8" fill="#4da3ff"><title>HomeBaseB spawn</title></rect>
