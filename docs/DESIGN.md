@@ -118,3 +118,7 @@ Ahamkara is a **PvPvE corporate-caper bounty game**: rival companies send contra
 - **UI:** browser-style zoom. One scale grows or shrinks all 2D UI and text together, and it stays inside the screen.
 
 Open confirmations: (1) whether the ground four-way is walkable before activation, (2) whether the lever still exists, since the lever was previously the only way to the centre.
+
+### Confirmed (Dec 2026)
+- **Centre is walkable on the ground.** It is a recessed circular pit, a fighting-pit bowl built for close-quarters combat.
+- **Levers are removed.** Teleporters are the only way to reach the raised intersection.
