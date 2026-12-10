@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
@@ -8,12 +8,11 @@
 [ext_resource type="Script" path="res://gameplay/world/fall_catch_zone.gd" id="6_fall"]
 [ext_resource type="PackedScene" path="res://scenes/combat/combat_target.tscn" id="7_target"]
 [ext_resource type="PackedScene" path="res://scenes/weapons/auto_rifle_viewmodel.tscn" id="8_auto_vm"]
-[ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_concourse.tscn" id="9_concourse"]
 [ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_home_base.tscn" id="10_base"]
 [ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_central_objective.tscn" id="11_central"]
 [ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_outpost.tscn" id="12_outpost"]
-[ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_bridge.tscn" id="13_bridge"]
-[ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_floating_platform.tscn" id="14_platform"]
+[ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_pit.tscn" id="13_pit"]
+[ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_prong.tscn" id="14_prong"]
 [ext_resource type="Script" path="res://gameplay/world/debug_scene_switcher.gd" id="15_switcher"]
 
 [sub_resource type="Environment" id="Environment_dusk"]
@@ -55,8 +54,6 @@ light_energy = 1.6
 shadow_enabled = true
 directional_shadow_mode = 0
 
-[node name="Concourse" parent="." instance=ExtResource("9_concourse")]
-
 [node name="HomeBaseA" parent="." instance=ExtResource("10_base")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -130, 0, 0)
 
@@ -65,19 +62,41 @@ transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 130, 0, 0)
 
 [node name="CentralObjective" parent="." instance=ExtResource("11_central")]
 
-[node name="FloatingPlatform" parent="." instance=ExtResource("14_platform")]
+[node name="CaligoPit" parent="." instance=ExtResource("13_pit")]
+
+[node name="ProngWest" parent="." instance=ExtResource("14_prong")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -64.25, 0, 0)
+
+[node name="Walkway" parent="ProngWest" groups=["walkable_surfaces"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(115.5, 1, 8)
+
+[node name="ProngEast" parent="." instance=ExtResource("14_prong")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.25, 0, 0)
+
+[node name="Walkway" parent="ProngEast" groups=["walkable_surfaces"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(115.5, 1, 8)
+
+[node name="ProngNorth" parent="." instance=ExtResource("14_prong")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -19.75)
+
+[node name="Walkway" parent="ProngNorth" groups=["walkable_surfaces"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(8, 1, 26.5)
+
+[node name="ProngSouth" parent="." instance=ExtResource("14_prong")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19.75)
+
+[node name="Walkway" parent="ProngSouth" groups=["walkable_surfaces"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(8, 1, 26.5)
 
 [node name="OutpostA" parent="." instance=ExtResource("12_outpost")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -45)
 
 [node name="OutpostB" parent="." instance=ExtResource("12_outpost")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 45)
-
-[node name="BridgeA" parent="." instance=ExtResource("13_bridge")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-
-[node name="BridgeB" parent="." instance=ExtResource("13_bridge")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0)
 
 ; --- Player (single player, spawns at HomeBaseA) ---
 
@@ -182,132 +201,132 @@ has_shield = true
 shield_type = 2
 max_shield = 60.0
 
-; Central platform (12)
+; Relocated central targets (12)
 [node name="Tg_Central_01" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 14.0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0.0, -3)
 has_shield = true
 shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_02" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 14.0, -8.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -128, 0.0, 3)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 14.0, 8.1)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -126, 0.0, -3)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
 
 [node name="Tg_Central_04" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 14.0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -126, 0.0, 3)
 has_shield = true
 shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_05" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 14.0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 0.0, -3)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_06" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 14.0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -124, 0.0, 3)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
 
 [node name="Tg_Central_07" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0.0, -3)
 has_shield = true
 shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_08" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 14.0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 128, 0.0, 3)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_09" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, -15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 0.0, -3)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
 
 [node name="Tg_Central_10" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, -15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 126, 0.0, 3)
 has_shield = true
 shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_11" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 0.0, -3)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_12" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 0.0, 3)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
 
-; Bridge A (3) - on the bridge between concourse z=-8 and outpost z=-33
+; Relocated bridge targets near OutpostA (3)
 [node name="Tg_BridgeA_01" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.0, -42)
 has_shield = true
 shield_type = 0
 max_shield = 60.0
 
 [node name="Tg_BridgeA_02" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.0, -22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.0, -47)
 has_shield = true
 shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_BridgeA_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, -32.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.0, -52)
 has_shield = true
 shield_type = 2
 max_shield = 60.0
 
-; Bridge B (3) - targets placed on bridge in world coords (bridge at 180 rot, so +Z)
+; Relocated bridge targets near OutpostB (3)
 [node name="Tg_BridgeB_01" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, 10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.0, 42)
 has_shield = true
 shield_type = 0
 max_shield = 60.0
 
 [node name="Tg_BridgeB_02" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.0, 22)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0.0, 47)
 has_shield = true
 shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_BridgeB_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, 32.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.0, 52)
 has_shield = true
 shield_type = 2
 max_shield = 60.0
 
-; Ground spread (3) - placed on concourse floor, away from geometry footprints
+; Additional base and outpost targets (3)
 [node name="Tg_Ground_01" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -80, 0.0, -15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -126, 0.0, 0)
 has_shield = true
 shield_type = 0
 max_shield = 60.0
 
 [node name="Tg_Ground_02" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 80, 0.0, 15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 124, 0.0, 0)
 has_shield = true
 shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_Ground_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -45)
 has_shield = true
 shield_type = 2
 max_shield = 60.0

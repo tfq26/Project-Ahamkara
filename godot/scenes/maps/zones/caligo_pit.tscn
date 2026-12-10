@@ -9,49 +9,49 @@ script = ExtResource("1_script")
 [node name="RimRing" type="Node3D" parent="."]
 
 [node name="RimN" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, -6)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimNE" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 4.24, 2.5, -4.24)
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 4.24, -0.15, -4.24)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimE" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, 2.5, 0)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, -0.15, 0)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimSE" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 4.24, 2.5, 4.24)
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 4.24, -0.15, 4.24)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimS" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 6)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimSW" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -4.24, 2.5, 4.24)
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -4.24, -0.15, 4.24)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimW" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, 2.5, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, -0.15, 0)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")
 
 [node name="RimNW" type="CSGBox3D" parent="RimRing"]
-transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -4.24, 2.5, -4.24)
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -4.24, -0.15, -4.24)
 use_collision = true
 size = Vector3(4.6, 0.3, 1.0)
 material = ExtResource("2_mat")

@@ -30,19 +30,35 @@ func test_caligo_surface_structure() -> void:
 	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
 	add_child_autofree(map)
 
-	assert_not_null(map.get_node_or_null("Concourse"), "Concourse should be present")
+	assert_null(map.get_node_or_null("Concourse"), "Old Concourse should be removed")
 	assert_not_null(map.get_node_or_null("HomeBaseA"), "HomeBaseA should be present")
 	assert_not_null(map.get_node_or_null("HomeBaseB"), "HomeBaseB should be present")
 	assert_not_null(map.get_node_or_null("CentralObjective"), "CentralObjective should be present")
-	assert_not_null(map.get_node_or_null("FloatingPlatform"), "FloatingPlatform should be present")
+	assert_null(map.get_node_or_null("FloatingPlatform"), "FloatingPlatform should be removed")
+	assert_null(map.get_node_or_null("BridgeA"), "Origin BridgeA should be removed")
+	assert_null(map.get_node_or_null("BridgeB"), "Origin BridgeB should be removed")
+	var pit: Node3D = map.get_node_or_null("CaligoPit") as Node3D
+	assert_not_null(pit, "CaligoPit should be present")
+	assert_eq(pit.position, Vector3.ZERO, "CaligoPit should be at the origin")
+	if pit != null:
+		var rim: CSGBox3D = pit.get_node_or_null("RimRing/RimN") as CSGBox3D
+		assert_not_null(rim, "CaligoPit should have its ground-level rim")
+		if rim != null:
+			assert_almost_eq(rim.position.y + rim.size.y * 0.5, 0.0, 0.001)
+		var floor_assembly: Node3D = pit.get_node_or_null("FloorAssembly") as Node3D
+		assert_not_null(floor_assembly, "CaligoPit should have a recessed floor")
+		if floor_assembly != null:
+			assert_almost_eq(floor_assembly.position.y, -5.0, 0.001)
 	assert_not_null(
 		map.get_node_or_null("OutpostA"), "OutpostA (research wing outpost) should be present"
 	)
 	assert_not_null(
 		map.get_node_or_null("OutpostB"), "OutpostB (transformer route outpost) should be present"
 	)
-	assert_not_null(map.get_node_or_null("BridgeA"), "BridgeA should be present")
-	assert_not_null(map.get_node_or_null("BridgeB"), "BridgeB should be present")
+	_assert_prong_joins(map, "ProngWest", "HomeBaseA", true, -1.0)
+	_assert_prong_joins(map, "ProngEast", "HomeBaseB", true, 1.0)
+	_assert_prong_joins(map, "ProngNorth", "OutpostA", false, -1.0)
+	_assert_prong_joins(map, "ProngSouth", "OutpostB", false, 1.0)
 
 	var fall_catch: FallCatchZone = map.get_node_or_null("FallCatchPlane") as FallCatchZone
 	assert_not_null(fall_catch, "FallCatchPlane should be present")
@@ -169,6 +185,72 @@ func _world_box_bounds(box: CSGBox3D) -> AABB:
 				else:
 					bounds = bounds.expand(corner)
 	return bounds
+
+
+func test_no_targets_inside_pit_or_on_cross_prongs() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+	var targets: Array[Node] = map.find_children("Tg_*", "Node3D", false, false)
+	assert_eq(targets.size(), 33, "CaligoSurface should retain exactly 33 targets")
+	var prong_names: Array[String] = ["ProngWest", "ProngEast", "ProngNorth", "ProngSouth"]
+	for target_node: Node in targets:
+		var target: Node3D = target_node as Node3D
+		assert_false(
+			absf(target.global_position.x) < 6.0 and absf(target.global_position.z) < 6.0,
+			"Target %s should be outside the pit" % target.name,
+		)
+		for prong_name: String in prong_names:
+			var walkway: CSGBox3D = map.get_node_or_null("%s/Walkway" % prong_name) as CSGBox3D
+			assert_not_null(walkway, "%s should have a walkway" % prong_name)
+			if walkway == null:
+				continue
+			var bounds: AABB = _world_box_bounds(walkway)
+			var inside_x: bool = (
+				target.global_position.x >= bounds.position.x
+				and target.global_position.x <= bounds.end.x
+			)
+			var inside_z: bool = (
+				target.global_position.z >= bounds.position.z
+				and target.global_position.z <= bounds.end.z
+			)
+			assert_false(
+				inside_x and inside_z,
+				"Target %s should be outside %s" % [target.name, prong_name],
+			)
+
+
+func _assert_prong_joins(
+	map: Node3D, prong_name: String, destination_name: String, along_x: bool, sign: float
+) -> void:
+	var walkway: CSGBox3D = map.get_node_or_null("%s/Walkway" % prong_name) as CSGBox3D
+	assert_not_null(walkway, "%s should have a Walkway" % prong_name)
+	if walkway == null:
+		return
+	assert_true(walkway.use_collision, "%s should be walkable" % prong_name)
+	assert_true(
+		walkway.is_in_group("walkable_surfaces"), "%s should be a walkable surface" % prong_name
+	)
+	var bounds: AABB = _world_box_bounds(walkway)
+	var near_rim: float = bounds.end.x if along_x and sign < 0.0 else bounds.position.x
+	var near_axis: float = bounds.end.z if not along_x and sign < 0.0 else bounds.position.z
+	var rim_coordinate: float = near_rim if along_x else near_axis
+	assert_almost_eq(absf(rim_coordinate), 6.5, 0.6, "%s should meet the pit rim" % prong_name)
+	var destination: Node3D = map.get_node_or_null(destination_name) as Node3D
+	assert_not_null(destination, "%s should exist" % destination_name)
+	if destination == null:
+		return
+	var destination_coordinate: float = (
+		destination.position.x if along_x else destination.position.z
+	)
+	var far_coordinate: float = bounds.position.x if along_x and sign < 0.0 else bounds.end.x
+	if not along_x:
+		far_coordinate = bounds.position.z if sign < 0.0 else bounds.end.z
+	assert_almost_eq(
+		absf(far_coordinate),
+		absf(destination_coordinate) - (8.0 if along_x else 12.0),
+		1.0,
+		"%s should meet %s's floor" % [prong_name, destination_name],
+	)
 
 
 func test_target_shield_types_cover_all_three() -> void:
