@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
 [ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_pit.tscn" id="13_pit"]
 [ext_resource type="PackedScene" path="res://scenes/maps/zones/caligo_prong.tscn" id="14_prong"]
 [ext_resource type="Script" path="res://gameplay/world/debug_scene_switcher.gd" id="15_switcher"]
+[ext_resource type="Script" path="res://gameplay/dev/clip_recorder.gd" id="16_clip_recorder"]
+[ext_resource type="Script" path="res://ui/dev/rec_indicator.gd" id="17_rec_indicator"]
 
 [sub_resource type="Environment" id="Environment_dusk"]
 background_mode = 1
@@ -343,6 +345,12 @@ shape = SubResource("BoxShape3D_fall")
 [node name="DebugSceneSwitcher" type="Node" parent="."]
 script = ExtResource("15_switcher")
 
+[node name="ClipRecorder" type="Node" parent="."]
+script = ExtResource("16_clip_recorder")
+
+[node name="RecIndicator" type="CanvasLayer" parent="."]
+script = ExtResource("17_rec_indicator")
+
 [node name="CanvasLayer" type="CanvasLayer" parent="."]
 
 [node name="CombatHud" type="Control" parent="CanvasLayer"]
@@ -378,3 +386,4 @@ script = ExtResource("4_pause")
 [connection signal="barrier_blind_triggered" from="Player" to="CanvasLayer/CombatHud" method="on_blind_flash"]
 [connection signal="ui_scale_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ui_scale_changed"]
 [connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]
+[connection signal="recording_changed" from="ClipRecorder" to="RecIndicator" method="set_recording"]
