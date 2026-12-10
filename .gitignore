@@ -10,6 +10,7 @@ build/
 # Secrets & local environment
 .env
 .env.local
+scripts/clips.env
 godot/export_presets.local.cfg
 .opencode/*
 !.opencode/commands/
