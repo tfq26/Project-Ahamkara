@@ -140,7 +140,7 @@ shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_OutpostA_06" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.0, -35)
 has_shield = true
 shield_type = 2
 max_shield = 60.0
@@ -177,7 +177,7 @@ shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_OutpostB_06" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 0.0, 35)
 has_shield = true
 shield_type = 2
 max_shield = 60.0
@@ -190,13 +190,13 @@ shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_02" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 14.0, -6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 14.0, -8.1)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 14.0, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 14.0, 8.1)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
@@ -232,25 +232,25 @@ shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_09" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, -12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, -15)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
 
 [node name="Tg_Central_10" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, -12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, -15)
 has_shield = true
 shield_type = 0
 max_shield = 90.0
 
 [node name="Tg_Central_11" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, 12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 14.0, 15)
 has_shield = true
 shield_type = 1
 max_shield = 90.0
 
 [node name="Tg_Central_12" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, 12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 14.0, 15)
 has_shield = true
 shield_type = 2
 max_shield = 90.0
@@ -269,7 +269,7 @@ shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_BridgeA_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, -35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, -32.9)
 has_shield = true
 shield_type = 2
 max_shield = 60.0
@@ -288,7 +288,7 @@ shield_type = 1
 max_shield = 60.0
 
 [node name="Tg_BridgeB_03" parent="." instance=ExtResource("7_target")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, 35)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.0, 32.9)
 has_shield = true
 shield_type = 2
 max_shield = 60.0

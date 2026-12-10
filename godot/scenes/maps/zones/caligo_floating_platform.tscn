@@ -2,7 +2,7 @@
 
 [ext_resource type="Material" path="res://data/maps/caligo_material_platform.tres" id="1_mat"]
 
-[node name="FloatingPlatform" type="Node3D"]
+[node name="FloatingPlatform" type="Node3D" groups=["walkable_surfaces"]]
 
 [node name="Floor" type="CSGBox3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 13.5, 0)

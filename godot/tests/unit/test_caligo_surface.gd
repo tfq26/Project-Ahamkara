@@ -119,6 +119,58 @@ func test_target_count_and_positions() -> void:
 		assert_true(target.has_shield, "Target %s should have a shield" % name)
 
 
+func test_targets_are_outside_solid_geometry() -> void:
+	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
+	add_child_autofree(map)
+	var targets: Array[Node] = map.find_children("Tg_*", "Node3D", false, false)
+	var boxes: Array[Node] = map.find_children("*", "CSGBox3D", true, false)
+
+	for target_node: Node in targets:
+		var target: Node3D = target_node as Node3D
+		for box_node: Node in boxes:
+			var box: CSGBox3D = box_node as CSGBox3D
+			if _is_walkable_surface(box):
+				continue
+			var bounds: AABB = _world_box_bounds(box)
+			if bounds.position.y + bounds.size.y <= 0.5:
+				continue
+			var position: Vector3 = target.global_position
+			var inside_x: bool = position.x >= bounds.position.x and position.x <= bounds.end.x
+			var inside_z: bool = position.z >= bounds.position.z and position.z <= bounds.end.z
+			assert_false(
+				inside_x and inside_z,
+				"Target %s is inside solid geometry %s" % [target.name, box.get_path()],
+			)
+
+
+func _is_walkable_surface(node: Node) -> bool:
+	var current: Node = node
+	while current != null:
+		if current.is_in_group("walkable_surfaces"):
+			return true
+		current = current.get_parent()
+	return false
+
+
+func _world_box_bounds(box: CSGBox3D) -> AABB:
+	var half_size: Vector3 = box.size * 0.5
+	var bounds: AABB = AABB()
+	var has_point: bool = false
+	for x_sign: float in [-1.0, 1.0]:
+		for y_sign: float in [-1.0, 1.0]:
+			for z_sign: float in [-1.0, 1.0]:
+				var corner: Vector3 = (
+					box.global_transform
+					* Vector3(half_size.x * x_sign, half_size.y * y_sign, half_size.z * z_sign)
+				)
+				if not has_point:
+					bounds = AABB(corner, Vector3.ZERO)
+					has_point = true
+				else:
+					bounds = bounds.expand(corner)
+	return bounds
+
+
 func test_target_shield_types_cover_all_three() -> void:
 	var map: Node3D = CALIGO_SCENE.instantiate() as Node3D
 	add_child_autofree(map)

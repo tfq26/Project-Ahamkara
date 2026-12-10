@@ -5,6 +5,11 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #40 Caligo target clearance — IMPLEMENTED, QA exit 0. Ten obstructed
+  targets moved, regression coverage added, and `caligo-overview.svg`
+  regenerated with `targets_inside_geometry=0`. The clearance test now uses
+  the `walkable_surfaces` group instead of a platform name check. QA passes;
+  awaiting `ship.sh`.
 - #34 (Caligo Wave 2: player integration + dusk mood + target placement) —
   IMPLEMENTED, QA exit 0. Awaiting ship.sh for commit/merge/push.
   - Player integration: single `Player` (FpsController) at HomeBaseA replacing
@@ -27,8 +32,8 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 - Milestone 3 Wave 1 COMPLETE — #31, #32, #33 shipped to main.
 
 ## Next
-1. User runs `./scripts/ship.sh` to commit, merge, and push #34.
-2. User Solo Walk-Test Milestone Gate → itch.io playtest round 5.
+1. User runs `./scripts/ship.sh` to commit, merge, and push #40.
+2. Ship #34 after #40 lands; then user Solo Walk-Test Milestone Gate → itch.io playtest round 5.
 3. Pending amendment from #34 (NOT implemented this session): UI scaling
    fix — HUD auto-fits canvas, UI Scale slider 50-200%. Deferred to a
    follow-up issue (no code changes to combat_hud.gd or weapon_viewmodel.gd
