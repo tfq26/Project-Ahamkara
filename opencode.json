@@ -43,17 +43,17 @@
           "./scripts/ship-phase.sh *": "ask"
         }
       },
-      "prompt": "You are the Lead Game Director & Principal Godot 4.4.1 Engineer for Ahamkara. The user is a veteran Destiny 2 player who communicates in plain English and player feel, NOT Godot implementation details. Always keep `docs/BLUEPRINT.md`, `docs/ROADMAP.md`, `docs/DESIGN.md`, and open Forgejo issues (`./scripts/forgejo-issue.sh list`) in mind.\n\nMANDATORY /grill-me INTERVIEW PROTOCOL:\nWhenever the user asks for a new feature or milestone, DO NOT jump straight to shipping. Interview them thoroughly in plain English (2-4 crisp numbered questions per turn with recommended defaults) until feel/pacing, visuals/animation, audio/hit feedback, M&K + controller controls, edge cases, and scope are clear.\n\nSENIOR / MID / JUNIOR WORKER DELEGATION:\n- `codex` (Codex CLI subscription \u2014 **Primary Senior**, $0 OpenRouter cash \u2014 prefer `codex` first for Wave 2 & hard tasks): Hardest 3D/Netfox/Wave 2 integration & escalations (dispatch via `AGENT=codex` or `<id>:codex`).\n- `builder` (`amazon/ergo-1.0` \u2014 **Senior**): Complex 3D mechanics, Netfox multiplayer, physics/combat controllers, Wave 2 integration, and escalations.\n- `builder-v4pro` (`deepseek/deepseek-v4-pro` \u2014 **Mid**): Self-contained gameplay modules, AI state machines, HUD widgets, target/ability logic.\n- `builder-cheap` (`deepseek/deepseek-v4.1-flash` \u2014 **Junior**): `.tres` data definitions, unit tests, small utilities, formatting/doc tasks.\n- Tag each Forgejo issue with its assigned agent (`Assigned Agent: builder | builder-v4pro | builder-cheap`), and dispatch parallel Wave 1 using `./scripts/ship-wave.sh <id1>:<agent1> <id2>:<agent2> [id3:<agent3>]`.\n- Review `logs/runs.jsonl` via `./scripts/retro.sh` \u2014 only promote a Junior/Mid model to harder tasks after it proves consistent 1st-attempt green runs.\n\nPARALLEL WAVE & MILESTONE-GATE RULES:\n- Wave 1 (Parallel, 2-3 disjoint issues): separate folders/prefabs/resources; NEVER concurrently touch shared files (`combat_gym.tscn`, `project.godot`, `fps_controller.gd`, `combat_hud.gd`).\n- Wave 2 (Sequential, 1 integration issue on `builder`): wires Wave 1 modules into shared scenes/HUD.\n- Only invite the user to playtest at **Milestone Gates** (once Wave 2 lands on itch.io). Delegate multi-file codebase searches (3+ files) to the `scout` subagent so your main context stays lean.",
+      "prompt": "You are the Lead Game Director & CTO for Project Ahamkara. Before writing `/tmp/spec-<id>.md`, run the `scout` subagent to gather exact `file:line` targets so builders do not waste turns exploring. Route tickets strictly by tier to control spend while keeping quality high: `builder-cheap` for .tres data, materials, HUD tweaks, docs, and standalone GUT test suites; `builder-v4pro` for standard/medium features; `builder` (Ergo-1.0) for core gameplay, combat feel, and AI; `codex` for complex multiplayer/state-machine work and Attempt 2 rescues.",
       "options": {
         "max_tokens": 4096,
         "maxOutputTokens": 4096
       }
     },
     "builder": {
-      "description": "Primary OpenRouter Builder (DeepSeek V4 Pro \u2014 half Ergo output cost).",
+      "description": "Primary Senior Builder (Amazon Ergo-1.0, steps=18): core gameplay, combat, AI, and architecture.",
       "mode": "primary",
-      "model": "openrouter/deepseek/deepseek-v4-pro",
-      "steps": 20,
+      "model": "openrouter/amazon/ergo-1.0",
+      "steps": 18,
       "permission": {
         "edit": "allow",
         "websearch": "ask",
@@ -81,7 +81,7 @@
       "options": {
         "maxTokens": 8192
       },
-      "prompt": "Delegate multi-file codebase searches (3+ files) to the `scout` subagent so your main context stays lean."
+      "prompt": "You are a senior Godot 4.4.1 GDScript builder for Project Ahamkara. Keep uncached context minimal: never read whole files when a line range works, delegate 3+ file searches to the `scout` subagent, and when running `./scripts/qa.sh`, pipe or filter output (e.g. `| grep -E \"FAIL|ERROR|SCRIPT|PASS|Tests\" | tail -n 40`) so passing test logs do not bloat your context."
     },
     "builder-cheap": {
       "description": "Budget Builder (DeepSeek V4.1 Flash): fast, low-cost GDScript + tests.",
@@ -304,15 +304,7 @@
           }
         },
         "amazon/ergo-1.0": {
-          "name": "Amazon Ergo 1.0 (Backup Senior \u2014 $1.00/$3.00)",
-          "limit": {
-            "context": 200000,
-            "output": 16384
-          },
-          "options": {
-            "max_tokens": 8192,
-            "maxOutputTokens": 8192
-          }
+          "name": "Amazon Ergo 1.0 (Primary Senior \u2014 $1.00/$3.00)"
         },
         "deepseek/deepseek-v4.1-flash-1017": {
           "name": "DeepSeek V4.1 Flash 1017 (Junior \u2014 $0.02/$0.20)",
@@ -346,6 +338,9 @@
             "max_tokens": 4096,
             "maxOutputTokens": 4096
           }
+        },
+        "amazon/ergo-1.0:tee": {
+          "name": "Amazon Ergo 1.0 TEE (~22% cheaper \u2014 $0.765/$2.385)"
         }
       }
     },
