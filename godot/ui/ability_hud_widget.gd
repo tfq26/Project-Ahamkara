@@ -18,7 +18,6 @@ var _bar_fill: ColorRect
 
 var _cooldown_remaining: float = 0.0
 var _cooldown_total: float = 10.0
-var _ui_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -86,16 +85,6 @@ func set_ability_state(
 	_cooldown_remaining = cooldown_remaining
 	_cooldown_total = cooldown_total
 	_refresh_fill()
-
-
-func set_ui_scale(scale_factor: float) -> void:
-	_ui_scale = clampf(scale_factor, PlayerSettings.UI_SCALE_MIN, PlayerSettings.UI_SCALE_MAX)
-	pivot_offset = Vector2(0.0, offset_bottom - offset_top)
-	scale = Vector2.ONE * _ui_scale
-
-
-func get_ui_scale() -> float:
-	return _ui_scale
 
 
 # --- Read-only getters for testing ---

@@ -152,4 +152,5 @@ script = ExtResource("4_pause")
 [connection signal="element_changed" from="Player" to="CanvasLayer/CombatHud" method="on_element_changed"]
 [connection signal="barrier_changed" from="Player" to="CanvasLayer/CombatHud" method="on_barrier_changed"]
 [connection signal="barrier_blind_triggered" from="Player" to="CanvasLayer/CombatHud" method="on_blind_flash"]
+[connection signal="ui_scale_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ui_scale_changed"]
 [connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]

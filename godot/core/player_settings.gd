@@ -17,9 +17,9 @@ const STICK_DEADZONE_MIN: float = 0.05
 const STICK_DEADZONE_MAX: float = 0.30
 const MASTER_VOLUME_MIN: float = 0.0
 const MASTER_VOLUME_MAX: float = 1.0
-const UI_SCALE_MIN: float = 1.0
-const UI_SCALE_MAX: float = 1.5
-const UI_SCALE_DEFAULT: float = 1.5
+const UI_SCALE_MIN: float = 0.5
+const UI_SCALE_MAX: float = 2.0
+const UI_SCALE_DEFAULT: float = 1.0
 const UI_SCALE_STEP: float = 0.25
 const SILENT_VOLUME_THRESHOLD: float = 0.001
 
@@ -33,7 +33,7 @@ const SILENT_VOLUME_THRESHOLD: float = 0.001
 @export var aim_assist_enabled: bool = true
 @export var sprint_toggle: bool = false
 @export_range(0.0, 1.0, 0.01) var master_volume: float = 1.0
-@export_range(1.0, 1.5, 0.25) var ui_scale: float = UI_SCALE_DEFAULT
+@export_range(0.5, 2.0, 0.25) var ui_scale: float = UI_SCALE_DEFAULT
 
 
 func validate() -> PackedStringArray:
@@ -57,7 +57,7 @@ func validate() -> PackedStringArray:
 	if master_volume < MASTER_VOLUME_MIN or master_volume > MASTER_VOLUME_MAX:
 		errors.append("master_volume must be within 0.0..1.0")
 	if ui_scale < UI_SCALE_MIN or ui_scale > UI_SCALE_MAX:
-		errors.append("ui_scale must be within 1.0..1.5")
+		errors.append("ui_scale must be within 0.5..2.0")
 	return errors
 
 
@@ -146,6 +146,7 @@ static func from_config_file(config: ConfigFile) -> PlayerSettings:
 		config.get_value(CONFIG_SECTION, "master_volume", settings.master_volume)
 	)
 	settings.ui_scale = float(config.get_value(CONFIG_SECTION, "ui_scale", settings.ui_scale))
+	settings._migrate_ui_scale()
 	settings.clamp_values()
 	return settings
 
@@ -159,6 +160,15 @@ static func load_from_path(path: String = DEFAULT_SETTINGS_PATH) -> PlayerSettin
 	if config.load(path) != OK:
 		return PlayerSettings.new()
 	return PlayerSettings.from_config_file(config)
+
+
+func _migrate_ui_scale() -> void:
+	# Old builds shipped with UI_SCALE_DEFAULT = 1.5. New default is 1.0.
+	# Any config file that still carries the old default gets reset.
+	const LEGACY_DEFAULT: float = 1.5
+	const MIGRATION_EPSILON: float = 0.001
+	if absf(ui_scale - LEGACY_DEFAULT) < MIGRATION_EPSILON:
+		ui_scale = UI_SCALE_DEFAULT
 
 
 func apply_audio() -> void:

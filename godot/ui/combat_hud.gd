@@ -178,6 +178,13 @@ func on_reticle_updated(
 	_dynamic_reticle.set_movement_spread(movement_spread)
 
 
+func on_ui_scale_changed(scale_factor: float) -> void:
+	var clamped: float = clampf(
+		scale_factor, PlayerSettings.UI_SCALE_MIN, PlayerSettings.UI_SCALE_MAX
+	)
+	scale = Vector2.ONE * clamped
+
+
 func on_shot_bloom_added(pixels: float) -> void:
 	if _dynamic_reticle != null:
 		_dynamic_reticle.add_bloom(pixels)

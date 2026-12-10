@@ -31,7 +31,6 @@ var _current_health: float = 100.0
 var _max_health: float = 100.0
 var _shield_type: int = ShieldType.MECH
 var _is_recharging: bool = false
-var _ui_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -100,16 +99,6 @@ func set_vitals(
 	_is_recharging = is_recharging
 	if _health_bar_fill != null:
 		_refresh_all()
-
-
-func set_ui_scale(scale_factor: float) -> void:
-	_ui_scale = clampf(scale_factor, PlayerSettings.UI_SCALE_MIN, PlayerSettings.UI_SCALE_MAX)
-	pivot_offset = Vector2(WIDGET_WIDTH * 0.5, 0.0)
-	scale = Vector2.ONE * _ui_scale
-
-
-func get_ui_scale() -> float:
-	return _ui_scale
 
 
 func get_shield_ratio() -> float:
