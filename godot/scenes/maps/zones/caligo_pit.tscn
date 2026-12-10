@@ -1,0 +1,164 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://gameplay/arena/caligo_pit.gd" id="1_script"]
+[ext_resource type="Material" path="res://data/maps/caligo_material_pit.tres" id="2_mat"]
+
+[node name="CaligoPit" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="RimRing" type="Node3D" parent="."]
+
+[node name="RimN" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -6)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimNE" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 4.24, 2.5, -4.24)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimE" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, 2.5, 0)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimSE" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 4.24, 2.5, 4.24)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimS" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 6)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimSW" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -4.24, 2.5, 4.24)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimW" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, 2.5, 0)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="RimNW" type="CSGBox3D" parent="RimRing"]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -4.24, 2.5, -4.24)
+use_collision = true
+size = Vector3(4.6, 0.3, 1.0)
+material = ExtResource("2_mat")
+
+[node name="PitWalls" type="Node3D" parent="."]
+
+[node name="WallN" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, -6)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallNE" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 4.24, -2.5, -4.24)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallE" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6, -2.5, 0)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallSE" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(-0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, -0.7071, 4.24, -2.5, 4.24)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallS" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.5, 6)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallSW" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -4.24, -2.5, 4.24)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallW" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -6, -2.5, 0)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="WallNW" type="CSGBox3D" parent="PitWalls"]
+transform = Transform3D(-0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, -0.7071, -4.24, -2.5, -4.24)
+use_collision = true
+size = Vector3(4.6, 5.0, 1.0)
+material = ExtResource("2_mat")
+
+[node name="FloorAssembly" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -5.0, 0)
+
+[node name="Floor" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+use_collision = true
+size = Vector3(10, 0.5, 10)
+material = ExtResource("2_mat")
+
+[node name="PillarNE" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.25, -3)
+use_collision = true
+size = Vector3(1.0, 2.5, 1.0)
+material = ExtResource("2_mat")
+
+[node name="PillarNW" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.25, -3)
+use_collision = true
+size = Vector3(1.0, 2.5, 1.0)
+material = ExtResource("2_mat")
+
+[node name="PillarSE" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.25, 3)
+use_collision = true
+size = Vector3(1.0, 2.5, 1.0)
+material = ExtResource("2_mat")
+
+[node name="PillarSW" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.25, 3)
+use_collision = true
+size = Vector3(1.0, 2.5, 1.0)
+material = ExtResource("2_mat")
+
+[node name="CoverN" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -4.0)
+use_collision = true
+size = Vector3(3.0, 1.2, 0.8)
+material = ExtResource("2_mat")
+
+[node name="CoverS" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 4.0)
+use_collision = true
+size = Vector3(3.0, 1.2, 0.8)
+material = ExtResource("2_mat")
+
+[node name="CoverE" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.0, 0.6, 0)
+use_collision = true
+size = Vector3(3.0, 1.2, 0.8)
+material = ExtResource("2_mat")
+
+[node name="CoverW" type="CSGBox3D" parent="FloorAssembly"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.0, 0.6, 0)
+use_collision = true
+size = Vector3(3.0, 1.2, 0.8)
+material = ExtResource("2_mat")

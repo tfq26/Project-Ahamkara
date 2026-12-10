@@ -5,39 +5,17 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
-- #42 UI zoom — implementation complete; QA in progress. HUD root stays at
-  unit scale while fonts, offsets, panels, bars, badge, and reticle artwork
-  scale from the selected zoom. Regression coverage aligns #37 with the newer
-  fixed-root contract and checks widget bounds at 50% and 200%.
-- #38 review follow-up: dev POV arms signal wiring uses the controller's
-  typed viewmodel references and WeaponViewmodel.set_third_person(), which
-  delegates to its typed FirstPersonArms reference. Both weapon scenes include
-  the arms node; regression coverage uses the production arms class. QA exits 0.
-- #40 Caligo target clearance — IMPLEMENTED, QA exit 0. Ten obstructed
-  targets moved, regression coverage added, and `caligo-overview.svg`
-  regenerated with `targets_inside_geometry=0`. The clearance test now uses
-  the `walkable_surfaces` group instead of a platform name check. QA passes;
-  awaiting `ship.sh`.
-- #34 (Caligo Wave 2: player integration + dusk mood + target placement) —
-  IMPLEMENTED, QA exit 0. Awaiting ship.sh for commit/merge/push.
-  - Player integration: single `Player` (FpsController) at HomeBaseA replacing
-    the old `PlayerA`/`PlayerB` placeholders. Identical structure to combat_gym
-    (CameraPivot → Camera3D → MagnumViewmodel + AutoRifleViewmodel,
-    CombatAudio, HUD+CanvasLayer, PauseMenu).
-  - Dusk mood: WorldEnvironment with cool fog (density 0.0065), warm fog
-    light (0.65,0.38,0.72), dim ambient (0.28,0.20,0.26). DirectionalLight3D
-    repositioned low-sun (50,30,40), warm orange (0.95,0.55,0.18).
-  - 10 crimson CombatTargets placed: 2 per lane (Concourse, ResearchWing,
-    TransformerRoute), 2 CentralObjective guards, 1 per outpost. Mixed
-    shields (Mech/Photon/Doppler) verified by test.
-  - Boot flow: main scene now `caligo_surface.tscn`. F8 debug scene-swap via
-    `debug_scene_switcher.gd` (swaps Caligo ↔ combat_gym, debug-only).
-    combat_gym.tscn got the switcher node added (minimal change).
-  - fps_controller.gd: NO changes (697 lines, well under 1000). combat_hud.gd
-    and weapon_viewmodel.gd: NO changes (method ceilings respected).
-  - Sightline: no zone changes needed — cover positions adequate per spec.
-- Phase 2 gate passed. Playtest round 4 PASSED. #26-#30 all shipped.
-- Milestone 3 Wave 1 COMPLETE — #31, #32, #33 shipped to main.
+- #43 Caligo Gulag pit — IMPLEMENTED, QA exit 0. Awaiting ship.sh.
+  - `godot/gameplay/arena/caligo_pit.gd`: CaligoPit (Node3D, class_name) with
+    typed signals player_trapped, trap_released, rise_started; Call Down
+    (register_player, register_enemy, begin_rise, step_cycle, step_rise).
+  - `godot/scenes/maps/zones/caligo_pit.tscn`: 12 m diameter circular bowl,
+    5 m deep, CSG ring walls, rim, floor with 4 pillars + 4 cover pieces.
+  - `godot/tests/unit/test_caligo_pit.gd`: 7 tests covering trap on entry,
+    kill-release, 4 s floor cycle period, rising mode one-way transition,
+    no-trap-without-enemy, no-re-trap-after-release, rise-clears-trap.
+  - Data: `godot/data/maps/caligo_material_pit.tres`.
+  - Integration wiring (caligo_surface.tscn) deferred to a later issue.
 
 ## Next
 1. User runs `./scripts/ship.sh` to commit, merge, and push #40.
