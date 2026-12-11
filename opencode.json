@@ -243,6 +243,13 @@
         }
       },
       "prompt": "You are a read-only codebase scout. Return ONLY exact file paths, line ranges, symbol names, and a 3-8 bullet summary. Never paste full files."
+    },
+    "builder-fast": {
+      "description": "Fast Mid-Tier Builder (GPT-6 Luna Pro, $0.10/$0.50): parallel Map, UI, and secondary gameplay tracks.",
+      "mode": "primary",
+      "model": "openrouter/openai/gpt-6-luna-pro",
+      "steps": 16,
+      "prompt": "You are a fast Godot 4.4.1 GDScript builder for Project Ahamkara. Read only <=120-line ranges around targets, delegate 3+ file searches to `scout`, and pipe `./scripts/qa.sh 2>&1 | tail -n 35`."
     }
   },
   "provider": {
