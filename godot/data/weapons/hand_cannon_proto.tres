@@ -10,6 +10,7 @@ damage = 40.0
 fire_rate_rps = 2.33
 mag_size = 12
 reload_seconds = 1.35
+aim_assist_strength = 0.55
 damage_type = 0
 crit_multiplier = 1.75
 supports_element_toggle = false

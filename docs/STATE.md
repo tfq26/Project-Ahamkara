@@ -5,6 +5,10 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #56 aim-assist nearest-in-cone targeting — implemented, QA exit 0.
+  - `AimAssist.compute_assist_scale` centralizes weapon strength and distance
+    falloff; candidate selection and reticle tracking both call it.
+  - GUT coverage checks combined scaling and clamps strength to `[0, 1]`.
 - #43 Caligo Gulag pit — IMPLEMENTED, QA exit 0. Awaiting ship.sh.
   - `godot/gameplay/arena/caligo_pit.gd`: CaligoPit (Node3D, class_name) with
     typed signals player_trapped, trap_released, rise_started; Call Down

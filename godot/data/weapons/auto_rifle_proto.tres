@@ -11,6 +11,7 @@ fire_rate_rps = 10.0
 mag_size = 32
 reload_seconds = 1.65
 is_automatic = true
+aim_assist_strength = 1.0
 damage_type = 1
 crit_multiplier = 1.45
 supports_element_toggle = true

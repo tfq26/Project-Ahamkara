@@ -8,13 +8,14 @@ extends RefCounted
 const MAGNETISM_HIP_CONE_DEG: float = 1.8
 ## Maximum off-angle (degrees) for bullet magnetism while ADS.
 const MAGNETISM_ADS_CONE_DEG: float = 2.4
-## Reticle friction cone half-angle in degrees (full speed reduction inside).
-const FRICTION_CONE_DEG: float = 5.5
+## Reticle friction stays close to the bullet cone to avoid broad reticle drag.
+const FRICTION_CONE_DEG: float = 2.8
+## Soft tracking uses a restrained pull so it guides without steering the player.
+const SOFT_TRACKING_STRENGTH: float = 0.65
+## Targets within five meters keep full help so close engagements stay responsive.
+const FULL_ASSIST_DISTANCE_METERS: float = 5.0
 ## Minimum scale of reticle friction at 0° (lower = stickier).
 const FRICTION_MIN_SCALE: float = 0.45
-## Bonus degrees added to a crit zone's angle for candidate selection,
-## making crit zones slightly preferred.
-const CRIT_PREFER_BONUS_DEG: float = 0.45
 
 
 static func compute_angle_deg(origin: Vector3, forward: Vector3, target_point: Vector3) -> float:
@@ -29,15 +30,36 @@ static func compute_reticle_friction(
 	angle_deg: float,
 	cone_deg: float = FRICTION_CONE_DEG,
 	min_scale: float = FRICTION_MIN_SCALE,
+	assist_strength: float = 1.0,
 ) -> float:
 	## Returns a multiplier in [min_scale, 1.0] based on angle_deg.
 	## 0° -> min_scale (maximum stickiness), >= cone_deg -> 1.0 (no friction).
+	var friction_scale: float = 1.0
 	if angle_deg <= 0.0:
-		return min_scale
-	if angle_deg >= cone_deg:
+		friction_scale = min_scale
+	elif angle_deg < cone_deg:
+		var t: float = angle_deg / cone_deg  # 0..1
+		friction_scale = lerpf(min_scale, 1.0, t)
+	return lerpf(1.0, friction_scale, clampf(assist_strength, 0.0, 1.0))
+
+
+static func compute_distance_falloff(distance: float, effective_range: float) -> float:
+	## Full strength is available nearby and fades linearly to zero at weapon range.
+	if effective_range <= FULL_ASSIST_DISTANCE_METERS or distance >= effective_range:
+		return 0.0
+	if distance <= FULL_ASSIST_DISTANCE_METERS:
 		return 1.0
-	var t: float = angle_deg / cone_deg  # 0..1
-	return lerpf(min_scale, 1.0, t)
+	return (
+		1.0
+		- (distance - FULL_ASSIST_DISTANCE_METERS) / (effective_range - FULL_ASSIST_DISTANCE_METERS)
+	)
+
+
+static func compute_assist_scale(
+	weapon_strength: float, distance: float, effective_range: float
+) -> float:
+	## Combines weapon tuning with distance falloff for all aim-assist behaviors.
+	return clampf(weapon_strength, 0.0, 1.0) * compute_distance_falloff(distance, effective_range)
 
 
 static func select_best_magnetism_candidate(
@@ -45,29 +67,36 @@ static func select_best_magnetism_candidate(
 	forward: Vector3,
 	candidates: Array[Dictionary],
 	max_cone_deg: float,
+	weapon_strength: float = 1.0,
+	effective_range: float = 120.0,
 ) -> Dictionary:
 	## Picks the best candidate within max_cone_deg. Each candidate must have:
 	##   point: Vector3
-	##   is_crit: bool
 	##   zone: Object
-	## Crit zones get CRIT_PREFER_BONUS_DEG effectively shrinking their angle.
 	## Returns an empty Dictionary if no candidate is within the cone.
+	var best_distance: float = INF
 	var best_angle: float = INF
 	var best_candidate: Dictionary = {}
+	if weapon_strength <= 0.0:
+		return {}
 
 	for candidate: Dictionary in candidates:
 		var point: Vector3 = candidate.get("point", Vector3.INF)
 		if point == Vector3.INF:
 			continue
-		var raw_angle: float = compute_angle_deg(origin, forward, point)
-		var effective_angle: float = raw_angle
-		if bool(candidate.get("is_crit", false)):
-			effective_angle = maxf(raw_angle - CRIT_PREFER_BONUS_DEG, 0.0)
-
-		if effective_angle > max_cone_deg:
+		var distance: float = origin.distance_to(point)
+		var assist_scale: float = compute_assist_scale(weapon_strength, distance, effective_range)
+		if assist_scale <= 0.0:
 			continue
-		if effective_angle < best_angle:
-			best_angle = effective_angle
+		var raw_angle: float = compute_angle_deg(origin, forward, point)
+		if raw_angle > max_cone_deg * assist_scale:
+			continue
+		if (
+			distance < best_distance
+			or (is_equal_approx(distance, best_distance) and raw_angle < best_angle)
+		):
+			best_distance = distance
+			best_angle = raw_angle
 			best_candidate = candidate
 
 	return best_candidate
@@ -78,8 +107,9 @@ static func compute_soft_tracking_delta(
 	forward: Vector3,
 	target_point: Vector3,
 	delta: float,
-	strength: float = 2.2,
+	strength: float = SOFT_TRACKING_STRENGTH,
 	max_cone_deg: float = FRICTION_CONE_DEG,
+	assist_strength: float = 1.0,
 ) -> Vector2:
 	## Returns a small Vector2(yaw_rad, pitch_rad) that gently pulls the
 	## aim toward target_point when inside max_cone_deg. Returns Vector2.ZERO
@@ -101,7 +131,7 @@ static func compute_soft_tracking_delta(
 
 	# The pull strength is scaled by how far off-center we are (quadratic ease-in)
 	var t: float = clampf(angle_deg / max_cone_deg, 0.0, 1.0)
-	var pull: float = t * strength * delta
+	var pull: float = t * strength * delta * clampf(assist_strength, 0.0, 1.0)
 
 	# yaw is rotation around Y (Vector3.UP), pitch is around right axis
 	# lateral_dot positive = target is to the right -> negative yaw rotation
@@ -120,6 +150,8 @@ static func find_target_zone_in_cone(
 	exclude_rids: Array[RID],
 	max_range: float,
 	max_cone_deg: float,
+	weapon_strength: float = 1.0,
+	effective_range: float = 120.0,
 ) -> Dictionary:
 	## Queries alive HitboxZone nodes. For each zone within max_range and
 	## max_cone_deg we raycast to verify line-of-sight (excluding exclude_rids).
@@ -195,6 +227,8 @@ static func find_target_zone_in_cone(
 		forward,
 		candidates,
 		max_cone_deg,
+		weapon_strength,
+		effective_range,
 	)
 	if best.is_empty():
 		return {}

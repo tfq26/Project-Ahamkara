@@ -9,6 +9,7 @@ extends Resource
 @export_range(1, 200, 1) var mag_size: int = 12
 @export_range(0.1, 10.0, 0.05) var reload_seconds: float = 1.4
 @export var is_automatic: bool = false
+@export_range(0.0, 1.0, 0.05) var aim_assist_strength: float = 1.0
 @export var damage_type: int = DamageType.Type.MECH
 @export_range(1.0, 5.0, 0.05) var crit_multiplier: float = 1.75
 @export var supports_element_toggle: bool = false
@@ -30,6 +31,8 @@ func validate() -> PackedStringArray:
 		errors.append("mag_size must be > 0")
 	if reload_seconds <= 0.0:
 		errors.append("reload_seconds must be > 0")
+	if aim_assist_strength < 0.0 or aim_assist_strength > 1.0:
+		errors.append("aim_assist_strength must be between 0 and 1")
 	if not DamageType.is_valid(damage_type):
 		errors.append("damage_type must be a valid DamageType.Type value")
 	if crit_multiplier < 1.0:

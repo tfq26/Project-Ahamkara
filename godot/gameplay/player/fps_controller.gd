@@ -113,6 +113,7 @@ var _soft_tracking_delta: Vector2 = Vector2.ZERO
 var _reticle_target: CombatTarget = null
 var _base_camera_pivot_y: float = 0.0
 var _last_sprint_was_joypad: bool = false
+var _last_look_was_stick: bool = false
 var _components_ready: bool = false
 
 @onready var camera_pivot: Node3D = $CameraPivot
@@ -286,6 +287,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event is InputEventKey:
 			_last_sprint_was_joypad = false
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
+		_last_look_was_stick = false
 		var motion: InputEventMouseMotion = event as InputEventMouseMotion
 		var look_multiplier: float = get_effective_look_multiplier()
 		_apply_look(
@@ -619,6 +621,8 @@ func _update_stick_look(delta: float) -> void:
 		Input.get_action_raw_strength("look_down") - Input.get_action_raw_strength("look_up")
 	)
 	var look: Vector2 = LookMath.apply_stick_curve(raw_look, stick_deadzone)
+	if look != Vector2.ZERO:
+		_last_look_was_stick = true
 	var friction_scale: float = 1.0
 	var tracking_delta: Vector2 = Vector2.ZERO
 

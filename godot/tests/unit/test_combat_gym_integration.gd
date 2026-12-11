@@ -298,7 +298,7 @@ func test_bullet_magnetism_hits_nearby_target_and_respects_walls_and_toggle() ->
 		_make_weapon_data(12),
 		Vector3(0.0, 1.0, 0.0),
 	)
-	var target: CombatTarget = _make_aim_target(Vector3(0.5, 0.0, -20.0))
+	var target: CombatTarget = _make_aim_target(Vector3(0.3, 0.0, -20.0))
 	await get_tree().physics_frame
 
 	var shot: Dictionary = controller._trace_shot()

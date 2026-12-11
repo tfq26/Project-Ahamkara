@@ -41,6 +41,12 @@ func test_reticle_friction_min_at_center_max_outside_cone() -> void:
 		1.0,
 		0.001,
 	)
+	assert_almost_eq(
+		AimAssist.compute_reticle_friction(0.0, 5.5, 0.45, 0.0),
+		1.0,
+		0.001,
+		"Zero weapon strength must disable centered friction",
+	)
 
 
 func test_reticle_friction_increases_monotonically() -> void:
@@ -60,19 +66,19 @@ func test_reticle_friction_midpoint_is_between_min_and_max() -> void:
 	assert_lt(mid, 1.0, "Midpoint friction < max")
 
 
-func test_magnetism_candidate_selection_crit_preference() -> void:
+func test_magnetism_candidate_selection_tie_prefers_smaller_angle() -> void:
 	var origin: Vector3 = Vector3(0.0, 1.0, 0.0)
 	var forward: Vector3 = Vector3(0.0, 0.0, -1.0)
 
-	# Two candidates at the same angle, one crit
+	# Two targets at equal distance; the closer angle breaks the tie.
 	var body_candidate: Dictionary = {
 		"point": Vector3(0.1, 1.0, -10.0),
 		"is_crit": false,
 		"zone": {},
 	}
 	var crit_candidate: Dictionary = {
-		"point": Vector3(-0.1, 1.0, -10.0),
-		"is_crit": true,
+		"point": Vector3(0.05, 1.0, -10.0),
+		"is_crit": false,
 		"zone": {},
 	}
 
@@ -87,10 +93,7 @@ func test_magnetism_candidate_selection_crit_preference() -> void:
 		)
 	)
 	assert_false(best.is_empty(), "Should find at least one candidate")
-	assert_true(
-		bool(best.get("is_crit", false)),
-		"Crit candidate should be preferred at similar angles",
-	)
+	assert_eq(best, crit_candidate, "Smaller angle should win a distance tie")
 
 
 func test_magnetism_rejects_outside_cone() -> void:
@@ -114,6 +117,62 @@ func test_magnetism_rejects_outside_cone() -> void:
 		)
 	)
 	assert_true(best.is_empty(), "Candidate outside max cone should be rejected")
+
+
+func test_magnetism_prefers_nearest_candidate_inside_cone() -> void:
+	var origin: Vector3 = Vector3.ZERO
+	var forward: Vector3 = Vector3.FORWARD
+	var far_candidate: Dictionary = {
+		"point": Vector3(0.0, 0.0, -50.0),
+		"is_crit": false,
+	}
+	var near_candidate: Dictionary = {
+		"point": Vector3(0.2, 0.0, -10.0),
+		"is_crit": false,
+	}
+	var best: Dictionary = AimAssist.select_best_magnetism_candidate(
+		origin, forward, [far_candidate, near_candidate], 2.0
+	)
+	assert_eq(best, near_candidate, "Nearest in-cone target should win")
+
+
+func test_assist_strength_falls_off_to_zero_at_weapon_range() -> void:
+	assert_almost_eq(AimAssist.compute_distance_falloff(1.0, 100.0), 1.0, 0.001)
+	assert_almost_eq(AimAssist.compute_distance_falloff(100.0, 100.0), 0.0, 0.001)
+	assert_almost_eq(AimAssist.compute_distance_falloff(101.0, 100.0), 0.0, 0.001)
+
+
+func test_assist_scale_combines_weapon_strength_and_distance_falloff() -> void:
+	assert_almost_eq(AimAssist.compute_assist_scale(0.5, 52.5, 100.0), 0.25, 0.001)
+	assert_almost_eq(AimAssist.compute_assist_scale(1.5, 1.0, 100.0), 1.0, 0.001)
+
+
+func test_zero_weapon_strength_disables_magnetism() -> void:
+	var target: Dictionary = {"point": Vector3(0.1, 0.0, -10.0)}
+	var best: Dictionary = AimAssist.select_best_magnetism_candidate(
+		Vector3.ZERO, Vector3.FORWARD, [target], 2.0, 0.0
+	)
+	assert_true(best.is_empty(), "Zero weapon strength must disable magnetism")
+
+
+func test_bullet_magnetism_accepts_target_inside_small_cone() -> void:
+	var target: Dictionary = {"point": Vector3(0.2, 0.0, -10.0)}
+	var best: Dictionary = AimAssist.select_best_magnetism_candidate(
+		Vector3.ZERO, Vector3.FORWARD, [target], AimAssist.MAGNETISM_HIP_CONE_DEG
+	)
+	assert_eq(best, target, "Bullet magnetism should retain its small targeting cone")
+
+
+func test_mouse_look_disables_sticky_assist() -> void:
+	var controller: FpsController = FpsController.new()
+	controller._last_look_was_stick = false
+	controller._soft_tracking_delta = Vector2(0.1, 0.1)
+	var friction: float = ShotTracer.update_aim_assist(controller, 0.016)
+	assert_almost_eq(friction, 1.0, 0.001, "Mouse look should not receive friction")
+	assert_eq(
+		controller._soft_tracking_delta, Vector2.ZERO, "Mouse look should not receive tracking"
+	)
+	controller.free()
 
 
 func test_soft_tracking_zero_outside_cone() -> void:
@@ -158,7 +217,7 @@ func test_soft_tracking_pulls_upward() -> void:
 	var origin: Vector3 = Vector3(0.0, 1.0, 0.0)
 	var forward: Vector3 = Vector3(0.0, 0.0, -1.0)
 	# Target above
-	var target: Vector3 = Vector3(0.0, 1.5, -10.0)
+	var target: Vector3 = Vector3(0.0, 1.3, -10.0)
 
 	var delta: Vector2 = (
 		AimAssist

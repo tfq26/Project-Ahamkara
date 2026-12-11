@@ -52,8 +52,10 @@ run_godot_with_gut_check() {
   rm -f "$gut_log"
 
   if [ "$expected_check_failure" = "true" ]; then
-    [ "$check_status" -ne 0 ]
-    return
+    if [ "$check_status" -ne 0 ]; then
+      return 1
+    fi
+    return "$godot_status"
   fi
   [ "$check_status" -eq 0 ] || return "$check_status"
   [ "$godot_status" -eq 0 ] || return "$godot_status"

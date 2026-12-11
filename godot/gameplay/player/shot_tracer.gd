@@ -150,6 +150,8 @@ static func update_reticle_target(controller: FpsController) -> void:
 
 static func update_aim_assist(controller: FpsController, delta: float) -> float:
 	controller._soft_tracking_delta = Vector2.ZERO
+	if not controller._last_look_was_stick:
+		return 1.0
 	var camera: Camera3D = controller.camera
 	if camera == null or not camera.is_inside_tree() or not controller.is_inside_tree():
 		return 1.0
@@ -158,6 +160,7 @@ static func update_aim_assist(controller: FpsController, delta: float) -> float:
 		return 1.0
 	var origin: Vector3 = camera.global_position
 	var forward: Vector3 = -camera.global_transform.basis.z
+	var weapon_strength: float = _weapon_assist_strength(controller)
 	var zones: Array = controller.get_tree().get_nodes_in_group("combat_hitbox")
 	var best: Dictionary = (
 		AimAssist
@@ -169,6 +172,8 @@ static func update_aim_assist(controller: FpsController, delta: float) -> float:
 			[controller.get_rid()],
 			FpsController.FIRE_RANGE_METERS,
 			AimAssist.FRICTION_CONE_DEG,
+			weapon_strength,
+			FpsController.FIRE_RANGE_METERS,
 		)
 	)
 	if best.is_empty():
@@ -177,11 +182,27 @@ static func update_aim_assist(controller: FpsController, delta: float) -> float:
 	if zone == null:
 		return 1.0
 	var aim_point: Vector3 = zone.get_aim_point()
+	var assist_scale: float = (
+		AimAssist
+		. compute_assist_scale(
+			weapon_strength,
+			origin.distance_to(aim_point),
+			FpsController.FIRE_RANGE_METERS,
+		)
+	)
 	var angle_deg: float = AimAssist.compute_angle_deg(origin, forward, aim_point)
 	controller._soft_tracking_delta = AimAssist.compute_soft_tracking_delta(
-		origin, forward, aim_point, delta
+		origin,
+		forward,
+		aim_point,
+		delta,
+		AimAssist.SOFT_TRACKING_STRENGTH,
+		AimAssist.FRICTION_CONE_DEG,
+		assist_scale
 	)
-	return AimAssist.compute_reticle_friction(angle_deg)
+	return AimAssist.compute_reticle_friction(
+		angle_deg, AimAssist.FRICTION_CONE_DEG, AimAssist.FRICTION_MIN_SCALE, assist_scale
+	)
 
 
 static func _trace_magnetism(
@@ -202,6 +223,7 @@ static func _trace_magnetism(
 		if controller.is_aiming()
 		else AimAssist.MAGNETISM_HIP_CONE_DEG
 	)
+	var weapon_strength: float = _weapon_assist_strength(controller)
 	var zones: Array = controller.get_tree().get_nodes_in_group("combat_hitbox")
 	var assist: Dictionary = (
 		AimAssist
@@ -213,6 +235,8 @@ static func _trace_magnetism(
 			[controller.get_rid()],
 			max_distance,
 			cone_deg,
+			weapon_strength,
+			FpsController.FIRE_RANGE_METERS,
 		)
 	)
 	if assist.is_empty():
@@ -227,6 +251,12 @@ static func _trace_magnetism(
 	result["hit"] = true
 	result["end_point"] = aim_point
 	_fill_hit_result(result, assist_hit, aim_point)
+
+
+static func _weapon_assist_strength(controller: FpsController) -> float:
+	if controller.weapon_state == null or controller.weapon_state.data == null:
+		return 0.0
+	return clampf(controller.weapon_state.data.aim_assist_strength, 0.0, 1.0)
 
 
 static func _shot_damage(controller: FpsController) -> Dictionary:
