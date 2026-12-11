@@ -174,6 +174,12 @@ func _build_main_panel(parent: Control) -> void:
 	_quit_button.visible = not OS.has_feature("web")
 	_main_panel.add_child(_quit_button)
 
+	var build_label: Label = Label.new()
+	build_label.text = BuildInfo.get_label()
+	build_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	build_label.add_theme_font_size_override("font_size", 12)
+	_main_panel.add_child(build_label)
+
 
 func _build_controls_panel(parent: Control) -> void:
 	_controls_panel = _make_panel(parent, "ControlsPanel", "Controls")
