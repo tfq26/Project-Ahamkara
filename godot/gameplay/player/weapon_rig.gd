@@ -16,6 +16,7 @@ signal loadout_changed(
 )
 signal element_changed(damage_type: int, supports_toggle: bool)
 signal reload_started
+signal reload_sound_requested(cue: StringName)
 signal ads_changed(ads_blend: float, is_aiming: bool)
 signal reticle_updated(
 	weapon_style: int,
@@ -177,6 +178,7 @@ func advance(delta: float) -> void:
 	if camera_slot_selected:
 		if weapon_state != null:
 			weapon_state.tick(delta)
+			_sync_ammo()
 		return
 	if loadout == null:
 		if weapon_state == null:
@@ -380,6 +382,15 @@ func reload_weapon() -> bool:
 		_sync_ammo()
 		reload_started.emit()
 	return started
+
+
+func on_mag_inserted() -> void:
+	# WeaponState's reload timer owns the refill; this event only refreshes its UI.
+	_sync_ammo()
+
+
+func play_reload_sound(cue: StringName) -> void:
+	reload_sound_requested.emit(cue)
 
 
 func toggle_element() -> bool:

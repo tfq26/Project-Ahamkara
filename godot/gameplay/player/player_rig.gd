@@ -5,6 +5,9 @@ extends Node3D
 ## player rather than the crimson enemy rigs. Locomotion is selected from the
 ## controller's horizontal speed and ground state.
 
+signal mag_inserted
+signal reload_sound_requested(cue: StringName)
+
 enum Locomotion { IDLE, WALK, JOG, SPRINT }
 
 const RIG_SCENE: PackedScene = preload("res://assets/models/enemies/quaternius/UAL1_Standard.glb")
@@ -22,6 +25,10 @@ const WEAPON_STATE_SHOT: StringName = &"shot"
 const WEAPON_STATE_RELOAD: StringName = &"reload"
 const HEAD_BONE_NAME: StringName = &"Head"
 const RIGHT_HAND_BONE_NAME: StringName = &"hand_r"
+# The magazine seats after the hand clears the well and before the closing beat.
+const RELOAD_MAG_IN_FRACTION: float = 0.7
+const RELOAD_MAG_OUT_FRACTION: float = 0.18
+const RELOAD_BOLT_PULL_FRACTION: float = 0.9
 # The first-person camera always includes this layer for the body and magnum.
 const FIRST_PERSON_VIEW_LAYER: int = 2
 
@@ -91,7 +98,7 @@ func on_weapon_shot(_hit: bool) -> void:
 
 
 func on_weapon_reload() -> void:
-	_play_weapon_action(WEAPON_STATE_RELOAD)
+	_play_weapon_action(WEAPON_STATE_RELOAD, _weapon_reload_seconds())
 
 
 func animation_for_state(state: StringName) -> StringName:
@@ -136,7 +143,11 @@ func _spawn_rig() -> void:
 	_anim_player = _find_anim_player()
 	if _anim_player != null:
 		_anim_player.root_motion_track = NodePath("")
+		_anim_player.callback_mode_method = (
+			AnimationMixer.ANIMATION_CALLBACK_MODE_METHOD_IMMEDIATE
+		)
 		_anim_player.animation_finished.connect(_on_animation_finished)
+		_configure_reload_method_track()
 
 
 func _setup_bone_attachments() -> void:
@@ -192,6 +203,7 @@ func _play_locomotion(bucket: Locomotion) -> void:
 func _play_current_animation() -> void:
 	if _anim_player == null:
 		return
+	_anim_player.speed_scale = 1.0
 	var anim_name: StringName = &""
 	if _weapon_held:
 		var weapon_state: StringName = (
@@ -208,7 +220,7 @@ func _play_current_animation() -> void:
 	_anim_player.play(anim)
 
 
-func _play_weapon_action(state: StringName) -> void:
+func _play_weapon_action(state: StringName, playback_duration: float = 0.0) -> void:
 	if _anim_player == null:
 		return
 	var anim: StringName = AnimationLibraryLookup.resolve(
@@ -216,9 +228,109 @@ func _play_weapon_action(state: StringName) -> void:
 	)
 	if anim.is_empty():
 		return
+	var clip: Animation = _anim_player.get_animation(anim)
+	_anim_player.speed_scale = 1.0
+	if playback_duration > 0.0 and clip.length > 0.0:
+		_anim_player.speed_scale = clip.length / playback_duration
 	_weapon_action = state
 	_weapon_action_animation = anim
 	_anim_player.play(anim)
+
+
+func _weapon_reload_seconds() -> float:
+	var weapon_rig: WeaponRig = _weapon_rig()
+	if (
+		weapon_rig == null
+		or weapon_rig.weapon_state == null
+		or weapon_rig.weapon_state.data == null
+	):
+		return 0.0
+	return weapon_rig.weapon_state.data.reload_seconds
+
+
+func _configure_reload_method_track() -> void:
+	if _anim_player == null:
+		return
+	var animation_name: StringName = AnimationLibraryLookup.resolve(
+		_anim_player, String(animation_for_state(WEAPON_STATE_RELOAD))
+	)
+	if animation_name.is_empty():
+		return
+	var weapon_rig: WeaponRig = _weapon_rig()
+	if weapon_rig == null:
+		return
+	var animation: Animation = _editable_animation(animation_name)
+	if animation == null:
+		return
+	var animation_root: Node = _anim_player.get_node_or_null(_anim_player.root_node)
+	if animation_root == null:
+		animation_root = _anim_player
+	var method_track_path: NodePath = animation_root.get_path_to(self)
+	var sound_track_index: int = animation.add_track(Animation.TYPE_METHOD)
+	animation.track_set_path(sound_track_index, method_track_path)
+	animation.track_insert_key(
+		sound_track_index,
+		animation.length * RELOAD_MAG_OUT_FRACTION,
+		{"method": &"play_reload_sound", "args": [&"mag_out"]}
+	)
+	var mag_track_index: int = animation.add_track(Animation.TYPE_METHOD)
+	animation.track_set_path(mag_track_index, method_track_path)
+	animation.track_insert_key(
+		mag_track_index,
+		animation.length * RELOAD_MAG_IN_FRACTION,
+		{"method": &"on_mag_inserted", "args": []}
+	)
+	animation.track_insert_key(
+		sound_track_index,
+		animation.length * RELOAD_MAG_IN_FRACTION,
+		{"method": &"play_reload_sound", "args": [&"mag_in"]}
+	)
+	animation.track_insert_key(
+		sound_track_index,
+		animation.length * RELOAD_BOLT_PULL_FRACTION,
+		{"method": &"play_reload_sound", "args": [&"bolt_pull"]}
+	)
+
+
+func _weapon_rig() -> WeaponRig:
+	var parent_node: Node = get_parent()
+	if parent_node == null:
+		return null
+	return parent_node.get_node_or_null("WeaponRig") as WeaponRig
+
+
+func _editable_animation(animation_name: StringName) -> Animation:
+	var qualified_name: String = String(animation_name)
+	var separator_index: int = qualified_name.find("/")
+	var library_name: StringName = &""
+	var clip_name: StringName = animation_name
+	if separator_index >= 0:
+		library_name = StringName(qualified_name.substr(0, separator_index))
+		clip_name = StringName(qualified_name.substr(separator_index + 1))
+	var source_library: AnimationLibrary = _anim_player.get_animation_library(library_name)
+	if source_library == null:
+		return null
+	var source_animation: Animation = source_library.get_animation(clip_name)
+	var local_animation: Animation = Animation.new()
+	local_animation.length = source_animation.length
+	local_animation.step = source_animation.step
+	local_animation.loop_mode = source_animation.loop_mode
+	for track_index: int in range(source_animation.get_track_count()):
+		source_animation.copy_track(track_index, local_animation)
+	var local_library: AnimationLibrary = source_library.duplicate() as AnimationLibrary
+	local_library.remove_animation(clip_name)
+	local_library.add_animation(clip_name, local_animation)
+	_anim_player.remove_animation_library(library_name)
+	_anim_player.add_animation_library(library_name, local_library)
+	return local_animation
+
+
+func on_mag_inserted() -> void:
+	mag_inserted.emit()
+
+
+func play_reload_sound(cue: StringName) -> void:
+	reload_sound_requested.emit(cue)
 
 
 func _on_animation_finished(animation_name: StringName) -> void:

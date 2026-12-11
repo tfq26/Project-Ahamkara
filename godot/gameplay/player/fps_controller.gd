@@ -154,6 +154,8 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_ensure_player_rig()
+	player_rig.mag_inserted.connect(weapon_rig.on_mag_inserted)
+	player_rig.reload_sound_requested.connect(weapon_rig.play_reload_sound)
 	_setup_dev_pov()
 	_sync_magnum_body()
 

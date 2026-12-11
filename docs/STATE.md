@@ -5,6 +5,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #75 reload arms play pistol reload match — `PlayerRig._weapon_rig()` now
+  centralizes the sibling `WeaponRig` lookup used by reload duration and
+  animation-track setup. `./scripts/qa.sh` exit 0; all 432 GUT tests pass.
 - #73 dev build delivery and pull workflow — butler pushes share one build
   version variable, and the pull script reports the ready build from one
   shared path after either fetching or confirming it is current. QA passes.
