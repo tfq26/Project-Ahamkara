@@ -165,6 +165,7 @@ script = ExtResource("1_vm")
 
 [node name="FirstPersonArms" type="Node3D" parent="Pivot"]
 script = ExtResource("3_arms")
+grip_profile = 2
 
 [node name="Receiver" type="MeshInstance3D" parent="Pivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0.015)

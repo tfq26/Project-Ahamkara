@@ -5,6 +5,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #63 first-person arms rendering — grip placement now resolves from the held
+  `ArmData` resource via a scene-selected grip profile, removing duplicate
+  scene-level offset values. QA exit 0; all 422 GUT tests pass.
 - #58 sniper implementation from #53 — public zoom access now routes through
   `WeaponRig.get_zoom_access()` to a stable `SniperZoom` state object; FOV
   updates use its typed `zoom_changed` signal. QA exit 0, all 420 GUT tests pass.

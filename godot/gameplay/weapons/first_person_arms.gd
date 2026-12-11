@@ -5,8 +5,9 @@ extends Node3D
 ## inherit all procedural sway, bob, recoil, and reload motion automatically.
 ## Call Down: parent sets [member first_person_visible] and reads grip offsets.
 
-var arm_data: ArmData = preload("res://data/viewmodel/default_arm_data.tres")
+@export var grip_profile: ArmData.GripProfile = ArmData.GripProfile.DEFAULT
 
+var arm_data: ArmData = preload("res://data/viewmodel/default_arm_data.tres")
 var _arms_instance: Node3D = null
 var _skin_material: StandardMaterial3D = null
 
@@ -17,6 +18,7 @@ var _skin_material: StandardMaterial3D = null
 
 
 func _ready() -> void:
+	_apply_grip_offset()
 	_spawn_arms()
 
 
@@ -38,7 +40,13 @@ func set_arm_data(new_data: ArmData) -> void:
 	if new_data == null:
 		return
 	arm_data = new_data
+	_apply_grip_offset()
 	_apply_skin()
+
+
+func _apply_grip_offset() -> void:
+	if arm_data != null:
+		position = arm_data.get_grip_offset(grip_profile)
 
 
 func _spawn_arms() -> void:
