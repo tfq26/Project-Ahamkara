@@ -9,6 +9,7 @@ on:
 env:
   GODOT_PROJECT_PATH: godot
   GUT_VERSION: "9.3.1"
+  PUBLIC_BUILD: "false"
 
 jobs:
   static-gate:
@@ -212,15 +213,17 @@ jobs:
           mkdir -p exports/mac exports/win exports/web
           mkdir -p exports/dev-win exports/dev-web exports/dev-mac
           godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
-          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "macOS" "../exports/mac/Ahamkara-mac.zip"
-          rm -rf /tmp/mac-sign && mkdir -p /tmp/mac-sign
-          unzip -q exports/mac/Ahamkara-mac.zip -d /tmp/mac-sign
-          rcodesign sign /tmp/mac-sign/Ahamkara.app
-          rm -f exports/mac/Ahamkara-mac.zip
-          (cd /tmp/mac-sign && zip -q -r -y "$OLDPWD/exports/mac/Ahamkara-mac.zip" Ahamkara.app)
-          rm -rf /tmp/mac-sign
-          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Windows Desktop" "../exports/win/Ahamkara.exe"
-          godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Web" "../exports/web/index.html"
+          if [ "$PUBLIC_BUILD" = "true" ]; then
+            godot --headless --path "$GODOT_PROJECT_PATH" --export-release "macOS" "../exports/mac/Ahamkara-mac.zip"
+            rm -rf /tmp/mac-sign && mkdir -p /tmp/mac-sign
+            unzip -q exports/mac/Ahamkara-mac.zip -d /tmp/mac-sign
+            rcodesign sign /tmp/mac-sign/Ahamkara.app
+            rm -f exports/mac/Ahamkara-mac.zip
+            (cd /tmp/mac-sign && zip -q -r -y "$OLDPWD/exports/mac/Ahamkara-mac.zip" Ahamkara.app)
+            rm -rf /tmp/mac-sign
+            godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Windows Desktop" "../exports/win/Ahamkara.exe"
+            godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Web" "../exports/web/index.html"
+          fi
           godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "Windows Desktop" "../exports/dev-win/Ahamkara.exe"
           godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "Web" "../exports/dev-web/index.html"
           godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "macOS" "../exports/dev-mac/Ahamkara-mac.zip"
@@ -257,14 +260,16 @@ jobs:
           if [ -d "exports/exports/mac" ]; then
             EXPORT_ROOT="exports/exports"
           fi
-          if [ ! -f "$EXPORT_ROOT/mac/Ahamkara-mac.zip" ]; then
-            echo "ERROR: Expected $EXPORT_ROOT/mac/Ahamkara-mac.zip not found."
-            find exports -maxdepth 3
-            exit 1
+          if [ "$PUBLIC_BUILD" = "true" ]; then
+            if [ ! -f "$EXPORT_ROOT/mac/Ahamkara-mac.zip" ]; then
+              echo "ERROR: Expected $EXPORT_ROOT/mac/Ahamkara-mac.zip not found."
+              find exports -maxdepth 3
+              exit 1
+            fi
+            butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
+            butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
+            butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
           fi
-          butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
-          butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
-          butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
           butler push "$EXPORT_ROOT/dev-win" taufeeq26/ahamkara:dev-win
           butler push "$EXPORT_ROOT/dev-web" taufeeq26/ahamkara:dev-web
           butler push "$EXPORT_ROOT/dev-mac" taufeeq26/ahamkara:dev-mac
