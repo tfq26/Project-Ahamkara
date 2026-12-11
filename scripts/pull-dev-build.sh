@@ -28,20 +28,18 @@ install_dir="$HOME/ahamkara-dev/$platform"
 mkdir -p "$(dirname "$version_file")"
 
 while true; do
-  status="$(butler status --json "$target")"
-  current_version="$(python3 -c '
-import json
-import sys
-
-data = json.load(sys.stdin)
-channels = data.get("channels", [])
-for channel in channels:
-    head = channel.get("head") or {}
-    version = head.get("userVersion") or head.get("version") or head.get("id")
-    if version is not None:
-        print(version)
-        break
-' <<< "$status")"
+  current_version="$(butler status "$target" \
+    | awk -F'|' -v ch="dev-$platform" '
+      {
+        channel = $2
+        gsub(/[ \t]/, "", channel)
+        if (channel == ch) {
+          upload = $3
+          gsub(/[ \t]/, "", upload)
+          print upload
+          exit
+        }
+      }')"
 
   if [ -z "$current_version" ]; then
     printf '%s: no build available on %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$target"
