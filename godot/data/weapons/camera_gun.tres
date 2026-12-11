@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"camera_gun"
+display_name = "Camera"
+damage = 0.0
+fire_rate_rps = 1.0
+mag_size = 0
+reload_seconds = 1.0
+damage_type = 0
+crit_multiplier = 1.0
+is_camera_gun = true
+can_fire = false
+has_ammo = false
+has_viewmodel = false
+has_weapon_hud = false

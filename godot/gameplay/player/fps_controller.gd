@@ -43,6 +43,10 @@ signal barrier_changed(
 )
 signal barrier_blind_triggered(duration_seconds: float)
 signal ui_scale_changed(scale: float)
+signal weapon_hud_changed(visible: bool)
+signal camera_snapshot_requested
+signal camera_recording_started
+signal camera_recording_stopped
 
 const FIRE_RANGE_METERS: float = 120.0
 const FALL_RESPAWN_Y: float = -6.0
@@ -184,6 +188,10 @@ func _create_components() -> void:
 	weapon_rig.reticle_updated.connect(reticle_updated.emit)
 	weapon_rig.impact_resolved.connect(_handle_target_hit)
 	weapon_rig.shot_presented.connect(_apply_camera_kick)
+	weapon_rig.weapon_hud_changed.connect(weapon_hud_changed.emit)
+	weapon_rig.camera_snapshot_requested.connect(camera_snapshot_requested.emit)
+	weapon_rig.camera_recording_started.connect(camera_recording_started.emit)
+	weapon_rig.camera_recording_stopped.connect(camera_recording_stopped.emit)
 	(
 		weapon_rig
 		. setup(
@@ -345,7 +353,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("grenade"):
 		throw_grenade()
 
-	if Input.is_action_just_pressed("deploy_barrier"):
+	if Input.is_action_just_pressed("deploy_barrier") and not _is_camera_slot_active():
 		deploy_barrier()
 
 	move_and_slide()
@@ -658,6 +666,10 @@ func _update_weapon(delta: float) -> void:
 	advance_weapon(delta)
 	if weapon_rig.update_input(delta, input_lockout):
 		fire_weapon()
+
+
+func _is_camera_slot_active() -> bool:
+	return weapon_rig != null and weapon_rig.is_camera_slot_active()
 
 
 func _update_aim_input() -> void:

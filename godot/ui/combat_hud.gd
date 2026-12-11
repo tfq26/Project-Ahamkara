@@ -172,6 +172,9 @@ func on_reticle_updated(
 	_reticle_movement_spread = movement_spread
 	if _dynamic_reticle == null:
 		return
+	_dynamic_reticle.visible = weapon_style >= 0
+	if weapon_style < 0:
+		return
 	_dynamic_reticle.set_weapon_style(_weapon_style_from_index(weapon_style))
 	_dynamic_reticle.set_target_hovered(target_hovered)
 	_dynamic_reticle.set_sprinting(is_sprinting)

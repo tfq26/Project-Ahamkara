@@ -284,12 +284,9 @@ func _record_frame(bytes: PackedByteArray, capture_time: float) -> void:
 
 
 func _write_segment_frame(segment_index: int, bytes: PackedByteArray) -> void:
-	var segment_dir: String = _ensure_segment_dir(_clip_dir, segment_index)
-	if segment_dir.is_empty():
-		return
 	var frame_number: int = int(_segment_frame_counts.get(segment_index, 0)) + 1
 	_segment_frame_counts[segment_index] = frame_number
-	_write_frame(segment_dir, frame_number, bytes)
+	ClipFrameWriter.write_segment_frame(_clip_dir, segment_index, frame_number, bytes)
 
 
 func _ensure_segment_dir(clip_dir: String, segment_index: int) -> String:

@@ -17,12 +17,23 @@ extends Resource
 @export_range(0.1, 30.0, 0.1) var alt_fire_rate_rps: float = 7.5
 @export_range(0.25, 3.0, 0.05) var alt_damage_scale: float = 1.25
 @export_range(0.5, 3.0, 0.05) var alt_spread_scale: float = 1.35
+@export var is_camera_gun: bool = false
+@export var can_fire: bool = true
+@export var has_ammo: bool = true
+@export var has_viewmodel: bool = true
+@export var has_weapon_hud: bool = true
 
 
 func validate() -> PackedStringArray:
 	var errors: PackedStringArray = []
 	if weapon_id == &"":
 		errors.append("weapon_id must not be empty")
+	if is_camera_gun:
+		if can_fire or has_ammo or has_viewmodel or has_weapon_hud:
+			errors.append("camera gun cannot fire, carry ammo, or show weapon visuals")
+		if damage != 0.0 or mag_size != 0:
+			errors.append("camera gun damage and magazine must be zero")
+		return errors
 	if damage <= 0.0:
 		errors.append("damage must be > 0")
 	if fire_rate_rps <= 0.0:

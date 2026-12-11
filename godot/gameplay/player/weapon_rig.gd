@@ -27,6 +27,10 @@ signal reticle_updated(
 signal impact_resolved(shot: Dictionary)
 signal shot_presented
 signal weapon_refs_changed
+signal weapon_hud_changed(visible: bool)
+signal camera_snapshot_requested
+signal camera_recording_started
+signal camera_recording_stopped
 
 const DEFAULT_ADS_BLEND_SPEED: float = 14.0
 const DEFAULT_ADS_FOV_ZOOM_FACTOR: float = 1.35
@@ -44,6 +48,9 @@ var combat_audio: CombatAudio
 var camera: Camera3D
 var weapon_viewmodel: WeaponViewmodel
 var auto_rifle_viewmodel: WeaponViewmodel
+var camera_gun: CameraGun
+var camera_weapon_data: WeaponData
+var camera_slot_selected: bool = false
 var is_aiming: bool = false
 var ads_blend: float = 0.0
 var base_fov_degrees: float = 90.0
@@ -67,6 +74,7 @@ func setup(
 	p_magnum_viewmodel: WeaponViewmodel,
 	p_auto_rifle_viewmodel: WeaponViewmodel,
 	p_base_fov_degrees: float,
+	p_camera_gun_data: WeaponData = preload("res://data/weapons/camera_gun.tres"),
 ) -> void:
 	weapon_data = p_weapon_data
 	secondary_weapon_data = p_secondary_weapon_data
@@ -76,7 +84,14 @@ func setup(
 	weapon_viewmodel = p_magnum_viewmodel
 	auto_rifle_viewmodel = p_auto_rifle_viewmodel
 	base_fov_degrees = p_base_fov_degrees
+	camera_weapon_data = p_camera_gun_data
 	loadout = WeaponLoadout.new([weapon_data, secondary_weapon_data])
+	camera_gun = CameraGun.new()
+	camera_gun.name = "CameraGun"
+	add_child(camera_gun)
+	camera_gun.snapshot_requested.connect(camera_snapshot_requested.emit)
+	camera_gun.recording_started.connect(camera_recording_started.emit)
+	camera_gun.recording_stopped.connect(camera_recording_stopped.emit)
 	weapon_state = loadout.get_active_state()
 	if weapon_state != null:
 		weapon_data = weapon_state.data
@@ -149,6 +164,10 @@ func update_aim_input(ads_toggle: bool) -> void:
 
 
 func advance(delta: float) -> void:
+	if camera_slot_selected:
+		if weapon_state != null:
+			weapon_state.tick(delta)
+		return
 	if loadout == null:
 		if weapon_state == null:
 			return
@@ -169,6 +188,16 @@ func advance(delta: float) -> void:
 
 func update_input(delta: float, lockout: InputLockout) -> bool:
 	_handle_slot_input()
+	if is_camera_slot_active():
+		if camera_gun != null:
+			(
+				camera_gun
+				. update_input(
+					Input.is_action_pressed("camera_snapshot"),
+					Input.is_action_pressed("fire") or Input.is_action_pressed("camera_record"),
+				)
+			)
+		return false
 	if lockout != null:
 		_update_reload_input(delta, lockout)
 	if lockout != null and lockout.suppress_fire_until_release:
@@ -181,11 +210,17 @@ func update_input(delta: float, lockout: InputLockout) -> bool:
 	return Input.is_action_just_pressed("fire")
 
 
+func is_camera_slot_active() -> bool:
+	return camera_slot_selected
+
+
 func _handle_slot_input() -> void:
 	if Input.is_action_just_pressed("weapon_slot_1"):
 		switch_weapon(0)
 	elif Input.is_action_just_pressed("weapon_slot_2"):
 		switch_weapon(1)
+	elif Input.is_action_just_pressed("weapon_slot_3"):
+		switch_weapon(2)
 	elif Input.is_action_just_pressed("weapon_swap"):
 		cycle_weapon()
 
@@ -223,7 +258,7 @@ func _update_reload_input(delta: float, lockout: InputLockout) -> void:
 
 
 func try_begin_fire(fire_blocked: bool) -> bool:
-	if fire_blocked or is_swapping():
+	if fire_blocked or is_swapping() or weapon_data == null or not weapon_data.can_fire:
 		return false
 	if movement_state != null:
 		movement_state.cancel_sprint()
@@ -260,9 +295,42 @@ func complete_fire(shot: Dictionary) -> void:
 
 
 func switch_weapon(slot_index: int) -> bool:
+	if slot_index == 2:
+		return _select_camera_slot()
+	if camera_slot_selected:
+		return _switch_from_camera_slot(slot_index)
 	if loadout == null or not loadout.start_swap(slot_index):
 		return false
 	_on_swap_started()
+	return true
+
+
+func _select_camera_slot() -> bool:
+	if camera_slot_selected or camera_weapon_data == null:
+		return false
+	camera_slot_selected = true
+	weapon_data = camera_weapon_data
+	if weapon_viewmodel != null:
+		weapon_viewmodel.visible = false
+	weapon_viewmodel = null
+	is_aiming = false
+	_update_ads_fov()
+	weapon_hud_changed.emit(false)
+	return true
+
+
+func _switch_from_camera_slot(slot_index: int) -> bool:
+	camera_slot_selected = false
+	if loadout != null and slot_index != loadout.get_active_index():
+		if not loadout.start_swap(slot_index):
+			camera_slot_selected = true
+			weapon_data = camera_weapon_data
+			return false
+		_on_swap_started()
+		return true
+	weapon_data = weapon_state.data if weapon_state != null else null
+	_apply_active_viewmodel()
+	weapon_hud_changed.emit(weapon_data != null and weapon_data.has_weapon_hud)
 	return true
 
 
@@ -341,8 +409,8 @@ func update_presentation(
 	if weapon_viewmodel != null:
 		weapon_viewmodel.set_motion_input(look_delta, speed_ratio, is_grounded)
 		weapon_viewmodel.set_sprinting(is_sprinting)
-	var weapon_style: int = 0
-	if weapon_data != null and weapon_data.is_automatic:
+	var weapon_style: int = -1 if camera_slot_selected else 0
+	if not camera_slot_selected and weapon_data != null and weapon_data.is_automatic:
 		weapon_style = 1
 	var reference_speed: float = maxf(walk_speed * MovementState.SPRINT_MULTIPLIER, 0.001)
 	var spread: float = (
@@ -430,6 +498,7 @@ func _on_swap_started() -> void:
 	_sync_ammo(true)
 	_emit_loadout_changed()
 	_emit_element_changed()
+	weapon_hud_changed.emit(weapon_data != null and weapon_data.has_weapon_hud)
 
 
 func _on_swap_finished() -> void:
