@@ -25,12 +25,14 @@ const WEAPON_STATE_SHOT: StringName = &"shot"
 const WEAPON_STATE_RELOAD: StringName = &"reload"
 const HEAD_BONE_NAME: StringName = &"Head"
 const RIGHT_HAND_BONE_NAME: StringName = &"hand_r"
+# UAL1_Standard.glb idle Head bone attachment measures 1.492 m above the rig origin.
+const MEASURED_HEAD_HEIGHT: float = 1.492
+const BODY_RENDER_LAYER: int = 1
+const VIEWMODEL_RENDER_LAYER: int = 2
 # The magazine seats after the hand clears the well and before the closing beat.
 const RELOAD_MAG_IN_FRACTION: float = 0.7
 const RELOAD_MAG_OUT_FRACTION: float = 0.18
 const RELOAD_BOLT_PULL_FRACTION: float = 0.9
-# The first-person camera always includes this layer for the body and magnum.
-const FIRST_PERSON_VIEW_LAYER: int = 2
 
 var placeholder_material: StandardMaterial3D
 var current_locomotion: Locomotion = Locomotion.IDLE
@@ -183,7 +185,7 @@ func _apply_placeholder_material(root: Node) -> void:
 		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = placeholder_material
-			mesh.layers = 1 << (FIRST_PERSON_VIEW_LAYER - 1)
+			mesh.set_layer_mask_value(BODY_RENDER_LAYER, true)
 
 
 func _find_anim_player() -> AnimationPlayer:

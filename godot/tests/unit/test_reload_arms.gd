@@ -63,15 +63,22 @@ func test_mag_in_key_does_not_refill_before_weapon_state_timer_expires() -> void
 	assert_eq(refill_events.size(), 1, "WeaponState timer should produce the single refill")
 
 
-func test_magnum_remains_parented_to_right_hand_during_reload() -> void:
+func test_first_person_magnum_remains_with_arms_during_reload() -> void:
 	var controller: FpsController = _make_controller()
 	var magnum: WeaponViewmodel = controller.weapon_rig.weapon_viewmodel
-	var hand_attachment: BoneAttachment3D = controller.player_rig.get_right_hand_bone_attachment()
+	var camera: Camera3D = controller.camera
 	controller.weapon_state.ammo_in_mag = 0
 
 	controller.weapon_rig.reload_weapon()
 
-	assert_eq(magnum.get_parent(), hand_attachment)
+	assert_eq(magnum.get_parent(), camera)
+	assert_true(controller.player_rig.get_animation_player().is_playing())
+	assert_eq(
+		controller.player_rig.get_animation_player().current_animation,
+		AnimationLibraryLookup.resolve(
+			controller.player_rig.get_animation_player(), "Pistol_Reload"
+		)
+	)
 
 
 func _make_controller() -> FpsController:

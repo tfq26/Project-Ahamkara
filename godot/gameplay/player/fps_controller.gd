@@ -114,7 +114,6 @@ var _base_fov_degrees: float = 90.0
 var _spawn_transform: Transform3D = Transform3D.IDENTITY
 var _soft_tracking_delta: Vector2 = Vector2.ZERO
 var _reticle_target: CombatTarget = null
-var _base_camera_pivot_y: float = 0.0
 var _last_sprint_was_joypad: bool = false
 var _last_look_was_stick: bool = false
 var _components_ready: bool = false
@@ -146,8 +145,6 @@ func _ready() -> void:
 		if not settings_store.settings_changed.is_connected(apply_settings):
 			settings_store.settings_changed.connect(apply_settings)
 		apply_settings(settings_store.get_settings())
-	if camera_pivot != null:
-		_base_camera_pivot_y = camera_pivot.position.y
 	player_vitals.vitals_changed.connect(vitals_changed.emit)
 	_connect_hazard_signals()
 	player_vitals.sync_snapshot(true)
@@ -171,9 +168,14 @@ func _setup_dev_pov() -> void:
 	weapon_rig.reload_started.connect(player_rig.on_weapon_reload)
 	var viewmodels: Array[WeaponViewmodel] = [_magnum_viewmodel, auto_rifle_viewmodel]
 	for viewmodel: WeaponViewmodel in viewmodels:
-		if viewmodel == null:
+		if (
+			viewmodel == null
+			or dev_pov_camera.third_person_changed.is_connected(viewmodel.set_third_person)
+		):
 			continue
 		dev_pov_camera.third_person_changed.connect(viewmodel.set_third_person)
+	if not dev_pov_camera.third_person_changed.is_connected(_on_third_person_changed):
+		dev_pov_camera.third_person_changed.connect(_on_third_person_changed)
 
 
 func _ensure_player_rig() -> void:
@@ -189,30 +191,47 @@ func _sync_magnum_body() -> void:
 		return
 	if camera.get_parent() != camera_pivot:
 		camera.reparent(camera_pivot, false)
+	camera.set_cull_mask_value(PlayerRig.BODY_RENDER_LAYER, false)
+	camera.set_cull_mask_value(PlayerRig.VIEWMODEL_RENDER_LAYER, true)
+	_set_mesh_render_layer(auto_rifle_viewmodel, PlayerRig.VIEWMODEL_RENDER_LAYER)
 	var magnum_equipped: bool = (
 		_magnum_viewmodel != null and weapon_rig.weapon_viewmodel == _magnum_viewmodel
 	)
-	var hand_attachment: BoneAttachment3D = player_rig.get_right_hand_bone_attachment()
-	if magnum_equipped and hand_attachment != null:
+	if magnum_equipped:
 		player_rig.set_dev_visible(true)
 		camera.position = Vector3.ZERO
 		camera.rotation = Vector3.ZERO
-		if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != hand_attachment:
-			_magnum_viewmodel.reparent(hand_attachment, false)
-			_magnum_viewmodel.position = Vector3.ZERO
-		_set_mesh_render_layer(_magnum_viewmodel, PlayerRig.FIRST_PERSON_VIEW_LAYER)
+		_reparent_magnum_viewmodel(camera)
+		_set_mesh_render_layer(_magnum_viewmodel, PlayerRig.VIEWMODEL_RENDER_LAYER)
 		if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
 			_magnum_viewmodel.first_person_arms.visible = true
 		return
 	camera.position = Vector3.ZERO
 	camera.rotation = Vector3.ZERO
-	if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != camera:
-		_magnum_viewmodel.reparent(camera, false)
-		_magnum_viewmodel.position = Vector3.ZERO
+	_reparent_magnum_viewmodel(camera)
 	if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
 		_magnum_viewmodel.first_person_arms.visible = true
 	if player_rig != null:
 		player_rig.set_dev_visible(false)
+
+
+func _on_third_person_changed(enabled: bool) -> void:
+	if _magnum_viewmodel == null or player_rig == null:
+		return
+	if not enabled:
+		_reparent_magnum_viewmodel(camera)
+		return
+	var hand_attachment: BoneAttachment3D = player_rig.get_right_hand_bone_attachment()
+	if hand_attachment == null:
+		return
+	_reparent_magnum_viewmodel(hand_attachment)
+
+
+func _reparent_magnum_viewmodel(new_parent: Node3D) -> void:
+	if _magnum_viewmodel == null or _magnum_viewmodel.get_parent() == new_parent:
+		return
+	_magnum_viewmodel.reparent(new_parent, false)
+	_magnum_viewmodel.position = Vector3.ZERO
 
 
 func _set_mesh_render_layer(root: Node, layer: int) -> void:
@@ -222,7 +241,7 @@ func _set_mesh_render_layer(root: Node, layer: int) -> void:
 	for mesh_node: Node in meshes:
 		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
 		if mesh != null:
-			mesh.layers = 1 << (layer - 1)
+			mesh.set_layer_mask_value(layer, true)
 
 
 func _create_components() -> void:
@@ -400,13 +419,6 @@ func _physics_process(delta: float) -> void:
 		)
 	)
 	velocity = movement_state.apply_horizontal_velocity(velocity, direction, walk_speed)
-
-	if camera_pivot != null:
-		camera_pivot.position.y = (
-			_base_camera_pivot_y
-			+ movement_state.current_eye_height
-			- MovementState.STANDING_EYE_HEIGHT
-		)
 
 	if Input.is_action_just_pressed("element_toggle"):
 		toggle_element()

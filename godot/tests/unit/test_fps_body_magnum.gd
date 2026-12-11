@@ -1,13 +1,15 @@
 extends GutTest
-## Issue #74: the camera stays on its pivot while the magnum follows the hand.
+## Issue #76: the eye is at head height and the first-person view hides the body.
 
 const MAGNUM_SCENE: PackedScene = preload("res://scenes/weapons/magnum_viewmodel.tscn")
+const MEASURED_HEAD_HEIGHT: float = 1.492
 
 
-func test_equipped_magnum_keeps_camera_on_pivot_and_follows_hand() -> void:
+func test_first_person_layout_uses_head_height_camera_and_hides_body() -> void:
 	var controller: FpsController = FpsController.new()
 	var pivot: Node3D = Node3D.new()
 	pivot.name = "CameraPivot"
+	pivot.position.y = MEASURED_HEAD_HEIGHT
 	var camera: Camera3D = Camera3D.new()
 	camera.name = "Camera3D"
 	var magnum: WeaponViewmodel = MAGNUM_SCENE.instantiate() as WeaponViewmodel
@@ -21,7 +23,11 @@ func test_equipped_magnum_keeps_camera_on_pivot_and_follows_hand() -> void:
 	var hand_attachment: BoneAttachment3D = rig.get_right_hand_bone_attachment()
 
 	assert_eq(camera.get_parent(), pivot)
-	assert_eq(magnum.get_parent(), hand_attachment)
+	assert_almost_eq(camera.global_position.y, MEASURED_HEAD_HEIGHT, 0.01)
+	assert_almost_eq(pivot.position.y, MEASURED_HEAD_HEIGHT, 0.01)
+	assert_false(camera.get_cull_mask_value(PlayerRig.BODY_RENDER_LAYER))
+	assert_ne(magnum.get_parent(), hand_attachment)
+	assert_true(magnum.get_parent() is Camera3D)
 	assert_eq(camera.position, Vector3.ZERO)
 	assert_eq(camera.rotation, Vector3.ZERO)
 	assert_not_null(magnum.first_person_arms)

@@ -5,6 +5,10 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #76 camera layout eye at head height — `_reparent_magnum_viewmodel` now
+  centralizes camera/hand attachment changes and position reset; dev POV
+  viewmodel signal connections use one guarded loop. `./scripts/qa.sh` exit 0;
+  all 432 GUT tests pass.
 - #75 reload arms play pistol reload match — `PlayerRig._weapon_rig()` now
   centralizes the sibling `WeaponRig` lookup used by reload duration and
   animation-track setup. `./scripts/qa.sh` exit 0; all 432 GUT tests pass.
