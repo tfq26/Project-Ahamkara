@@ -6,6 +6,7 @@ godot/.mono/
 # Exported build artifacts
 exports/
 build/
+.dev-build-version/
 
 # Secrets & local environment
 .env

@@ -210,6 +210,7 @@ jobs:
           sed -i "s/BUILD_SHA: String = \"\"/BUILD_SHA: String = \"${BUILD_SHA}\"/" \
             "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd"
           mkdir -p exports/mac exports/win exports/web
+          mkdir -p exports/dev-win exports/dev-web exports/dev-mac
           godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
           godot --headless --path "$GODOT_PROJECT_PATH" --export-release "macOS" "../exports/mac/Ahamkara-mac.zip"
           rm -rf /tmp/mac-sign && mkdir -p /tmp/mac-sign
@@ -220,6 +221,9 @@ jobs:
           rm -rf /tmp/mac-sign
           godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Windows Desktop" "../exports/win/Ahamkara.exe"
           godot --headless --path "$GODOT_PROJECT_PATH" --export-release "Web" "../exports/web/index.html"
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "Windows Desktop" "../exports/dev-win/Ahamkara.exe"
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "Web" "../exports/dev-web/index.html"
+          godot --headless --path "$GODOT_PROJECT_PATH" --export-debug "macOS" "../exports/dev-mac/Ahamkara-mac.zip"
 
       - name: Upload build artifacts
         if: steps.presets.outputs.has_presets == 'true'
@@ -261,6 +265,9 @@ jobs:
           butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
           butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
           butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
+          butler push "$EXPORT_ROOT/dev-win" taufeeq26/ahamkara:dev-win
+          butler push "$EXPORT_ROOT/dev-web" taufeeq26/ahamkara:dev-web
+          butler push "$EXPORT_ROOT/dev-mac" taufeeq26/ahamkara:dev-mac
 
   notify:
     name: Notify Discord after CI completes
