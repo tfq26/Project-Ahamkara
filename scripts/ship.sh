@@ -11,7 +11,7 @@ fi
 ISSUE_ID="$1"
 SLUG="$2"
 SPEC_INPUT="$3"
-AGENT="${4:-builder}"
+AGENT="${4:-codex}"
 MAX_ATTEMPTS=3
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -268,6 +268,12 @@ ${TAIL_LOG}"
   fi
 
   if [ -z "$(git -C "${WT_DIR}" status --porcelain)" ]; then
+    NEXT_ON_CRASH="$(escalate_agent "${ACTIVE_AGENT}")"
+    if [ "${ATTEMPT}" -lt "${MAX_ATTEMPTS}" ] && [ "${NEXT_ON_CRASH}" != "${ACTIVE_AGENT}" ]; then
+      echo "WARN: No file changes from ${ACTIVE_AGENT} — skipping QA and escalating to ${NEXT_ON_CRASH} on next attempt."
+      LAST_QA_OUTPUT="Previous agent (${ACTIVE_AGENT}) produced no file changes; implement the spec cleanly from scratch."
+      continue
+    fi
     echo "ERROR: No file changes in ${WT_DIR} — the agent likely crashed (bad CLI flag or zero steps). Aborting without burning QA attempts."
     record_ledger "agent-crash" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
     exit 1
