@@ -69,6 +69,7 @@ var _reload_hold_active: bool = false
 var _shot_was_low_ammo: bool = false
 var _shot_is_automatic: bool = false
 var _shot_active_type: int = DamageType.Type.MECH
+var _reported_weapon_viewmodel: WeaponViewmodel
 
 
 func setup(
@@ -106,7 +107,7 @@ func setup(
 	_sync_ammo(true)
 	_emit_loadout_changed()
 	_emit_element_changed()
-	weapon_refs_changed.emit()
+	_emit_weapon_refs_changed_if_needed()
 
 
 func set_base_fov(fov_degrees: float) -> void:
@@ -195,7 +196,6 @@ func advance(delta: float) -> void:
 	if was_swapping and not loadout.is_swapping_weapons():
 		_on_swap_finished()
 	_sync_ammo()
-	weapon_refs_changed.emit()
 
 
 func update_input(delta: float, lockout: InputLockout) -> bool:
@@ -364,7 +364,7 @@ func equip_weapon(data: WeaponData) -> void:
 			weapon_state = WeaponState.new(data)
 	else:
 		weapon_state = WeaponState.new(data)
-	weapon_refs_changed.emit()
+	_emit_weapon_refs_changed_if_needed()
 	_sync_ammo(true)
 	_emit_loadout_changed()
 	_emit_element_changed()
@@ -477,6 +477,13 @@ func _sync_active_weapon_refs() -> void:
 		weapon_data = weapon_state.data
 	_configure_sniper_zoom()
 	_apply_active_viewmodel()
+	_emit_weapon_refs_changed_if_needed()
+
+
+func _emit_weapon_refs_changed_if_needed() -> void:
+	if weapon_viewmodel == _reported_weapon_viewmodel:
+		return
+	_reported_weapon_viewmodel = weapon_viewmodel
 	weapon_refs_changed.emit()
 
 

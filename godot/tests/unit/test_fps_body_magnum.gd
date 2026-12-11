@@ -55,3 +55,70 @@ func test_first_person_layout_uses_head_height_camera_and_hides_body() -> void:
 	assert_eq(camera.get_parent(), pivot)
 	assert_eq(camera.position, Vector3.ZERO)
 	assert_eq(camera.rotation, Vector3.ZERO)
+
+
+func test_screen_relative_mouse_motion_drives_expected_yaw_and_pitch() -> void:
+	var controller: FpsController = FpsController.new()
+	var pivot: Node3D = Node3D.new()
+	pivot.name = "CameraPivot"
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera3D"
+	pivot.add_child(camera)
+	controller.add_child(pivot)
+	add_child_autofree(controller)
+
+	var previous_mouse_mode: Input.MouseMode = Input.get_mouse_mode()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.screen_relative = Vector2(12.0, -8.0)
+	motion.relative = Vector2(900.0, 700.0)
+	controller._apply_mouse_motion(motion)
+	Input.set_mouse_mode(previous_mouse_mode)
+
+	var expected_yaw: float = -12.0 * controller.mouse_sensitivity * 0.6666667
+	var expected_pitch: float = 8.0 * controller.mouse_sensitivity * 0.6666667
+	assert_almost_eq(controller.rotation.y, expected_yaw, 0.00001)
+	assert_almost_eq(pivot.rotation.x, expected_pitch, 0.00001)
+
+
+func test_weapon_reference_refresh_does_not_reset_camera_transform() -> void:
+	var controller: FpsController = FpsController.new()
+	var pivot: Node3D = Node3D.new()
+	pivot.name = "CameraPivot"
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera3D"
+	pivot.add_child(camera)
+	controller.add_child(pivot)
+	add_child_autofree(controller)
+
+	camera.position = Vector3(0.0, 0.04, 0.0)
+	camera.rotation = Vector3(0.02, 0.03, 0.01)
+	var initial_transform: Transform3D = camera.transform
+	controller.weapon_rig._sync_active_weapon_refs()
+	var transform_after_first_refresh: Transform3D = camera.transform
+	controller.weapon_rig._sync_active_weapon_refs()
+
+	assert_eq(transform_after_first_refresh, initial_transform)
+	assert_eq(camera.transform, transform_after_first_refresh)
+
+
+func test_unpaused_left_click_recaptures_mouse() -> void:
+	var controller: FpsController = FpsController.new()
+	var pivot: Node3D = Node3D.new()
+	pivot.name = "CameraPivot"
+	var camera: Camera3D = Camera3D.new()
+	camera.name = "Camera3D"
+	pivot.add_child(camera)
+	controller.add_child(pivot)
+	add_child_autofree(controller)
+
+	var previous_mouse_mode: Input.MouseMode = Input.get_mouse_mode()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	var click: InputEventMouseButton = InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	assert_true(controller._should_recapture_mouse(click, false, false))
+	if DisplayServer.get_name() != "headless":
+		controller._unhandled_input(click)
+		assert_eq(Input.get_mouse_mode(), Input.MOUSE_MODE_CAPTURED)
+	Input.set_mouse_mode(previous_mouse_mode)

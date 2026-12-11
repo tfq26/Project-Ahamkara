@@ -65,6 +65,8 @@ const BARRIER_BLIND_FLASH_SECONDS: float = 0.55
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
 const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
+# Compensate for the 1.5x canvas scale from 720p viewport units to 1080p screen pixels.
+const SCREEN_RELATIVE_SENSITIVITY_SCALE: float = 0.6666667
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -199,15 +201,11 @@ func _sync_magnum_body() -> void:
 	)
 	if magnum_equipped:
 		player_rig.set_dev_visible(true)
-		camera.position = Vector3.ZERO
-		camera.rotation = Vector3.ZERO
 		_reparent_magnum_viewmodel(camera)
 		_set_mesh_render_layer(_magnum_viewmodel, PlayerRig.VIEWMODEL_RENDER_LAYER)
 		if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
 			_magnum_viewmodel.first_person_arms.visible = true
 		return
-	camera.position = Vector3.ZERO
-	camera.rotation = Vector3.ZERO
 	_reparent_magnum_viewmodel(camera)
 	if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
 		_magnum_viewmodel.first_person_arms.visible = true
@@ -361,19 +359,16 @@ func advance_ads(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _should_recapture_mouse(event, get_tree().paused, DisplayServer.get_name() == "headless"):
+		# Web builds require a user gesture to recapture the cursor.
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	if event.is_action_pressed("sprint"):
 		if event is InputEventJoypadButton:
 			_last_sprint_was_joypad = true
 		elif event is InputEventKey:
 			_last_sprint_was_joypad = false
 	if event is InputEventMouseMotion and Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
-		_last_look_was_stick = false
-		var motion: InputEventMouseMotion = event as InputEventMouseMotion
-		var look_multiplier: float = get_effective_look_multiplier()
-		_apply_look(
-			-motion.relative.x * mouse_sensitivity * look_multiplier,
-			-motion.relative.y * mouse_sensitivity * look_multiplier,
-		)
+		_apply_mouse_motion(event as InputEventMouseMotion)
 	if event is InputEventMouseButton and weapon_rig != null:
 		var mouse_button: InputEventMouseButton = event as InputEventMouseButton
 		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -382,6 +377,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			if weapon_rig.get_zoom_access().handle_wheel(-1):
 				get_viewport().set_input_as_handled()
+
+
+func _apply_mouse_motion(motion: InputEventMouseMotion) -> void:
+	_last_look_was_stick = false
+	var look_multiplier: float = get_effective_look_multiplier()
+	_apply_look(
+		(
+			-motion.screen_relative.x
+			* mouse_sensitivity
+			* look_multiplier
+			* SCREEN_RELATIVE_SENSITIVITY_SCALE
+		),
+		(
+			-motion.screen_relative.y
+			* mouse_sensitivity
+			* look_multiplier
+			* SCREEN_RELATIVE_SENSITIVITY_SCALE
+		),
+	)
+
+
+func _should_recapture_mouse(event: InputEvent, is_paused: bool, is_headless: bool) -> bool:
+	if is_paused or is_headless or not event is InputEventMouseButton:
+		return false
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	return click.pressed and click.button_index == MOUSE_BUTTON_LEFT
 
 
 func _physics_process(delta: float) -> void:
