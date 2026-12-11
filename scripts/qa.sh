@@ -44,14 +44,6 @@ run_godot_with_gut_check() {
   else
     godot_status=$?
   fi
-  if [ "$expected_check_failure" = "true" ]; then
-    if [ "$godot_status" -ne 0 ] && grep -Eq 'SCRIPT ERROR|Parse Error' "$gut_log"; then
-      rm -f "$gut_log"
-      return 1
-    fi
-    rm -f "$gut_log"
-    return 0
-  fi
   if /workspace/scripts/check-gut-output.sh "$gut_log"; then
     check_status=0
   else
@@ -59,6 +51,12 @@ run_godot_with_gut_check() {
   fi
   rm -f "$gut_log"
 
+  if [ "$expected_check_failure" = "true" ]; then
+    if [ "$check_status" -ne 0 ]; then
+      return 1
+    fi
+    return "$godot_status"
+  fi
   [ "$check_status" -eq 0 ] || return "$check_status"
   [ "$godot_status" -eq 0 ] || return "$godot_status"
 }
