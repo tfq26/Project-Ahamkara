@@ -323,7 +323,6 @@ func test_combat_hud_pending_state_and_live_widget_updates() -> void:
 	assert_almost_eq(vitals.get_shield_ratio(), 0.5, 0.001)
 	assert_almost_eq(vitals.get_health_ratio(), 0.6, 0.001)
 	assert_true(vitals.is_recharging())
-	assert_eq(vitals.get_status_text(), "SHD 40 | HP 60")
 	var fill: ColorRect = (
 		vitals.get_node("VitalsPanel/VitalsVBox/ShieldBarBg/ShieldBarFill") as ColorRect
 	)

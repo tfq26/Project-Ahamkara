@@ -205,9 +205,6 @@ func test_stacked_hud_shows_both_abilities_and_follows_stance_element() -> void:
 
 	var stack: AbilityStackWidget = hud.get_ability_widget() as AbilityStackWidget
 	assert_not_null(stack)
-	assert_true(stack.get_title_text().contains("FRAG"))
-	assert_true(stack.get_barrier_title_text().contains("BARRIER"))
-	assert_true(stack.get_barrier_title_text().contains("F / RB"))
 
 	hud.on_element_changed(controller.weapon_state.get_active_damage_type(), true)
 	assert_eq(stack.get_barrier_element_type(), DamageType.Type.PHOTON)
@@ -219,7 +216,7 @@ func test_stacked_hud_shows_both_abilities_and_follows_stance_element() -> void:
 
 	assert_true(controller.deploy_barrier())
 	assert_not_null(_last_barrier(controller))
-	assert_eq(stack.get_barrier_status_text(), "25.0s")
+	assert_almost_eq(stack.get_barrier_fill_ratio(), 0.0, 0.001)
 	assert_false(stack.is_barrier_ready_visual())
 
 

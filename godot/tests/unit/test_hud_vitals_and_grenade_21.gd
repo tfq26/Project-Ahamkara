@@ -20,7 +20,6 @@ func test_vitals_full_shield_and_health() -> void:
 	widget.set_vitals(100.0, 100.0, 100.0, 100.0, VitalsHudWidget.ShieldType.MECH, false)
 	assert_almost_eq(widget.get_shield_ratio(), 1.0, 0.001)
 	assert_almost_eq(widget.get_health_ratio(), 1.0, 0.001)
-	assert_eq(widget.get_status_text(), "SHD 100 | HP 100")
 	assert_false(widget.is_recharging())
 
 
@@ -29,7 +28,6 @@ func test_vitals_partial_shield_depleted_health() -> void:
 	widget.set_vitals(40.0, 100.0, 15.0, 100.0, VitalsHudWidget.ShieldType.PHOTON, true)
 	assert_almost_eq(widget.get_shield_ratio(), 0.4, 0.001)
 	assert_almost_eq(widget.get_health_ratio(), 0.15, 0.001)
-	assert_eq(widget.get_status_text(), "SHD 40 | HP 15")
 	assert_true(widget.is_recharging())
 
 

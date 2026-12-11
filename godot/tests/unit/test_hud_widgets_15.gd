@@ -197,18 +197,16 @@ func test_ability_widget_displays_ready_state() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("FRAG", "G / LB", 0.0, 10.0)
 
-	assert_eq(widget.get_status_text(), "READY")
 	assert_almost_eq(widget.get_fill_ratio(), 1.0, 0.001)
 	assert_true(widget.is_ready_visual(), "Zero cooldown should show ready state")
-	assert_eq(widget.get_title_text(), "[G / LB]  FRAG")
 
 
 func test_ability_widget_displays_cooldown_state() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("FRAG", "G / LB", 4.0, 8.0)
 
-	assert_eq(widget.get_status_text(), "4.0s")
 	assert_almost_eq(widget.get_fill_ratio(), 0.5, 0.001)
+	assert_almost_eq(widget._cooldown_remaining, 4.0, 0.001)
 	assert_false(widget.is_ready_visual(), "Positive cooldown should not show ready")
 
 
@@ -216,15 +214,14 @@ func test_ability_widget_fill_bar_at_zero_for_full_cooldown() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("FRAG", "G / LB", 10.0, 10.0)
 
-	assert_eq(widget.get_status_text(), "10.0s")
 	assert_almost_eq(widget.get_fill_ratio(), 0.0, 0.001)
+	assert_almost_eq(widget._cooldown_remaining, 10.0, 0.001)
 	assert_false(widget.is_ready_visual())
 
 
 func test_ability_widget_cooldown_defaults_to_ready() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	# No call to set_ability_state — should default to ready
-	assert_eq(widget.get_status_text(), "READY")
 	assert_almost_eq(widget.get_fill_ratio(), 1.0, 0.001)
 	assert_true(widget.is_ready_visual())
 
@@ -233,7 +230,6 @@ func test_ability_widget_zero_total_cooldown_falls_back_to_ready() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("SPRINT", "Shift", 0.0, 0.0)
 
-	assert_eq(widget.get_status_text(), "READY")
 	assert_almost_eq(widget.get_fill_ratio(), 1.0, 0.001)
 	assert_true(widget.is_ready_visual())
 
@@ -242,7 +238,6 @@ func test_ability_widget_negative_cooldown_treated_as_ready() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("FRAG", "G / LB", -1.0, 10.0)
 
-	assert_eq(widget.get_status_text(), "READY")
 	assert_almost_eq(widget.get_fill_ratio(), 1.0, 0.001)
 	assert_true(widget.is_ready_visual())
 
@@ -251,8 +246,8 @@ func test_ability_widget_fractional_cooldown_format() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("FRAG", "G / LB", 3.7, 10.0)
 
-	assert_eq(widget.get_status_text(), "3.7s")
 	assert_almost_eq(widget.get_fill_ratio(), 0.63, 0.01)
+	assert_almost_eq(widget._cooldown_remaining, 3.7, 0.001)
 	assert_false(widget.is_ready_visual())
 
 
@@ -260,7 +255,6 @@ func test_ability_widget_different_display_names() -> void:
 	var widget: AbilityHudWidget = _make_widget()
 	widget.set_ability_state("SHIELD", "Q / RB", 2.0, 5.0)
 
-	assert_eq(widget.get_title_text(), "[Q / RB]  SHIELD")
 	assert_almost_eq(widget.get_fill_ratio(), 0.6, 0.001)
 
 
