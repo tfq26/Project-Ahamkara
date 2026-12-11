@@ -1,5 +1,5 @@
 class_name FpsController
-extends CharacterBody3D
+extends WeaponZoomAccess
 ## First-person movement and look coordinator for the Combat Gym vertical slice.
 ## Owns movement, camera, vitals, respawn, and HUD signal emission. Weapon,
 ## ability, and input-guard state machines live in child components.
@@ -90,7 +90,6 @@ var ui_scale: float = PlayerSettings.UI_SCALE_DEFAULT
 var movement_state: MovementState = MovementState.new()
 var ability_state: AbilityState
 var player_vitals: PlayerVitals = PlayerVitals.new()
-var weapon_rig: WeaponRig
 var ability_runner: AbilityRunner
 var input_lockout: InputLockout
 var player_rig: PlayerRig
@@ -280,7 +279,11 @@ func get_ads_blend() -> float:
 
 
 func get_effective_look_multiplier() -> float:
-	return lerpf(1.0, ads_sensitivity_multiplier, get_ads_blend())
+	var ads_scale: float = lerpf(1.0, ads_sensitivity_multiplier, get_ads_blend())
+	if weapon_rig == null:
+		return ads_scale
+	var zoom_scale: float = weapon_rig.get_zoom_access().get_sensitivity_scale()
+	return ads_scale * lerpf(1.0, zoom_scale, get_ads_blend())
 
 
 func advance_ads(delta: float) -> void:
@@ -302,6 +305,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			-motion.relative.x * mouse_sensitivity * look_multiplier,
 			-motion.relative.y * mouse_sensitivity * look_multiplier,
 		)
+	if event is InputEventMouseButton and weapon_rig != null:
+		var mouse_button: InputEventMouseButton = event as InputEventMouseButton
+		if mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if weapon_rig.get_zoom_access().handle_wheel(1):
+				get_viewport().set_input_as_handled()
+		elif mouse_button.pressed and mouse_button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if weapon_rig.get_zoom_access().handle_wheel(-1):
+				get_viewport().set_input_as_handled()
 
 
 func _physics_process(delta: float) -> void:
@@ -629,6 +640,8 @@ func _update_stick_look(delta: float) -> void:
 		Input.get_action_raw_strength("look_down") - Input.get_action_raw_strength("look_up")
 	)
 	var look: Vector2 = LookMath.apply_stick_curve(raw_look, stick_deadzone)
+	if weapon_rig != null:
+		weapon_rig.get_zoom_access().update_stick(look.y, delta)
 	if look != Vector2.ZERO:
 		_last_look_was_stick = true
 	var friction_scale: float = 1.0

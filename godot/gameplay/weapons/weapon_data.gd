@@ -14,6 +14,8 @@ extends Resource
 @export_range(1.0, 5.0, 0.05) var crit_multiplier: float = 1.75
 @export var supports_element_toggle: bool = false
 @export var alt_damage_type: int = DamageType.Type.DOPPLER
+@export var supports_tertiary_element: bool = false
+@export var tertiary_damage_type: int = DamageType.Type.DOPPLER
 @export_range(0.1, 30.0, 0.1) var alt_fire_rate_rps: float = 7.5
 @export_range(0.25, 3.0, 0.05) var alt_damage_scale: float = 1.25
 @export_range(0.5, 3.0, 0.05) var alt_spread_scale: float = 1.35
@@ -22,6 +24,8 @@ extends Resource
 @export var has_ammo: bool = true
 @export var has_viewmodel: bool = true
 @export var has_weapon_hud: bool = true
+@export_range(1.0, 8.0, 0.1) var min_zoom: float = 1.0
+@export_range(1.0, 8.0, 0.1) var max_zoom: float = 1.0
 
 
 func validate() -> PackedStringArray:
@@ -48,6 +52,8 @@ func validate() -> PackedStringArray:
 		errors.append("damage_type must be a valid DamageType.Type value")
 	if crit_multiplier < 1.0:
 		errors.append("crit_multiplier must be >= 1.0")
+	if min_zoom < 1.0 or max_zoom < min_zoom or max_zoom > 8.0:
+		errors.append("zoom range must be between 1x and 8x")
 	if supports_element_toggle:
 		if not DamageType.is_valid(alt_damage_type):
 			errors.append("alt_damage_type must be a valid DamageType.Type value")
@@ -57,4 +63,9 @@ func validate() -> PackedStringArray:
 			errors.append("alt_damage_scale must be > 0")
 		if alt_spread_scale <= 0.0:
 			errors.append("alt_spread_scale must be > 0")
+	if supports_tertiary_element:
+		if not supports_element_toggle:
+			errors.append("tertiary element requires element cycling")
+		if not DamageType.is_valid(tertiary_damage_type):
+			errors.append("tertiary_damage_type must be a valid DamageType.Type value")
 	return errors

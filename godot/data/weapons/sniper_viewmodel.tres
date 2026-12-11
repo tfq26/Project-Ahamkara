@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ViewmodelData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/viewmodel_data.gd" id="1_vmd"]
+
+[resource]
+script = ExtResource("1_vmd")
+hip_position = Vector3(0.15, -0.14, -0.28)
+ads_position = Vector3(0, -0.078, -0.19)
+recoil_kick_back = 0.024
+recoil_kick_up_deg = 5.0
+recoil_recovery_speed = 18.0
+slide_blowback_distance = 0.028
+slide_return_speed = 22.0
+camera_kick_deg = 0.8
+camera_kick_recovery_speed = 16.0
+ads_fov_zoom_factor = 1.0
+ads_recoil_scale = 0.45
+ads_sway_scale = 0.25
+ads_bob_scale = 0.2

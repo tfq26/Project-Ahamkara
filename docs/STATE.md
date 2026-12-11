@@ -5,6 +5,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #58 sniper implementation from #53 — public zoom access now routes through
+  `WeaponRig.get_zoom_access()` to a stable `SniperZoom` state object; FOV
+  updates use its typed `zoom_changed` signal. QA exit 0, all 420 GUT tests pass.
 - #56 aim-assist nearest-in-cone targeting — implemented, QA exit 0.
   - `AimAssist.compute_assist_scale` centralizes weapon strength and distance
     falloff; candidate selection and reticle tracking both call it.

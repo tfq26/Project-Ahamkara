@@ -55,6 +55,7 @@ var is_aiming: bool = false
 var ads_blend: float = 0.0
 var base_fov_degrees: float = 90.0
 
+var _sniper_zoom: SniperZoom = SniperZoom.new()
 var _slot_viewmodels: Array[WeaponViewmodel] = []
 var _last_ammo: int = -1
 var _last_is_reloading: bool = false
@@ -95,6 +96,8 @@ func setup(
 	weapon_state = loadout.get_active_state()
 	if weapon_state != null:
 		weapon_data = weapon_state.data
+	_sniper_zoom.zoom_changed.connect(_on_zoom_changed)
+	_configure_sniper_zoom()
 	_setup_slot_viewmodels()
 	_sync_ammo(true)
 	_emit_loadout_changed()
@@ -110,6 +113,7 @@ func set_base_fov(fov_degrees: float) -> void:
 func reset_ads() -> void:
 	is_aiming = false
 	ads_blend = 0.0
+	_sniper_zoom.set_aiming(false)
 	_update_ads_fov()
 	if weapon_viewmodel != null:
 		weapon_viewmodel.set_aiming(false)
@@ -117,22 +121,25 @@ func reset_ads() -> void:
 
 
 func set_aiming(aiming: bool) -> void:
-	if aiming and (is_reloading() or is_swapping()):
+	if aiming and (_is_reloading() or _is_swapping()):
 		return
 	is_aiming = aiming
+	_sniper_zoom.set_aiming(is_aiming)
 
 
-func toggle_aiming() -> void:
-	if is_reloading() or is_swapping():
+func _toggle_aiming() -> void:
+	if _is_reloading() or _is_swapping():
 		return
 	is_aiming = not is_aiming
+	_sniper_zoom.set_aiming(is_aiming)
 
 
 func advance_ads(delta: float) -> void:
 	var was_aiming: bool = is_aiming
 	var previous_blend: float = ads_blend
-	if is_reloading() or is_swapping():
+	if _is_reloading() or _is_swapping():
 		is_aiming = false
+	_sniper_zoom.set_aiming(is_aiming)
 
 	var target_blend: float = 1.0 if is_aiming else 0.0
 	ads_blend = clampf(
@@ -143,20 +150,20 @@ func advance_ads(delta: float) -> void:
 	_update_ads_fov()
 
 	if weapon_viewmodel != null:
-		weapon_viewmodel.set_aiming(is_aiming and not is_reloading() and not is_swapping())
+		weapon_viewmodel.set_aiming(is_aiming and not _is_reloading() and not _is_swapping())
 
 	if was_aiming != is_aiming or not is_equal_approx(previous_blend, ads_blend):
 		ads_changed.emit(ads_blend, is_aiming)
 
 
 func update_aim_input(ads_toggle: bool) -> void:
-	if is_reloading() or is_swapping():
+	if _is_reloading() or _is_swapping():
 		set_aiming(false)
 		return
 	var was_aiming: bool = is_aiming
 	if ads_toggle:
 		if Input.is_action_just_pressed("aim"):
-			toggle_aiming()
+			_toggle_aiming()
 	else:
 		set_aiming(Input.is_action_pressed("aim"))
 	if is_aiming and not was_aiming and movement_state != null:
@@ -203,7 +210,7 @@ func update_input(delta: float, lockout: InputLockout) -> bool:
 	if lockout != null and lockout.suppress_fire_until_release:
 		lockout.tick_fire(Input.is_action_pressed("fire"))
 		return false
-	if is_swapping():
+	if _is_swapping():
 		return false
 	if weapon_data != null and weapon_data.is_automatic:
 		return Input.is_action_pressed("fire")
@@ -258,7 +265,7 @@ func _update_reload_input(delta: float, lockout: InputLockout) -> void:
 
 
 func try_begin_fire(fire_blocked: bool) -> bool:
-	if fire_blocked or is_swapping() or weapon_data == null or not weapon_data.can_fire:
+	if fire_blocked or _is_swapping() or weapon_data == null or not weapon_data.can_fire:
 		return false
 	if movement_state != null:
 		movement_state.cancel_sprint()
@@ -373,7 +380,7 @@ func reload_weapon() -> bool:
 
 
 func toggle_element() -> bool:
-	if is_reloading() or is_swapping() or weapon_state == null:
+	if _is_reloading() or _is_swapping() or weapon_state == null:
 		return false
 	if not weapon_state.toggle_element():
 		return false
@@ -389,11 +396,11 @@ func toggle_element() -> bool:
 	return true
 
 
-func is_swapping() -> bool:
+func _is_swapping() -> bool:
 	return loadout != null and loadout.is_swapping_weapons()
 
 
-func is_reloading() -> bool:
+func _is_reloading() -> bool:
 	return weapon_state != null and weapon_state.is_reloading
 
 
@@ -418,7 +425,7 @@ func update_presentation(
 	)
 	if not is_grounded:
 		spread += RETICLE_AIRBORNE_SPREAD
-	reticle_updated.emit(weapon_style, target_hovered, is_sprinting, is_reloading(), spread)
+	reticle_updated.emit(weapon_style, target_hovered, is_sprinting, _is_reloading(), spread)
 
 
 func _setup_slot_viewmodels() -> void:
@@ -449,6 +456,7 @@ func _sync_active_weapon_refs() -> void:
 	weapon_state = loadout.get_active_state()
 	if weapon_state != null:
 		weapon_data = weapon_state.data
+	_configure_sniper_zoom()
 	_apply_active_viewmodel()
 	weapon_refs_changed.emit()
 
@@ -492,6 +500,7 @@ func _emit_element_changed() -> void:
 func _on_swap_started() -> void:
 	_sync_active_weapon_refs()
 	is_aiming = false
+	_sniper_zoom.set_aiming(false)
 	if weapon_viewmodel != null:
 		weapon_viewmodel.set_swapping(true)
 		weapon_viewmodel.set_aiming(false)
@@ -502,6 +511,7 @@ func _on_swap_started() -> void:
 
 
 func _on_swap_finished() -> void:
+	_configure_sniper_zoom()
 	if weapon_viewmodel != null:
 		weapon_viewmodel.set_swapping(false)
 	_sync_ammo(true)
@@ -540,6 +550,8 @@ func _ads_blend_speed() -> float:
 
 
 func _ads_fov_zoom_factor() -> float:
+	if _sniper_zoom.max_zoom > _sniper_zoom.min_zoom:
+		return _sniper_zoom.get_zoom()
 	if weapon_viewmodel != null and weapon_viewmodel.data != null:
 		return maxf(weapon_viewmodel.data.ads_fov_zoom_factor, 1.0)
 	return DEFAULT_ADS_FOV_ZOOM_FACTOR
@@ -550,6 +562,20 @@ func _update_ads_fov() -> void:
 		return
 	var zoomed_fov: float = base_fov_degrees / _ads_fov_zoom_factor()
 	camera.fov = lerpf(base_fov_degrees, zoomed_fov, ads_blend)
+
+
+func get_zoom_access() -> SniperZoom:
+	return _sniper_zoom
+
+
+func _configure_sniper_zoom() -> void:
+	_sniper_zoom.configure(weapon_data)
+	_sniper_zoom.set_aiming(is_aiming)
+	_update_ads_fov()
+
+
+func _on_zoom_changed(_level: float) -> void:
+	_update_ads_fov()
 
 
 static func _damp(current: float, target: float, speed: float, delta: float) -> float:

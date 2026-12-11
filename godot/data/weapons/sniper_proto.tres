@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/weapons/weapon_data.gd" id="1_wd"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"sniper_proto"
+display_name = "Prototype Sniper Rifle"
+damage = 95.0
+fire_rate_rps = 0.8
+mag_size = 5
+reload_seconds = 2.2
+is_automatic = false
+aim_assist_strength = 0.25
+damage_type = 1
+crit_multiplier = 2.0
+supports_element_toggle = true
+alt_damage_type = 0
+supports_tertiary_element = true
+tertiary_damage_type = 2
+alt_fire_rate_rps = 0.8
+alt_damage_scale = 1.0
+alt_spread_scale = 1.0
+min_zoom = 1.0
+max_zoom = 8.0

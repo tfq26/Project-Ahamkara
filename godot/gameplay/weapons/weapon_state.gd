@@ -72,15 +72,18 @@ func is_low_ammo(threshold: float = LOW_AMMO_RATIO_THRESHOLD) -> bool:
 func toggle_element() -> bool:
 	if data == null or not data.supports_element_toggle:
 		return false
-	active_element_slot = 1 - active_element_slot
+	var element_count: int = 3 if data.supports_tertiary_element else 2
+	active_element_slot = (active_element_slot + 1) % element_count
 	return true
 
 
 func is_alt_element_active() -> bool:
-	return data != null and data.supports_element_toggle and active_element_slot == 1
+	return data != null and data.supports_element_toggle and active_element_slot != 0
 
 
 func get_active_damage_type() -> int:
+	if data != null and data.supports_tertiary_element and active_element_slot == 2:
+		return data.tertiary_damage_type
 	if is_alt_element_active():
 		return data.alt_damage_type
 	return data.damage_type if data != null else DamageType.Type.MECH
