@@ -194,8 +194,7 @@ func _create_components() -> void:
 	(
 		weapon_rig
 		. setup(
-			_weapon_data_export,
-			secondary_weapon_data,
+			[_weapon_data_export, secondary_weapon_data, WeaponRig.SNIPER_DATA],
 			movement_state,
 			combat_audio,
 			camera,

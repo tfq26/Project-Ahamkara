@@ -1,6 +1,6 @@
 class_name WeaponLoadout
 extends RefCounted
-## Two-slot weapon loadout state machine: owns per-slot WeaponState and swap timing.
+## Weapon loadout state machine: owns per-slot WeaponState and swap timing.
 
 const SWAP_SECONDS: float = 0.28
 

@@ -254,10 +254,10 @@ func test_fall_catch_zone_respawns_entering_player() -> void:
 	assert_eq(controller.velocity, Vector3.ZERO)
 
 
-func test_two_slot_weapon_switching_preserves_ammo_and_gates_fire() -> void:
+func test_three_slot_weapon_switching_preserves_ammo_and_gates_fire() -> void:
 	var controller: FpsController = _make_controller(_make_weapon_data(12))
 	assert_not_null(controller.loadout)
-	assert_eq(controller.loadout.get_slot_count(), 2)
+	assert_eq(controller.loadout.get_slot_count(), 3)
 	assert_eq(controller.weapon_data.weapon_id, &"test_hand_cannon")
 
 	controller.weapon_state.cooldown_remaining = 0.0
@@ -277,7 +277,14 @@ func test_two_slot_weapon_switching_preserves_ammo_and_gates_fire() -> void:
 	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
 	assert_eq(controller.weapon_state.ammo_in_mag, 11, "Hand cannon ammo must survive holstering")
 	assert_true(controller.cycle_weapon())
+	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
 	assert_eq(controller.loadout.get_active_index(), 1)
+	assert_true(controller.cycle_weapon())
+	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
+	assert_eq(controller.loadout.get_active_index(), 2)
+	assert_true(controller.cycle_weapon())
+	controller.advance_weapon(WeaponLoadout.SWAP_SECONDS)
+	assert_eq(controller.loadout.get_active_index(), 0)
 
 
 func test_hitbox_aim_points_use_collision_shape_centers() -> void:

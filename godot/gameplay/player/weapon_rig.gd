@@ -38,6 +38,9 @@ const DEFAULT_ADS_RECOIL_SCALE: float = 0.6
 const ELEMENT_TOGGLE_HOLD_SECONDS: float = 0.35
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
+const SNIPER_DATA: WeaponData = preload("res://data/weapons/sniper_proto.tres")
+const SNIPER_VIEWMODEL_DATA: ViewmodelData = preload("res://data/weapons/sniper_viewmodel.tres")
+const SNIPER_VIEWMODEL_SCENE: PackedScene = preload("res://scenes/weapons/sniper_viewmodel.tscn")
 
 var loadout: WeaponLoadout
 var weapon_state: WeaponState
@@ -48,6 +51,7 @@ var combat_audio: CombatAudio
 var camera: Camera3D
 var weapon_viewmodel: WeaponViewmodel
 var auto_rifle_viewmodel: WeaponViewmodel
+var sniper_viewmodel: WeaponViewmodel
 var camera_gun: CameraGun
 var camera_weapon_data: WeaponData
 var camera_slot_selected: bool = false
@@ -67,8 +71,7 @@ var _shot_active_type: int = DamageType.Type.MECH
 
 
 func setup(
-	p_weapon_data: WeaponData,
-	p_secondary_weapon_data: WeaponData,
+	p_loadout_data: Array[WeaponData],
 	p_movement_state: MovementState,
 	p_combat_audio: CombatAudio,
 	p_camera: Camera3D,
@@ -77,8 +80,8 @@ func setup(
 	p_base_fov_degrees: float,
 	p_camera_gun_data: WeaponData = preload("res://data/weapons/camera_gun.tres"),
 ) -> void:
-	weapon_data = p_weapon_data
-	secondary_weapon_data = p_secondary_weapon_data
+	weapon_data = p_loadout_data[0]
+	secondary_weapon_data = p_loadout_data[1]
 	movement_state = p_movement_state
 	combat_audio = p_combat_audio
 	camera = p_camera
@@ -86,7 +89,7 @@ func setup(
 	auto_rifle_viewmodel = p_auto_rifle_viewmodel
 	base_fov_degrees = p_base_fov_degrees
 	camera_weapon_data = p_camera_gun_data
-	loadout = WeaponLoadout.new([weapon_data, secondary_weapon_data])
+	loadout = WeaponLoadout.new(p_loadout_data)
 	camera_gun = CameraGun.new()
 	camera_gun.name = "CameraGun"
 	add_child(camera_gun)
@@ -433,7 +436,12 @@ func _setup_slot_viewmodels() -> void:
 		weapon_viewmodel.data = preload("res://data/weapons/magnum_viewmodel.tres")
 	if auto_rifle_viewmodel != null:
 		auto_rifle_viewmodel.data = preload("res://data/weapons/auto_rifle_viewmodel.tres")
-	_slot_viewmodels = [weapon_viewmodel, auto_rifle_viewmodel]
+	sniper_viewmodel = SNIPER_VIEWMODEL_SCENE.instantiate() as WeaponViewmodel
+	sniper_viewmodel.name = "SniperViewmodel"
+	sniper_viewmodel.data = SNIPER_VIEWMODEL_DATA
+	if camera != null:
+		camera.add_child(sniper_viewmodel)
+	_slot_viewmodels = [weapon_viewmodel, auto_rifle_viewmodel, sniper_viewmodel]
 	_apply_active_viewmodel()
 
 
