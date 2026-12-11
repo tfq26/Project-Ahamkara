@@ -1,5 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
+_ahamkara_on_exit() {
+  local rc=$?
+  if [ "${SHIP_NO_NOTIFY:-0}" != "1" ] && [ -x /usr/local/bin/desktop-notify.py ]; then
+    if [ "$rc" -eq 0 ]; then
+      /usr/local/bin/desktop-notify.py "ship.sh shipped: #${ISSUE_ID:-?} (${SLUG:-}) via ${ACTIVE_AGENT:-${AGENT:-}}" >/dev/null 2>&1 || true
+    else
+      /usr/local/bin/desktop-notify.py "ship.sh FAILED (exit $rc): #${ISSUE_ID:-?} (${SLUG:-}) via ${ACTIVE_AGENT:-${AGENT:-}}" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+trap _ahamkara_on_exit EXIT
+
 
 export PATH="$HOME/.local/bin:$HOME/.opencode/bin:$PATH"
 

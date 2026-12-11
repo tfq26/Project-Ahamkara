@@ -1,5 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+export SHIP_NO_NOTIFY=1
+_ahamkara_on_exit() {
+  local rc=$?
+  if [ -x /usr/local/bin/desktop-notify.py ]; then
+    if [ "$rc" -eq 0 ]; then
+      /usr/local/bin/desktop-notify.py "ship-wave.sh finished: ${*}" >/dev/null 2>&1 || true
+    else
+      /usr/local/bin/desktop-notify.py "ship-wave.sh FAILED (exit $rc): ${*}" >/dev/null 2>&1 || true
+    fi
+  fi
+}
+trap _ahamkara_on_exit EXIT
+
 
 if [ "$#" -lt 1 ] || [ "$#" -gt 3 ]; then
   echo "Usage: $0 <id[:agent]> [id2[:agent]] [id3[:agent]]  (max 3 parallel workers)"
