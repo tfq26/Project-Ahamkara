@@ -65,7 +65,6 @@ const BARRIER_BLIND_FLASH_SECONDS: float = 0.55
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
 const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
-const HEAD_CAMERA_FORWARD_OFFSET: float = 0.04
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -186,29 +185,25 @@ func _ensure_player_rig() -> void:
 func _sync_magnum_body() -> void:
 	if player_rig == null or camera == null or weapon_rig == null:
 		return
+	if camera.get_parent() != camera_pivot:
+		camera.reparent(camera_pivot, false)
 	var magnum_equipped: bool = (
 		_magnum_viewmodel != null and weapon_rig.weapon_viewmodel == _magnum_viewmodel
 	)
-	var head_attachment: BoneAttachment3D = player_rig.get_head_bone_attachment()
 	var hand_attachment: BoneAttachment3D = player_rig.get_right_hand_bone_attachment()
-	if magnum_equipped and head_attachment != null and hand_attachment != null:
+	if magnum_equipped and hand_attachment != null:
 		player_rig.set_dev_visible(true)
-		if camera.get_parent() != head_attachment:
-			camera.reparent(head_attachment, false)
-		camera.position = Vector3(0.0, 0.0, -HEAD_CAMERA_FORWARD_OFFSET)
-		camera.rotation.x = camera_pivot.rotation.x
-		camera.set_cull_mask_value(PlayerRig.HEAD_RENDER_LAYER, false)
+		camera.position = Vector3.ZERO
+		camera.rotation = Vector3.ZERO
 		if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != hand_attachment:
 			_magnum_viewmodel.reparent(hand_attachment, false)
 			_magnum_viewmodel.position = Vector3.ZERO
+		_set_mesh_render_layer(_magnum_viewmodel, PlayerRig.FIRST_PERSON_VIEW_LAYER)
 		if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
-			_magnum_viewmodel.first_person_arms.visible = false
+			_magnum_viewmodel.first_person_arms.visible = true
 		return
-	if camera.get_parent() != camera_pivot:
-		camera.reparent(camera_pivot, false)
 	camera.position = Vector3.ZERO
-	camera.rotation.x = 0.0
-	camera.set_cull_mask_value(PlayerRig.HEAD_RENDER_LAYER, true)
+	camera.rotation = Vector3.ZERO
 	if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != camera:
 		_magnum_viewmodel.reparent(camera, false)
 		_magnum_viewmodel.position = Vector3.ZERO
@@ -216,6 +211,16 @@ func _sync_magnum_body() -> void:
 		_magnum_viewmodel.first_person_arms.visible = true
 	if player_rig != null:
 		player_rig.set_dev_visible(false)
+
+
+func _set_mesh_render_layer(root: Node, layer: int) -> void:
+	if root == null:
+		return
+	var meshes: Array[Node] = root.find_children("*", "MeshInstance3D", true, false)
+	for mesh_node: Node in meshes:
+		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
+		if mesh != null:
+			mesh.layers = 1 << (layer - 1)
 
 
 func _create_components() -> void:
@@ -270,9 +275,7 @@ func _create_components() -> void:
 func respawn_to_spawn() -> void:
 	global_transform = _spawn_transform
 	velocity = Vector3.ZERO
-	_camera_kick_rad = 0.0
-	if camera != null:
-		camera.rotation.x = 0.0
+	_set_camera_kick(0.0)
 	if ability_runner != null:
 		ability_runner.reset_barrier_cooldown()
 
@@ -612,10 +615,7 @@ func _on_barrier_doppler_pulse(
 	if impulse.is_zero_approx():
 		return
 	velocity += impulse
-	_camera_kick_rad = minf(
-		_camera_kick_rad + deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES),
-		deg_to_rad(MAX_CAMERA_KICK_DEGREES)
-	)
+	_add_camera_kick(deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES))
 
 
 func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary]) -> void:
@@ -668,10 +668,7 @@ func _apply_aoc_knockback(
 		return
 	velocity += impulse
 	if shield_broken:
-		_camera_kick_rad = minf(
-			_camera_kick_rad + deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES),
-			deg_to_rad(MAX_CAMERA_KICK_DEGREES)
-		)
+		_add_camera_kick(deg_to_rad(AOC_POP_CAMERA_KICK_DEGREES))
 
 
 func advance_weapon(delta: float) -> void:
@@ -713,12 +710,11 @@ func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
 	if invert_y:
 		pitch_delta = -pitch_delta
 	rotate_y(yaw_delta)
-	camera_pivot.rotate_x(pitch_delta)
-	camera_pivot.rotation.x = clampf(
-		camera_pivot.rotation.x, deg_to_rad(-PITCH_LIMIT_DEGREES), deg_to_rad(PITCH_LIMIT_DEGREES)
+	var look_pitch: float = camera_pivot.rotation.x - _camera_kick_rad
+	look_pitch = clampf(
+		look_pitch + pitch_delta, deg_to_rad(-PITCH_LIMIT_DEGREES), deg_to_rad(PITCH_LIMIT_DEGREES)
 	)
-	if player_rig != null and camera.get_parent() == player_rig.get_head_bone_attachment():
-		camera.rotation.x = camera_pivot.rotation.x
+	camera_pivot.rotation.x = look_pitch + _camera_kick_rad
 	_look_delta_accum += Vector2(rad_to_deg(yaw_delta), rad_to_deg(pitch_delta))
 
 
@@ -748,10 +744,20 @@ func _apply_camera_kick() -> void:
 		return
 
 	var kick_scale: float = lerpf(1.0, _ads_recoil_scale(), get_ads_blend())
-	_camera_kick_rad = minf(
-		_camera_kick_rad + deg_to_rad(weapon_viewmodel.data.camera_kick_deg * kick_scale),
-		deg_to_rad(MAX_CAMERA_KICK_DEGREES)
+	_add_camera_kick(deg_to_rad(weapon_viewmodel.data.camera_kick_deg * kick_scale))
+
+
+func _add_camera_kick(amount_rad: float) -> void:
+	_set_camera_kick(minf(_camera_kick_rad + amount_rad, deg_to_rad(MAX_CAMERA_KICK_DEGREES)))
+
+
+func _set_camera_kick(kick_rad: float) -> void:
+	var look_pitch: float = (
+		camera_pivot.rotation.x - _camera_kick_rad if camera_pivot != null else 0.0
 	)
+	_camera_kick_rad = kick_rad
+	if camera_pivot != null:
+		camera_pivot.rotation.x = look_pitch + _camera_kick_rad
 
 
 func _update_camera_kick(delta: float) -> void:
@@ -759,11 +765,11 @@ func _update_camera_kick(delta: float) -> void:
 	if weapon_viewmodel != null and weapon_viewmodel.data != null:
 		recovery_speed = weapon_viewmodel.data.camera_kick_recovery_speed
 
+	var look_pitch: float = camera_pivot.rotation.x - _camera_kick_rad
 	_camera_kick_rad *= exp(-recovery_speed * delta)
 	if absf(_camera_kick_rad) < 0.00001:
 		_camera_kick_rad = 0.0
-	if camera != null:
-		camera.rotation.x = _camera_kick_rad
+	camera_pivot.rotation.x = look_pitch + _camera_kick_rad
 
 
 func get_camera_kick_deg() -> float:

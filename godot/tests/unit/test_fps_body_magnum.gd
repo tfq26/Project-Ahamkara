@@ -1,10 +1,10 @@
 extends GutTest
-## Issue #71: the first-person magnum follows the animated player body.
+## Issue #74: the camera stays on its pivot while the magnum follows the hand.
 
 const MAGNUM_SCENE: PackedScene = preload("res://scenes/weapons/magnum_viewmodel.tscn")
 
 
-func test_equipped_magnum_uses_head_camera_and_right_hand_attachment() -> void:
+func test_equipped_magnum_keeps_camera_on_pivot_and_follows_hand() -> void:
 	var controller: FpsController = FpsController.new()
 	var pivot: Node3D = Node3D.new()
 	pivot.name = "CameraPivot"
@@ -18,14 +18,34 @@ func test_equipped_magnum_uses_head_camera_and_right_hand_attachment() -> void:
 	add_child_autofree(controller)
 
 	var rig: PlayerRig = controller.get_node("PlayerRig") as PlayerRig
-	var head_attachment: BoneAttachment3D = rig.get_head_bone_attachment()
 	var hand_attachment: BoneAttachment3D = rig.get_right_hand_bone_attachment()
 
-	assert_eq(camera.get_parent(), head_attachment)
+	assert_eq(camera.get_parent(), pivot)
 	assert_eq(magnum.get_parent(), hand_attachment)
-	assert_false(camera.get_cull_mask_value(PlayerRig.HEAD_RENDER_LAYER))
+	assert_eq(camera.position, Vector3.ZERO)
+	assert_eq(camera.rotation, Vector3.ZERO)
 	assert_not_null(magnum.first_person_arms)
-	assert_false(
-		magnum.first_person_arms.is_visible_in_tree(),
-		"The WRAD arms must be hidden while the body-attached magnum is equipped"
-	)
+	assert_true(magnum.first_person_arms.is_visible_in_tree())
+
+	var mouse_motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	mouse_motion.relative = Vector2(0.0, 100.0)
+	var previous_mouse_mode: Input.MouseMode = Input.get_mouse_mode()
+	Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	controller._unhandled_input(mouse_motion)
+	Input.set_mouse_mode(previous_mouse_mode)
+	assert_eq(camera.global_rotation.x, pivot.global_rotation.x)
+	assert_eq(camera.rotation, Vector3.ZERO)
+	controller._apply_camera_kick()
+	assert_gt(controller.get_camera_kick_deg(), 0.0)
+	assert_eq(camera.global_rotation.x, pivot.global_rotation.x)
+	assert_eq(camera.rotation, Vector3.ZERO)
+
+	var ancestor: Node = camera.get_parent()
+	while ancestor != null:
+		assert_false(ancestor is BoneAttachment3D)
+		ancestor = ancestor.get_parent()
+
+	controller.equip_weapon(controller.secondary_weapon_data)
+	assert_eq(camera.get_parent(), pivot)
+	assert_eq(camera.position, Vector3.ZERO)
+	assert_eq(camera.rotation, Vector3.ZERO)

@@ -22,7 +22,8 @@ const WEAPON_STATE_SHOT: StringName = &"shot"
 const WEAPON_STATE_RELOAD: StringName = &"reload"
 const HEAD_BONE_NAME: StringName = &"Head"
 const RIGHT_HAND_BONE_NAME: StringName = &"hand_r"
-const HEAD_RENDER_LAYER: int = 2
+# The first-person camera always includes this layer for the body and magnum.
+const FIRST_PERSON_VIEW_LAYER: int = 2
 
 var placeholder_material: StandardMaterial3D
 var current_locomotion: Locomotion = Locomotion.IDLE
@@ -171,9 +172,7 @@ func _apply_placeholder_material(root: Node) -> void:
 		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = placeholder_material
-			var mesh_name: String = String(mesh.name).to_lower()
-			if mesh_name.contains("head") or mesh_name.contains("face"):
-				mesh.set_layer_mask_value(HEAD_RENDER_LAYER, true)
+			mesh.layers = 1 << (FIRST_PERSON_VIEW_LAYER - 1)
 
 
 func _find_anim_player() -> AnimationPlayer:
