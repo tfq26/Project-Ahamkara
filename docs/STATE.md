@@ -5,6 +5,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #70 player rig animation lookup review — shared the default/library-prefix
+  resolver between player and combat rigs; pistol idle now uses the glTF-stripped
+  clip name. `./scripts/qa.sh` exit 0; all 428 GUT tests pass.
 - #63 first-person arms rendering — grip placement now resolves from the held
   `ArmData` resource via a scene-selected grip profile, removing duplicate
   scene-level offset values. QA exit 0; all 422 GUT tests pass.

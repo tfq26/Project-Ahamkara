@@ -166,6 +166,8 @@ func _setup_dev_pov() -> void:
 	dev_pov_camera.name = "DevPovCamera"
 	add_child(dev_pov_camera)
 	dev_pov_camera.setup(self, camera_pivot, camera, player_rig)
+	weapon_rig.shot_fired.connect(player_rig.on_weapon_shot)
+	weapon_rig.reload_started.connect(player_rig.on_weapon_reload)
 	var viewmodels: Array[WeaponViewmodel] = [_magnum_viewmodel, auto_rifle_viewmodel]
 	for viewmodel: WeaponViewmodel in viewmodels:
 		if viewmodel == null:
@@ -371,6 +373,8 @@ func _physics_process(delta: float) -> void:
 		respawn_to_spawn()
 	if dev_pov_camera != null:
 		dev_pov_camera.step(delta, velocity, is_on_floor(), movement_state.is_sprinting, walk_speed)
+	if player_rig != null:
+		player_rig.set_weapon_state(weapon_state != null, weapon_rig.is_aiming)
 	_update_weapon(delta)
 	_update_aim_input()
 	advance_ads(delta)

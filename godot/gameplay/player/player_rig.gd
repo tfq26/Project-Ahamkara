@@ -16,13 +16,20 @@ const ANIM_IDLE: StringName = &"Idle"
 const ANIM_WALK: StringName = &"Walk"
 const ANIM_JOG: StringName = &"Jog_Fwd"
 const ANIM_SPRINT: StringName = &"Sprint"
+const WEAPON_STATE_HOLDING: StringName = &"holding"
+const WEAPON_STATE_AIMING: StringName = &"aiming"
+const WEAPON_STATE_SHOT: StringName = &"shot"
+const WEAPON_STATE_RELOAD: StringName = &"reload"
 
 var placeholder_material: StandardMaterial3D
 var current_locomotion: Locomotion = Locomotion.IDLE
 
 var _rig_model: Node3D = null
 var _anim_player: AnimationPlayer = null
-var _locomotion_state: int = -1
+var _weapon_held: bool = false
+var _weapon_aiming: bool = false
+var _weapon_action: StringName = &""
+var _weapon_action_animation: StringName = &""
 
 
 func _ready() -> void:
@@ -58,6 +65,35 @@ func update_locomotion(
 	_play_locomotion(bucket)
 
 
+func set_weapon_state(weapon_held: bool, is_aiming: bool) -> void:
+	_weapon_held = weapon_held
+	_weapon_aiming = weapon_held and is_aiming
+	if _weapon_action.is_empty():
+		_play_current_animation()
+
+
+func on_weapon_shot(_hit: bool) -> void:
+	_play_weapon_action(WEAPON_STATE_SHOT)
+
+
+func on_weapon_reload() -> void:
+	_play_weapon_action(WEAPON_STATE_RELOAD)
+
+
+func animation_for_state(state: StringName) -> StringName:
+	match state:
+		WEAPON_STATE_HOLDING:
+			return &"Pistol_Idle"
+		WEAPON_STATE_AIMING:
+			return &"Pistol_Aim_Neutral"
+		WEAPON_STATE_SHOT:
+			return &"Pistol_Shoot"
+		WEAPON_STATE_RELOAD:
+			return &"Pistol_Reload"
+		_:
+			return &""
+
+
 static func locomotion_for(
 	horizontal_speed: float,
 	is_grounded: bool,
@@ -85,6 +121,7 @@ func _spawn_rig() -> void:
 	_anim_player = _find_anim_player()
 	if _anim_player != null:
 		_anim_player.root_motion_track = NodePath("")
+		_anim_player.animation_finished.connect(_on_animation_finished)
 
 
 func _apply_placeholder_material(root: Node) -> void:
@@ -109,13 +146,49 @@ func _find_anim_player() -> AnimationPlayer:
 
 func _play_locomotion(bucket: Locomotion) -> void:
 	current_locomotion = bucket
-	if _anim_player == null or bucket == _locomotion_state:
+	if _weapon_held or not _weapon_action.is_empty():
 		return
-	var anim: StringName = _resolve_locomotion_anim(_animation_name_for(bucket))
+	_play_current_animation()
+
+
+func _play_current_animation() -> void:
+	if _anim_player == null:
+		return
+	var anim_name: StringName = &""
+	if _weapon_held:
+		var weapon_state: StringName = (
+			WEAPON_STATE_AIMING if _weapon_aiming else WEAPON_STATE_HOLDING
+		)
+		anim_name = animation_for_state(weapon_state)
+	else:
+		anim_name = StringName(_animation_name_for(current_locomotion))
+	var anim: StringName = AnimationLibraryLookup.resolve(_anim_player, String(anim_name))
 	if anim.is_empty():
 		return
-	_locomotion_state = bucket
+	if _anim_player.current_animation == anim and _anim_player.is_playing():
+		return
 	_anim_player.play(anim)
+
+
+func _play_weapon_action(state: StringName) -> void:
+	if _anim_player == null:
+		return
+	var anim: StringName = AnimationLibraryLookup.resolve(
+		_anim_player, String(animation_for_state(state))
+	)
+	if anim.is_empty():
+		return
+	_weapon_action = state
+	_weapon_action_animation = anim
+	_anim_player.play(anim)
+
+
+func _on_animation_finished(animation_name: StringName) -> void:
+	if animation_name != _weapon_action_animation:
+		return
+	_weapon_action = &""
+	_weapon_action_animation = &""
+	_play_current_animation()
 
 
 func _animation_name_for(bucket: Locomotion) -> String:
@@ -128,13 +201,3 @@ func _animation_name_for(bucket: Locomotion) -> String:
 			return String(ANIM_SPRINT)
 		_:
 			return String(ANIM_IDLE)
-
-
-func _resolve_locomotion_anim(base: String) -> StringName:
-	if _anim_player.has_animation(base):
-		return StringName(base)
-	for lib: StringName in _anim_player.get_animation_library_list():
-		var candidate: String = String(lib) + "/" + base
-		if _anim_player.has_animation(candidate):
-			return StringName(candidate)
-	return &""

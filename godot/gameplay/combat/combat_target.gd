@@ -338,31 +338,23 @@ func _set_locomotion_anim(walking: bool) -> void:
 		return
 	# glTF import turns the "Idle_Loop"/"Walk_Loop" suffix into Animation.loop_mode,
 	# so the Quaternius clips resolve under their stripped names "Idle"/"Walk".
-	var anim: StringName = _resolve_animation("Walk" if walking else "Idle")
+	var anim: StringName = AnimationLibraryLookup.resolve(
+		_anim_player, "Walk" if walking else "Idle"
+	)
 	if anim.is_empty():
 		return
 	_locomotion_state = state
 	_anim_player.play(anim)
 
 
-func _resolve_animation(base: String) -> StringName:
-	if _anim_player == null:
-		return &""
-	if _anim_player.has_animation(base):
-		return StringName(base)
-	for lib: StringName in _anim_player.get_animation_library_list():
-		var candidate: String = String(lib) + "/" + base
-		if _anim_player.has_animation(candidate):
-			return StringName(candidate)
-	return &""
-
-
 func _play_hit_reaction(is_crit: bool) -> void:
 	if _anim_player == null or not _is_alive:
 		return
-	var anim: StringName = _resolve_animation("Hit_Head" if is_crit else "Hit_Chest")
+	var anim: StringName = AnimationLibraryLookup.resolve(
+		_anim_player, "Hit_Head" if is_crit else "Hit_Chest"
+	)
 	if anim.is_empty() and is_crit:
-		anim = _resolve_animation("Hit_Chest")
+		anim = AnimationLibraryLookup.resolve(_anim_player, "Hit_Chest")
 	if anim.is_empty():
 		return
 	_flinch_active = true
@@ -375,7 +367,7 @@ func _play_hit_reaction(is_crit: bool) -> void:
 func _play_death_animation() -> void:
 	if _anim_player == null:
 		return
-	var anim: StringName = _resolve_animation("Death01")
+	var anim: StringName = AnimationLibraryLookup.resolve(_anim_player, "Death01")
 	if anim.is_empty():
 		return
 	_flinch_anim = &""
