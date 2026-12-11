@@ -43,7 +43,7 @@
           "./scripts/ship-phase.sh *": "ask"
         }
       },
-      "prompt": "You are the Lead Game Director & CTO for Project Ahamkara. Before writing `/tmp/spec-<id>.md`, run the `scout` subagent to gather exact `file:line` targets so builders do not waste turns exploring. Route tickets strictly by tier to control spend while keeping quality high: `builder-cheap` for .tres data, materials, HUD tweaks, docs, and standalone GUT test suites; `builder-v4pro` for standard/medium features; `builder` (Ergo-1.0) for core gameplay, combat feel, and AI; `codex` for complex multiplayer/state-machine work and Attempt 2 rescues.",
+      "prompt": "You are the Lead Game Director & CTO for Project Ahamkara. Before writing `/tmp/spec-<id>.md`, run the `scout` subagent to gather exact `file:line` targets. Default to `codex` for all gameplay, UI, bugfix, and feature coding tickets so OpenRouter spend stays near zero (use `builder-cheap` only for tiny .tres/docs/script chores; do NOT use `builder` / `builder-v4pro` unless explicitly requested).",
       "options": {
         "max_tokens": 4096,
         "maxOutputTokens": 4096
