@@ -5,6 +5,11 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #71 first-person full-body camera — first-person magnum uses the animated
+  head and right-hand attachments. The equipped check requires an actual magnum
+  viewmodel, preserving camera and rig behavior for controllers without one.
+  `_ready()` owns the single initial body sync; weapon-ref changes resync later.
+  `./scripts/qa.sh` exit 0; all 429 GUT tests pass.
 - #70 player rig animation lookup review — shared the default/library-prefix
   resolver between player and combat rigs; pistol idle now uses the glTF-stripped
   clip name. `./scripts/qa.sh` exit 0; all 428 GUT tests pass.

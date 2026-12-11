@@ -65,6 +65,7 @@ const BARRIER_BLIND_FLASH_SECONDS: float = 0.55
 const RETICLE_MOVE_SPREAD_MAX: float = 8.0
 const RETICLE_AIRBORNE_SPREAD: float = 6.0
 const AOC_POP_CAMERA_KICK_DEGREES: float = 2.0
+const HEAD_CAMERA_FORWARD_OFFSET: float = 0.04
 
 @export var walk_speed: float = 7.0
 @export var jump_velocity: float = 5.2
@@ -153,15 +154,14 @@ func _ready() -> void:
 	player_vitals.sync_snapshot(true)
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	_ensure_player_rig()
 	_setup_dev_pov()
+	_sync_magnum_body()
 
 
 func _setup_dev_pov() -> void:
 	if not DevPovCamera.is_available():
 		return
-	player_rig = PlayerRig.new()
-	player_rig.name = "PlayerRig"
-	add_child(player_rig)
 	dev_pov_camera = DevPovCamera.new()
 	dev_pov_camera.name = "DevPovCamera"
 	add_child(dev_pov_camera)
@@ -173,6 +173,49 @@ func _setup_dev_pov() -> void:
 		if viewmodel == null:
 			continue
 		dev_pov_camera.third_person_changed.connect(viewmodel.set_third_person)
+
+
+func _ensure_player_rig() -> void:
+	if player_rig != null:
+		return
+	player_rig = PlayerRig.new()
+	player_rig.name = "PlayerRig"
+	add_child(player_rig)
+
+
+func _sync_magnum_body() -> void:
+	if player_rig == null or camera == null or weapon_rig == null:
+		return
+	var magnum_equipped: bool = (
+		_magnum_viewmodel != null and weapon_rig.weapon_viewmodel == _magnum_viewmodel
+	)
+	var head_attachment: BoneAttachment3D = player_rig.get_head_bone_attachment()
+	var hand_attachment: BoneAttachment3D = player_rig.get_right_hand_bone_attachment()
+	if magnum_equipped and head_attachment != null and hand_attachment != null:
+		player_rig.set_dev_visible(true)
+		if camera.get_parent() != head_attachment:
+			camera.reparent(head_attachment, false)
+		camera.position = Vector3(0.0, 0.0, -HEAD_CAMERA_FORWARD_OFFSET)
+		camera.rotation.x = camera_pivot.rotation.x
+		camera.set_cull_mask_value(PlayerRig.HEAD_RENDER_LAYER, false)
+		if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != hand_attachment:
+			_magnum_viewmodel.reparent(hand_attachment, false)
+			_magnum_viewmodel.position = Vector3.ZERO
+		if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
+			_magnum_viewmodel.first_person_arms.visible = false
+		return
+	if camera.get_parent() != camera_pivot:
+		camera.reparent(camera_pivot, false)
+	camera.position = Vector3.ZERO
+	camera.rotation.x = 0.0
+	camera.set_cull_mask_value(PlayerRig.HEAD_RENDER_LAYER, true)
+	if _magnum_viewmodel != null and _magnum_viewmodel.get_parent() != camera:
+		_magnum_viewmodel.reparent(camera, false)
+		_magnum_viewmodel.position = Vector3.ZERO
+	if _magnum_viewmodel != null and _magnum_viewmodel.first_person_arms != null:
+		_magnum_viewmodel.first_person_arms.visible = true
+	if player_rig != null:
+		player_rig.set_dev_visible(false)
 
 
 func _create_components() -> void:
@@ -193,6 +236,7 @@ func _create_components() -> void:
 	weapon_rig.camera_snapshot_requested.connect(camera_snapshot_requested.emit)
 	weapon_rig.camera_recording_started.connect(camera_recording_started.emit)
 	weapon_rig.camera_recording_stopped.connect(camera_recording_stopped.emit)
+	weapon_rig.weapon_refs_changed.connect(_sync_magnum_body)
 	(
 		weapon_rig
 		. setup(
@@ -673,6 +717,8 @@ func _apply_look(yaw_delta: float, pitch_delta: float) -> void:
 	camera_pivot.rotation.x = clampf(
 		camera_pivot.rotation.x, deg_to_rad(-PITCH_LIMIT_DEGREES), deg_to_rad(PITCH_LIMIT_DEGREES)
 	)
+	if player_rig != null and camera.get_parent() == player_rig.get_head_bone_attachment():
+		camera.rotation.x = camera_pivot.rotation.x
 	_look_delta_accum += Vector2(rad_to_deg(yaw_delta), rad_to_deg(pitch_delta))
 
 

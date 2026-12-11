@@ -20,12 +20,17 @@ const WEAPON_STATE_HOLDING: StringName = &"holding"
 const WEAPON_STATE_AIMING: StringName = &"aiming"
 const WEAPON_STATE_SHOT: StringName = &"shot"
 const WEAPON_STATE_RELOAD: StringName = &"reload"
+const HEAD_BONE_NAME: StringName = &"Head"
+const RIGHT_HAND_BONE_NAME: StringName = &"hand_r"
+const HEAD_RENDER_LAYER: int = 2
 
 var placeholder_material: StandardMaterial3D
 var current_locomotion: Locomotion = Locomotion.IDLE
 
 var _rig_model: Node3D = null
 var _anim_player: AnimationPlayer = null
+var _head_attachment: BoneAttachment3D = null
+var _right_hand_attachment: BoneAttachment3D = null
 var _weapon_held: bool = false
 var _weapon_aiming: bool = false
 var _weapon_action: StringName = &""
@@ -44,6 +49,14 @@ func get_rig_model() -> Node3D:
 
 func get_animation_player() -> AnimationPlayer:
 	return _anim_player
+
+
+func get_head_bone_attachment() -> BoneAttachment3D:
+	return _head_attachment
+
+
+func get_right_hand_bone_attachment() -> BoneAttachment3D:
+	return _right_hand_attachment
 
 
 func set_dev_visible(enabled: bool) -> void:
@@ -118,10 +131,33 @@ func _spawn_rig() -> void:
 	_rig_model.name = "RigModel"
 	add_child(_rig_model)
 	_apply_placeholder_material(_rig_model)
+	_setup_bone_attachments()
 	_anim_player = _find_anim_player()
 	if _anim_player != null:
 		_anim_player.root_motion_track = NodePath("")
 		_anim_player.animation_finished.connect(_on_animation_finished)
+
+
+func _setup_bone_attachments() -> void:
+	var skeleton: Skeleton3D = _rig_model.find_child("Skeleton3D", true, false) as Skeleton3D
+	if skeleton == null:
+		return
+	if skeleton.find_bone(String(HEAD_BONE_NAME)) >= 0:
+		_head_attachment = _make_bone_attachment(skeleton, "HeadAttachment", HEAD_BONE_NAME)
+	if skeleton.find_bone(String(RIGHT_HAND_BONE_NAME)) >= 0:
+		_right_hand_attachment = _make_bone_attachment(
+			skeleton, "RightHandAttachment", RIGHT_HAND_BONE_NAME
+		)
+
+
+func _make_bone_attachment(
+	skeleton: Skeleton3D, attachment_name: String, bone_name: StringName
+) -> BoneAttachment3D:
+	var attachment: BoneAttachment3D = BoneAttachment3D.new()
+	attachment.name = attachment_name
+	attachment.bone_name = bone_name
+	skeleton.add_child(attachment)
+	return attachment
 
 
 func _apply_placeholder_material(root: Node) -> void:
@@ -135,6 +171,9 @@ func _apply_placeholder_material(root: Node) -> void:
 		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = placeholder_material
+			var mesh_name: String = String(mesh.name).to_lower()
+			if mesh_name.contains("head") or mesh_name.contains("face"):
+				mesh.set_layer_mask_value(HEAD_RENDER_LAYER, true)
 
 
 func _find_anim_player() -> AnimationPlayer:
