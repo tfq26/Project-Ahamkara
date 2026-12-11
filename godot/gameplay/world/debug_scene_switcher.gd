@@ -1,12 +1,14 @@
 class_name DebugSceneSwitcher
 extends Node
-## Debug-only F8 scene swap between Caligo and the combat gym.
+## Debug-only F8 scene swap between Caligo, the combat gym, and the Combat Yard.
 ## Registered at runtime only in debug builds, so release exports are unaffected.
 
 const TOGGLE_ACTION: StringName = &"dev_swap_scene"
 const TOGGLE_KEY: int = KEY_F8
 const CALIGO_SCENE: String = "res://scenes/maps/caligo_surface.tscn"
 const GYM_SCENE: String = "res://scenes/qa/combat_gym.tscn"
+const YARD_SCENE: String = "res://scenes/qa/combat_yard.tscn"
+const SCENE_CYCLE: Array[String] = [CALIGO_SCENE, GYM_SCENE, YARD_SCENE]
 
 var _input_registered: bool = false
 
@@ -29,9 +31,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _perform_swap() -> void:
 	var current_path: String = get_tree().current_scene.scene_file_path
-	var target: String = GYM_SCENE if current_path == CALIGO_SCENE else CALIGO_SCENE
+	var target: String = next_scene_path(current_path)
 	if ResourceLoader.exists(target):
 		get_tree().change_scene_to_file(target)
+
+
+static func next_scene_path(current_path: String) -> String:
+	var current_index: int = SCENE_CYCLE.find(current_path)
+	var next_index: int = (current_index + 1) % SCENE_CYCLE.size()
+	return SCENE_CYCLE[next_index]
 
 
 static func register_swap_input(debug_build: bool = OS.is_debug_build()) -> bool:
