@@ -5,6 +5,9 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
+- #73 dev build delivery and pull workflow — butler pushes share one build
+  version variable, and the pull script reports the ready build from one
+  shared path after either fetching or confirming it is current. QA passes.
 - #71 first-person full-body camera — first-person magnum uses the animated
   head and right-hand attachments. The equipped check requires an actual magnum
   viewmodel, preserving camera and rig behavior for controllers without one.

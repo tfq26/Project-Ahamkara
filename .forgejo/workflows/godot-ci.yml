@@ -241,6 +241,9 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
     runs-on: ahamkara-ci
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download exports
         uses: forgejo/download-artifact@v4
         with:
@@ -257,6 +260,7 @@ jobs:
           fi
           ls -la exports
           EXPORT_ROOT="exports"
+          BUILD_VERSION="$(git rev-parse --short HEAD)"
           if [ -d "exports/exports/mac" ]; then
             EXPORT_ROOT="exports/exports"
           fi
@@ -266,13 +270,13 @@ jobs:
               find exports -maxdepth 3
               exit 1
             fi
-            butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac
-            butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win
-            butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web
+            butler push "$EXPORT_ROOT/mac/Ahamkara-mac.zip" taufeeq26/ahamkara:main-mac --userversion "$BUILD_VERSION"
+            butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win --userversion "$BUILD_VERSION"
+            butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web --userversion "$BUILD_VERSION"
           fi
-          butler push "$EXPORT_ROOT/dev-win" taufeeq26/ahamkara:dev-win
-          butler push "$EXPORT_ROOT/dev-web" taufeeq26/ahamkara:dev-web
-          butler push "$EXPORT_ROOT/dev-mac" taufeeq26/ahamkara:dev-mac
+          butler push "$EXPORT_ROOT/dev-win" taufeeq26/ahamkara:dev-win --userversion "$BUILD_VERSION"
+          butler push "$EXPORT_ROOT/dev-web" taufeeq26/ahamkara:dev-web --userversion "$BUILD_VERSION"
+          butler push "$EXPORT_ROOT/dev-mac" taufeeq26/ahamkara:dev-mac --userversion "$BUILD_VERSION"
 
   notify:
     name: Notify Discord after CI completes
