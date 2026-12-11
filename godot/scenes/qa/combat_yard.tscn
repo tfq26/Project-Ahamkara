@@ -1,0 +1,218 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://gameplay/player/fps_controller.gd" id="1_fps"]
+[ext_resource type="Script" path="res://ui/combat_hud.gd" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/magnum_viewmodel.tscn" id="3_vm"]
+[ext_resource type="Script" path="res://ui/pause_menu.gd" id="4_pause"]
+[ext_resource type="Script" path="res://gameplay/audio/combat_audio.gd" id="5_audio"]
+[ext_resource type="Script" path="res://gameplay/world/fall_catch_zone.gd" id="6_fall"]
+[ext_resource type="PackedScene" path="res://scenes/combat/combat_target.tscn" id="7_target"]
+[ext_resource type="PackedScene" path="res://scenes/weapons/auto_rifle_viewmodel.tscn" id="8_auto_vm"]
+[ext_resource type="Script" path="res://gameplay/world/hazard_pad.gd" id="9_hazard"]
+[ext_resource type="Script" path="res://gameplay/dev/clip_recorder.gd" id="10_clip_recorder"]
+[ext_resource type="Script" path="res://ui/dev/rec_indicator.gd" id="11_rec_indicator"]
+
+[sub_resource type="Environment" id="Environment_yard"]
+background_mode = 1
+background_color = Color(0.14, 0.17, 0.22, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.48, 0.55, 1)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_player"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fall"]
+size = Vector3(100, 1, 100)
+
+[node name="CombatYard" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_yard")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 12, 0)
+shadow_enabled = true
+
+[node name="SouthFloor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 21)
+use_collision = true
+size = Vector3(80, 1, 38)
+
+[node name="NorthFloor" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -21)
+use_collision = true
+size = Vector3(80, 1, 38)
+
+[node name="Bridge1" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, -0.1, 0)
+use_collision = true
+size = Vector3(3, 0.2, 4)
+
+[node name="Bridge2" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, -0.1, 0)
+use_collision = true
+size = Vector3(3, 0.2, 4)
+
+[node name="CoverSouthWest" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.75, 10)
+use_collision = true
+size = Vector3(4, 1.5, 1.5)
+
+[node name="CoverSouthCenter" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 14)
+use_collision = true
+size = Vector3(4, 2, 1.5)
+
+[node name="CoverSouthEast" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.75, 19)
+use_collision = true
+size = Vector3(4, 1.5, 1.5)
+
+[node name="CoverSouthWestInner" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, 19)
+use_collision = true
+size = Vector3(3, 2, 1.5)
+
+[node name="CoverSouthEastInner" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.75, 9)
+use_collision = true
+size = Vector3(3, 1.5, 1.5)
+
+[node name="CoverNorthWest" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.75, -12)
+use_collision = true
+size = Vector3(4, 1.5, 1.5)
+
+[node name="CoverNorthCenter" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, -16)
+use_collision = true
+size = Vector3(4, 2, 1.5)
+
+[node name="CoverNorthEast" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.75, -21)
+use_collision = true
+size = Vector3(4, 1.5, 1.5)
+
+[node name="CoverNorthWestInner" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 1, -24)
+use_collision = true
+size = Vector3(3, 2, 1.5)
+
+[node name="CoverNorthEastInner" type="CSGBox3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1, -13)
+use_collision = true
+size = Vector3(3, 2, 1.5)
+
+[node name="Player" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 30)
+script = ExtResource("1_fps")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
+mesh = SubResource("CapsuleMesh_player")
+
+[node name="CameraPivot" type="Node3D" parent="Player"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Player/CameraPivot"]
+near = 0.015
+current = true
+
+[node name="MagnumViewmodel" parent="Player/CameraPivot/Camera3D" instance=ExtResource("3_vm")]
+
+[node name="AutoRifleViewmodel" parent="Player/CameraPivot/Camera3D" instance=ExtResource("8_auto_vm")]
+visible = false
+
+[node name="CombatAudio" type="Node" parent="Player"]
+script = ExtResource("5_audio")
+
+[node name="FallCatchPlane" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -4, 0)
+script = ExtResource("6_fall")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FallCatchPlane"]
+shape = SubResource("BoxShape3D_fall")
+
+[node name="TargetYard_01" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20, 0, -34)
+
+[node name="TargetYard_02" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0, -34)
+has_shield = true
+shield_type = 1
+max_shield = 60
+
+[node name="TargetYard_03" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -34)
+has_shield = true
+shield_type = 2
+max_shield = 60
+
+[node name="TargetYard_04" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -34)
+has_shield = true
+shield_type = 0
+max_shield = 90
+
+[node name="TargetYard_05" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -34)
+
+[node name="TargetYard_06" parent="." instance=ExtResource("7_target")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, -34)
+has_shield = true
+shield_type = 2
+max_shield = 60
+
+[node name="HazardPad" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0.06, 24)
+script = ExtResource("9_hazard")
+
+[node name="ClipRecorder" type="Node" parent="."]
+script = ExtResource("10_clip_recorder")
+
+[node name="RecIndicator" type="CanvasLayer" parent="."]
+script = ExtResource("11_rec_indicator")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="CombatHud" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_hud")
+
+[node name="PauseMenu" type="Control" parent="CanvasLayer"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("4_pause")
+
+[connection signal="ads_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ads_changed"]
+[connection signal="ammo_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ammo_changed"]
+[connection signal="shot_fired" from="Player" to="CanvasLayer/CombatHud" method="on_shot_fired"]
+[connection signal="hit_landed" from="Player" to="CanvasLayer/CombatHud" method="on_hit_landed"]
+[connection signal="loadout_changed" from="Player" to="CanvasLayer/CombatHud" method="on_loadout_changed"]
+[connection signal="ability_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ability_changed"]
+[connection signal="reticle_updated" from="Player" to="CanvasLayer/CombatHud" method="on_reticle_updated"]
+[connection signal="shot_bloom_added" from="Player" to="CanvasLayer/CombatHud" method="on_shot_bloom_added"]
+[connection signal="vitals_changed" from="Player" to="CanvasLayer/CombatHud" method="on_vitals_changed"]
+[connection signal="element_changed" from="Player" to="CanvasLayer/CombatHud" method="on_element_changed"]
+[connection signal="barrier_changed" from="Player" to="CanvasLayer/CombatHud" method="on_barrier_changed"]
+[connection signal="barrier_blind_triggered" from="Player" to="CanvasLayer/CombatHud" method="on_blind_flash"]
+[connection signal="ui_scale_changed" from="Player" to="CanvasLayer/CombatHud" method="on_ui_scale_changed"]
+[connection signal="resumed" from="CanvasLayer/PauseMenu" to="Player" method="on_resumed_from_pause"]
+[connection signal="recording_changed" from="ClipRecorder" to="RecIndicator" method="set_recording"]
