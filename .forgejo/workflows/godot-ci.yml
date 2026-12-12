@@ -274,9 +274,29 @@ jobs:
             butler push "$EXPORT_ROOT/win" taufeeq26/ahamkara:main-win --userversion "$BUILD_VERSION"
             butler push "$EXPORT_ROOT/web" taufeeq26/ahamkara:main-web --userversion "$BUILD_VERSION"
           fi
-          butler push "$EXPORT_ROOT/dev-win" taufeeq26/ahamkara:dev-win --userversion "$BUILD_VERSION"
-          butler push "$EXPORT_ROOT/dev-web" taufeeq26/ahamkara:dev-web --userversion "$BUILD_VERSION"
-          butler push "$EXPORT_ROOT/dev-mac" taufeeq26/ahamkara:dev-mac --userversion "$BUILD_VERSION"
+
+      - name: Upload dev builds to Forgejo packages
+        env:
+          FORGEJO_PACKAGE_TOKEN: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+        run: |
+          if [ -z "${FORGEJO_PACKAGE_TOKEN:-}" ]; then
+            echo "FORGEJO_PACKAGE_TOKEN secret is not configured; skipping dev package upload."
+            exit 0
+          fi
+          EXPORT_ROOT="exports"
+          BUILD_VERSION="$(git rev-parse --short HEAD)"
+          if [ -d "exports/exports/dev-win" ]; then
+            EXPORT_ROOT="exports/exports"
+          fi
+          ZIP_DIR="$PWD/package-zips"
+          mkdir -p "$ZIP_DIR"
+          for platform in win web mac; do
+            ARCHIVE_NAME="ahamkara-dev-$platform-$BUILD_VERSION.zip"
+            (cd "$EXPORT_ROOT/dev-$platform" && zip -qr "$ZIP_DIR/$ARCHIVE_NAME" .)
+            curl -fsS -X PUT -H "Authorization: token $FORGEJO_PACKAGE_TOKEN" \
+              --upload-file "$ZIP_DIR/$ARCHIVE_NAME" \
+              "https://git.2helix.org/api/packages/taufeeq26/generic/ahamkara-dev-$platform/$BUILD_VERSION/$ARCHIVE_NAME"
+          done
 
   notify:
     name: Notify Discord after CI completes

@@ -36,40 +36,22 @@ if ! [[ "$interval" =~ ^[0-9]+$ ]] || [ "$interval" -lt 1 ]; then
   exit 2
 fi
 
-if ! command -v butler >/dev/null 2>&1; then
-  echo "Error: butler is not installed or not available on PATH." >&2
+if [ -z "${AHAMKARA_FORGEJO_TOKEN:-}" ]; then
+  echo "Error: AHAMKARA_FORGEJO_TOKEN is not set." >&2
   exit 1
 fi
 
-target="taufeeq26/ahamkara:dev-$platform"
+package_name="ahamkara-dev-$platform"
+api_url="https://git.2helix.org/api/v1/packages/taufeeq26?type=generic&q=$package_name"
+package_url="https://git.2helix.org/api/packages/taufeeq26/generic/$package_name"
 platform_dir="$HOME/ahamkara-dev/$platform"
 state_file="$HOME/ahamkara-dev/state/$platform.version"
 current_link="$platform_dir/CURRENT"
 mkdir -p "$(dirname "$state_file")" "$platform_dir"
 
 read_current_version() {
-  butler status "$target" | awk -F'|' -v wanted_channel="dev-$platform" '
-    function trim(value) {
-      sub(/^[[:space:]]+/, "", value)
-      sub(/[[:space:]]+$/, "", value)
-      return value
-    }
-    {
-      if (!header_found) {
-        for (column = 1; column <= NF; column++) {
-          heading = toupper(trim($column))
-          if (heading == "CHANNEL") channel_column = column
-          if (heading == "VERSION") version_column = column
-        }
-        if (channel_column && version_column) header_found = 1
-        next
-      }
-      if (trim($channel_column) == wanted_channel) {
-        print trim($version_column)
-        exit
-      }
-    }
-  '
+  curl -fsS -H "Authorization: token $AHAMKARA_FORGEJO_TOKEN" "$api_url" \
+    | jq -r 'sort_by(.created_at) | last | .version // empty'
 }
 
 app_path_for_current() {
@@ -98,12 +80,16 @@ while true; do
   current_version="$(read_current_version)"
 
   if [ -z "$current_version" ]; then
-    printf '%s: no build available on %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$target"
+    printf '%s: no build available for %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$package_name"
   else
     if [ ! -f "$state_file" ] || [ "$(cat "$state_file")" != "$current_version" ]; then
       version_dir="$platform_dir/$current_version"
+      archive_name="$package_name-$current_version.zip"
       mkdir -p "$version_dir"
-      butler fetch "$target" "$version_dir"
+      curl -fsS -H "Authorization: token $AHAMKARA_FORGEJO_TOKEN" \
+        -o "$version_dir/$archive_name" \
+        "$package_url/$current_version/$archive_name"
+      unzip -q "$version_dir/$archive_name" -d "$version_dir"
       if [ "$platform" = "mac" ]; then
         unzip -q "$version_dir/Ahamkara-mac.zip" -d "$version_dir"
         rm "$version_dir/Ahamkara-mac.zip"
