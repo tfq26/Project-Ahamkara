@@ -277,10 +277,10 @@ jobs:
 
       - name: Upload dev builds to Forgejo packages
         env:
-          FORGEJO_PACKAGE_TOKEN: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+          FORGEJO_RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "${FORGEJO_PACKAGE_TOKEN:-}" ]; then
-            echo "FORGEJO_PACKAGE_TOKEN secret is not configured; skipping dev package upload."
+          if [ -z "${FORGEJO_RUN_TOKEN:-}" ]; then
+            echo "Automatic run token is not available; skipping dev package upload."
             exit 0
           fi
           EXPORT_ROOT="exports"
@@ -293,7 +293,7 @@ jobs:
           for platform in win web mac; do
             ARCHIVE_NAME="ahamkara-dev-$platform-$BUILD_VERSION.zip"
             (cd "$EXPORT_ROOT/dev-$platform" && zip -qr "$ZIP_DIR/$ARCHIVE_NAME" .)
-            curl -fsS -X PUT -H "Authorization: token $FORGEJO_PACKAGE_TOKEN" \
+            curl -fsS -X PUT -H "Authorization: token $FORGEJO_RUN_TOKEN" \
               --upload-file "$ZIP_DIR/$ARCHIVE_NAME" \
               "https://git.2helix.org/api/packages/taufeeq26/generic/ahamkara-dev-$platform/$BUILD_VERSION/$ARCHIVE_NAME"
           done
