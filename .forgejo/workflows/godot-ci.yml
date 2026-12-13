@@ -277,10 +277,10 @@ jobs:
 
       - name: Upload dev builds to Forgejo packages
         env:
-          FORGEJO_RUN_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORGEJO_RUN_TOKEN: ${{ secrets.AHAMKARA_PACKAGE_TOKEN }}
         run: |
           if [ -z "${FORGEJO_RUN_TOKEN:-}" ]; then
-            echo "Automatic run token is not available; skipping dev package upload."
+            echo "AHAMKARA_PACKAGE_TOKEN secret is not configured; skipping dev package upload."
             exit 0
           fi
           EXPORT_ROOT="exports"
