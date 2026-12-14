@@ -2,6 +2,8 @@
 set -euo pipefail
 _ahamkara_on_exit() {
   local rc=$?
+  kill "${CTRL_WATCH_PID:-0}" 2>/dev/null || true
+  "${ROOT_DIR}/scripts/control-hook.sh" finish "${CTRL_JOB_ID:-}" "${ISSUE_ID:-}" "${SLUG:-}" "${ACTIVE_AGENT:-${AGENT:-}}" "$rc" || true
   if [ "${SHIP_NO_NOTIFY:-0}" != "1" ] && [ -x /usr/local/bin/desktop-notify.py ]; then
     if [ "$rc" -eq 0 ]; then
       /usr/local/bin/desktop-notify.py "ship.sh shipped: #${ISSUE_ID:-?} (${SLUG:-}) via ${ACTIVE_AGENT:-${AGENT:-}}" >/dev/null 2>&1 || true
@@ -27,6 +29,18 @@ AGENT="${4:-codex}"
 MAX_ATTEMPTS=3
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+CTRL_MODE="$("${ROOT_DIR}/scripts/control-hook.sh" check || echo auto)"
+if [ "${CTRL_MODE}" = "paused" ]; then
+  echo "=== [ship.sh] Remote control mode is PAUSED on servlenovo1. Aborting cleanly. ==="
+  exit 0
+elif [ "${CTRL_MODE}" = "codex-only" ] && [ "${AGENT}" != "codex" ]; then
+  echo "=== [ship.sh] Remote control mode is CODEX-ONLY; routing ${AGENT} -> codex ==="
+  AGENT="codex"
+fi
+CTRL_JOB_ID="${ISSUE_ID}-$$-$(date +%s)"
+"${ROOT_DIR}/scripts/control-hook.sh" start "${CTRL_JOB_ID}" "${ISSUE_ID}" "${SLUG}" "${AGENT}"
+"${ROOT_DIR}/scripts/control-hook.sh" watch "${CTRL_JOB_ID}" "$$" &
+CTRL_WATCH_PID=$!
 
 # Guardrail: run from a byte-stable snapshot so mid-flight edits to this script
 # cannot desync bash's incremental parser (see docs/LESSONS.md 2026-12-09).
