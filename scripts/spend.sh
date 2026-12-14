@@ -1,54 +1,55 @@
 #!/usr/bin/env bash
-# Quick OpenRouter spend status: live daily figure vs cap + month-to-date.
 set -euo pipefail
-DAILY_CAP="${DAILY_BUDGET_USD:-8.0}"
-MONTHLY_CAP="${MONTHLY_BUDGET_USD:-50.0}"
-SNAPSHOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/logs/monthly-spend.json"
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+set -a
+[ -f "${ROOT_DIR}/.env" ] && source "${ROOT_DIR}/.env"
+set +a
 
-python3 - "${DAILY_CAP}" "${MONTHLY_CAP}" "${SNAPSHOT}" <<'PY'
-import datetime, json, sys, urllib.request
+python3 - "${ROOT_DIR}/logs/runs.jsonl" << "PY"
+import json, os, sys, urllib.request
+from collections import defaultdict
 from pathlib import Path
 
-daily_cap, monthly_cap = float(sys.argv[1]), float(sys.argv[2])
-snap_path = Path(sys.argv[3])
-auth_path = Path.home() / ".local/share/opencode/auth.json"
-key = ""
-if auth_path.exists():
-    auth = json.loads(auth_path.read_text(encoding="utf-8"))
-    key = (auth.get("openrouter") or {}).get("key") or (auth.get("openrouter") or {}).get("apiKey") or ""
-
-live = None
+key = os.environ.get("OPENROUTER_API_KEY", "")
 if key:
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/key",
+        headers={"Authorization": f"Bearer {key}"},
+    )
     try:
-        req = urllib.request.Request(
-            "https://openrouter.ai/api/v1/key", headers={"Authorization": f"Bearer {key}"}
-        )
         with urllib.request.urlopen(req, timeout=10) as r:
-            live = float(json.loads(r.read().decode("utf-8")).get("data", {}).get("usage_daily") or 0.0)
+            d = json.loads(r.read()).get("data", {})
+        print("=== OPENROUTER LIVE SPEND ===")
+        print(f"  Today     : ${float(d.get('usage_daily', 0) or 0):.4f}")
+        print(f"  This Week : ${float(d.get('usage_weekly', 0) or 0):.4f}")
+        print(f"  This Month: ${float(d.get('usage_monthly', 0) or 0):.4f}")
+        rem = d.get("limit_remaining")
+        if rem is not None:
+            print(f"  Remaining : ${float(rem):.4f} (limit ${float(d.get('limit', 0) or 0):.2f})")
     except Exception as e:
-        print(f"WARN: live daily figure unavailable ({e})")
+        print(f"OpenRouter /key check failed: {e}")
+else:
+    print("OPENROUTER_API_KEY not set (skipped live API check).")
 
-month_prefix = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m")
-month_spend = 0.0
-per_day = {}
-if snap_path.exists():
-    try:
-        per_day = {
-            k: v
-            for k, v in json.loads(snap_path.read_text(encoding="utf-8")).items()
-            if k.startswith(month_prefix)
-        }
-        month_spend = sum(per_day.values())
-    except (json.JSONDecodeError, OSError):
-        pass
-
-print("=== OpenRouter spend ===")
-if live is not None:
-    print(f"Today (live):     ${live:.2f} / ${daily_cap:.2f} daily cap")
-if per_day:
-    for day in sorted(per_day):
-        print(f"  {day}: ${per_day[day]:.2f}")
-print(f"Month-to-date:    ${month_spend:.2f} / {monthly_cap:.2f} monthly cap")
-remaining = max(monthly_cap - month_spend, 0.0)
-print(f"Monthly headroom: ${remaining:.2f} (dispatch spend only; lead + local are free)")
+runs_path = Path(sys.argv[1])
+if runs_path.exists():
+    stats = defaultdict(lambda: {"total": 0, "shipped": 0, "att1": 0, "dur": 0, "cost": 0.0})
+    for line in runs_path.read_text().splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        ag = row.get("agent", "unknown")
+        st = stats[ag]
+        st["total"] += 1
+        if row.get("status") == "shipped":
+            st["shipped"] += 1
+            if row.get("attempts") == 1:
+                st["att1"] += 1
+        st["dur"] += int(row.get("duration_sec", 0) or 0)
+        st["cost"] += float(row.get("cost_usd", 0) or 0)
+    print("\n=== RUNS BY AGENT ===")
+    for ag, st in sorted(stats.items()):
+        avg = st["dur"] // st["total"] if st["total"] else 0
+        cost_str = f" | logged=${st['cost']:.3f}" if st["cost"] > 0 else ""
+        print(f"  {ag:15s}: {st['shipped']}/{st['total']} shipped ({st['att1']} on att-1) | avg {avg}s{cost_str}")
 PY
