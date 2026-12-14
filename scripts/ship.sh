@@ -400,7 +400,8 @@ attempt_locked_merge() {
       exit 42
     fi
     git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
-    GIT_TERMINAL_PROMPT=0 git push origin main
+    GIT_TERMINAL_PROMPT=0 (git push origin main || echo "WARN: Forgejo origin unreachable, continuing to GitHub fallback")
+  if git remote get-url github >/dev/null 2>&1; then git push github main || echo "WARN: github mirror push failed"; fi
   ) 200>/tmp/ahamkara-main-merge.lock
 }
 
