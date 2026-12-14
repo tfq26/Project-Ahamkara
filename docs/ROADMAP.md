@@ -77,3 +77,30 @@ Every multi-feature milestone executes in **Wave 1 (Parallel Disjoint Modules)**
 - [ ] **7.1 External Rust `Wish` Service:** Accounts, fireteams, matchmaking, persistent credits, loot rarity, and faction standing (Consortium, SCREAM, Plymouth, Luminos).
 - [ ] **7.2 Artist `.glb` & Audio Pass:** Replace greybox weapons/characters/Caligo blocks with final Blender models, PBR textures, and mastered SFX.
 - [ ] **7.3 Scale to 6v6 & Betrayal Layer:** Scale server/client to 6v6, then evaluate match betrayal contracts (sabotage/defection) and 4-faction campaign routes.
+
+---
+
+## Team & Map Strategy (decided 2026-12-14)
+
+**Keep one repo for now.** Splitting maps into their own repos would duplicate gameplay code and delay every gameplay change behind version bumps. Split a map repo only when its asset pipeline (Blender sources, large LFS files) or release cadence needs it, and have it depend on a versioned game kit, not copies of the code.
+
+**Fix over-indexing with scope, not repos:**
+- Every ticket lists its allowed files. Builders touching files outside the list get rejected.
+- Each ticket loads only its area skill (1–2 max): `gunplay` for weapons, `level-design` for maps.
+- Maps are data: a scene plus a manifest (spawns, zones, objectives, nav). The game loads any map from its manifest, so map work never needs gameplay code.
+
+**Studio disciplines, each with one owner and a written contract:**
+1. Gameplay: weapons, movement, camera, abilities (`godot/gameplay/player`, `weapons`).
+2. Systems: damage, vitals, objectives, match phases, networking later. Owns the shared contracts (`TeamId`, `MatchPhase`, `DamageType`).
+3. Enemies & AI: grunts, archetypes, bosses. Prototype in the gym, then port.
+4. Level design: Caligo and later maps, lighting, nav, sightlines. Works only in map folders against the manifest.
+5. UI & presentation: HUD, menus, title flow, rumble. Consumes signals, never reaches into gameplay.
+6. Tech & pipeline: CI, QA gates, dev builds for Mac, Windows and web.
+7. Art & audio: asset imports and mastering (Phase 7).
+
+**Integration rules:**
+- Contracts (signals and `Resource` schemas) are written before anyone builds against them.
+- Each milestone ends with a gym playtest. Maps get a headless check: spawns reachable, nav baked, objectives resolve.
+- One ticket, one discipline, one area. Two agents never edit the same file in parallel.
+
+**Roadmap additions:** the first-person camera fix (#74–#77) and reload arms (#75) belong under 4.5b. The map manifest contract is the first item before 3.1.
