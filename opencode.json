@@ -50,9 +50,9 @@
       }
     },
     "builder": {
-      "description": "Primary Senior Builder (Amazon Ergo-1.0, steps=18): core gameplay, combat, AI, and architecture.",
+      "description": "Fast Builder (deepseek/deepseek-v4.1-flash-1214) with codex escalation safety net.",
       "mode": "primary",
-      "model": "openrouter/amazon/ergo-1.0",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
       "steps": 18,
       "permission": {
         "edit": "allow",
@@ -86,7 +86,7 @@
     "builder-cheap": {
       "description": "Budget Builder (DeepSeek V4.1 Flash): fast, low-cost GDScript + tests.",
       "mode": "primary",
-      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
       "steps": 12,
       "permission": {
         "edit": "allow",
@@ -228,7 +228,7 @@
     "scout": {
       "description": "Fast read-only codebase scout. Use for multi-file searches, finding callers/signals/scenes, and summarizing logs.",
       "mode": "subagent",
-      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
       "steps": 10,
       "permission": {
         "edit": "deny",
