@@ -305,6 +305,14 @@ ${TAIL_LOG}"
     exit 1
   fi
 
+  if [ "${ALLOW_QA_EDIT:-0}" != "1" ]; then
+    for LOCKED in scripts/qa.sh scripts/fmt.sh .forgejo/workflows; do
+      if ! git -C "${WT_DIR}" diff --quiet -- "${LOCKED}" 2>/dev/null; then
+        echo "WARN: Reverting unauthorized builder edit to ${LOCKED} (set ALLOW_QA_EDIT=1 to override)."
+        git -C "${WT_DIR}" checkout -- "${LOCKED}" || true
+      fi
+    done
+  fi
   echo "=== [ship.sh] Auto-format (fmt.sh) before QA ==="
   set +e
   bash "${WT_DIR}/scripts/fmt.sh" >/dev/null 2>&1

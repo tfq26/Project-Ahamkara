@@ -35,3 +35,4 @@
 ## Anti-Bandaid & Clean Diff Rules
 - **No Bandaid Fixes:** Fix the root cause, never stack special-case `if` patches, `gdlint:disable` pragmas, or `HACK`/`WORKAROUND` comments. If a similar bug appears twice, extract/refactor the shared helper.
 - **No Comment Spam:** Only add concise docstrings on public classes/methods and brief *why* comments for non-obvious invariants. Never narrate obvious code or leave apologetic/temporary comments.
+- Read `docs/REPO_MAP.txt` first for class/signal/func locations before running multi-file searches.

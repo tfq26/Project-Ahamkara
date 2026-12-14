@@ -1,0 +1,1145 @@
+# Auto-generated GDScript API map (run ./scripts/gen-repo-map.py)
+
+## godot/core/player_settings.gd
+  class_name PlayerSettings
+  extends Resource
+  @export_range(0.0004, 0.01, 0.0001) var mouse_sensitivity: float = 0.0022
+  @export_range(0.5, 6.0, 0.05) var stick_look_sensitivity: float = 2.4
+  @export_range(0.2, 1.5, 0.05) var ads_sensitivity_multiplier: float = 0.6
+  @export_range(75.0, 105.0, 1.0) var fov_degrees: float = 90.0
+  @export_range(0.05, 0.30, 0.01) var stick_deadzone: float = 0.12
+  @export var invert_y: bool = false
+  @export var ads_toggle: bool = false
+  @export var aim_assist_enabled: bool = true
+  @export var sprint_toggle: bool = false
+  @export_range(0.0, 1.0, 0.01) var master_volume: float = 1.0
+  @export_range(0.5, 2.0, 0.25) var ui_scale: float = UI_SCALE_DEFAULT
+  func validate()
+  func clamp_values()
+  func reset_to_defaults()
+  func to_config_file()
+  func save_to_path(path: String = DEFAULT_SETTINGS_PATH)
+  func _migrate_ui_scale()
+  func apply_audio()
+## godot/core/settings_store.gd
+  class_name SettingsStoreNode
+  extends Node
+  signal settings_changed(settings: PlayerSettings)
+  func _ready()
+  func _ensure_controller_ui_bindings()
+  func _ensure_joypad_button_binding(action: StringName, button_index: JoyButton)
+  func get_settings()
+  func update_settings(new_settings: PlayerSettings, persist: bool = true)
+  func reset_defaults(persist: bool = true)
+## godot/gameplay/abilities/ability_data.gd
+  class_name AbilityData
+  extends Resource
+  @export var ability_id: StringName = &"frag_grenade"
+  @export var display_name: String = "FRAG"
+  @export_range(0.5, 60.0, 0.25) var cooldown_seconds: float = 8.0
+  @export_range(1.0, 500.0, 1.0) var max_damage: float = 120.0
+  @export_range(0.5, 20.0, 0.25) var blast_radius: float = 5.5
+  @export_range(0.1, 10.0, 0.05) var fuse_seconds: float = 1.25
+  @export_range(1.0, 50.0, 0.5) var throw_speed: float = 19.5
+  @export_range(0.0, 15.0, 0.25) var upward_boost: float = 3.2
+  @export_range(0.0, 1.0, 0.05) var bounce_damping: float = 0.45
+  @export_range(0, 5, 1) var max_bounces: int = 1
+  @export var detonate_on_target_hit: bool = true
+  @export var allows_self_damage: bool = false
+  @export_range(0.0, 2.0, 0.05) var self_damage_scale: float = 0.0
+  @export var damage_type: int = DamageType.Type.MECH
+  func validate()
+## godot/gameplay/abilities/ability_state.gd
+  class_name AbilityState
+  extends RefCounted
+  func _init(p_data: AbilityData = null)
+  func is_ready()
+  func try_trigger()
+  func tick(delta: float)
+  func get_cooldown_ratio()
+## godot/gameplay/abilities/barrier_ability_state.gd
+  class_name BarrierAbilityState
+  extends RefCounted
+  func _init(p_data: BarrierData = null)
+  func is_ready()
+  func try_trigger()
+  func tick(delta: float)
+  func reset()
+  func set_data(p_data: BarrierData)
+  func get_cooldown_ratio()
+## godot/gameplay/abilities/barrier_data.gd
+  class_name BarrierData
+  extends Resource
+  @export var element_type: int = DamageType.Type.MECH
+  @export_range(1.0, 2000.0, 1.0) var max_health: float = 400.0
+  @export_range(0.1, 5.0, 0.05) var deploy_seconds: float = 1.0
+  @export var barrier_size: Vector3 = Vector3(2.0, 1.5, 0.3)
+  @export_range(0.5, 60.0, 0.25) var cooldown_seconds: float = 25.0
+  @export_range(0.0, 20.0, 0.5) var blind_radius: float = 5.0
+  @export_range(0.0, 20.0, 0.5) var knockback_radius: float = 5.0
+  @export_range(0.0, 30.0, 0.5) var knockback_impulse_mps: float = 14.0
+  @export_range(0.0, 20.0, 0.5) var knockback_full_radius: float = 2.5
+  @export_range(1, 50, 1) var doppler_charge_threshold: int = 8
+  func validate()
+## godot/gameplay/abilities/barrier_visual_shell.gd
+  class_name BarrierVisualShell
+  extends Node3D
+  func configure_shell(barrier_size: Vector3, element_type: int)
+  func set_deploy_progress(progress: float)
+  func update_health_ratio(ratio: float)
+  func hide_shell()
+  func is_shell_visible()
+  func get_glass_color()
+  func get_glass_material_alpha()
+  func get_visible_crack_count()
+  func _clear_children()
+  func _build_glass(barrier_size: Vector3, glass_color: Color)
+  func _build_frame(barrier_size: Vector3)
+  func _build_cracks(barrier_size: Vector3)
+## godot/gameplay/abilities/deployable_barrier.gd
+  class_name DeployableBarrier
+  extends StaticBody3D
+  signal damaged(amount: float, ratio: float)
+  signal destroyed(element_type: int, position: Vector3)
+  signal blinded(position: Vector3, radius: float)
+  signal doppler_pulse_triggered(
+  signal ricochet_occurred(
+  signal deploy_complete
+  func _ready()
+  func configure(p_data: BarrierData, p_team: int = TeamId.Team.NEUTRAL)
+  func _configure_from_data()
+  func is_deploying()
+  func get_deploy_progress()
+  func is_destroyed()
+  func take_damage(amount: float, attack_type: int)
+  func step_barrier(delta: float)
+  func _step_deploy(delta: float)
+  func _handle_deploy_complete_element()
+  func _emit_doppler_pulse()
+  func _compute_ricochet_direction(hit_direction: Vector3, _hit_position: Vector3)
+  func _refresh_visual_shell()
+  func _destroy()
+  func _disable_collision()
+  func _capture_collision_shape()
+## godot/gameplay/abilities/grenade_projectile.gd
+  class_name GrenadeProjectile
+  extends Node3D
+  signal detonated(impact_position: Vector3, hits: Array[Dictionary])
+  signal self_damage_triggered(damage: float, damage_type: int)
+  func _init()
+  func step_projectile(delta: float)
+  func _physics_process(delta: float)
+  func is_detonated()
+  func get_bounces_used()
+  func get_velocity()
+  func get_blast_radius()
+  func get_max_damage()
+  func get_self_damage_scale()
+  func allows_self_damage()
+  func get_damage_type()
+  func compute_self_damage(player_position: Vector3)
+  func _detonate(center: Vector3)
+  func _collect_splash_hits(center: Vector3, out_hits: Array[Dictionary])
+  func _advance_flash(delta: float)
+  func _make_sphere_mesh(radius: float, material: StandardMaterial3D)
+  func _dark_metal_material()
+  func _cyan_amber_glow_material()
+  func _orange_white_flash_material()
+## godot/gameplay/animation_library_lookup.gd
+  class_name AnimationLibraryLookup
+  extends RefCounted
+## godot/gameplay/arena/caligo_pit.gd
+  class_name CaligoPit
+  extends Node3D
+  signal player_trapped
+  signal trap_released
+  signal rise_started
+  func _ready()
+  func register_player()
+  func register_enemy(enemy: CombatTarget)
+  func is_trapped()
+  func is_released()
+  func is_rising()
+  func begin_rise()
+  func step_cycle(delta: float)
+  func step_rise(delta: float)
+  func get_floor_y()
+  func _enter_trapped()
+  func _on_enemy_eliminated(_hit_position: Vector3)
+  func _apply_floor_cycle()
+  func _disconnect_enemy(enemy: CombatTarget)
+## godot/gameplay/audio/audio_sfx.gd
+  class_name AudioSfx
+  extends RefCounted
+## godot/gameplay/audio/combat_audio.gd
+  class_name CombatAudio
+  extends Node
+  func _init()
+  func play_shot(low_ammo: bool = false)
+  func play_reload()
+  func play_hit(is_crit: bool, is_kill: bool = false)
+  func play_auto_rifle_shot(low_ammo: bool = false)
+  func play_grenade_throw()
+  func play_grenade_bounce()
+  func play_grenade_explosion()
+  func play_barrier_deploy()
+  func play_doppler_ar_shot(low_ammo: bool = false)
+  func play_element_toggle(to_doppler: bool = false)
+  func play_shield_break()
+  func play_aoc_pulse()
+  func get_cached_stream(cue_name: StringName)
+  func get_pool_size()
+  func _build_pool()
+  func _play_cue(cue_name: StringName)
+  func _acquire_player()
+## godot/gameplay/combat/aoc_impulse.gd
+  class_name AocImpulse
+  extends RefCounted
+## godot/gameplay/combat/combat_target.gd
+  class_name CombatTarget
+  extends Node3D
+  signal damaged(amount: float, is_crit: bool, hit_position: Vector3)
+  signal eliminated(hit_position: Vector3)
+  signal respawned
+  signal shield_broken_changed(shield_type: int, hit_position: Vector3)
+  @export var data: TargetData = preload("res://data/combat/target_standard.tres")
+  @export var strafe_distance_override: float = -1.0
+  @export var strafe_speed_override: float = -1.0
+  @export var has_shield: bool = false
+  @export var shield_type: int = DamageType.Type.PHOTON
+  @export_range(0.0, 500.0, 1.0) var max_shield: float = 60.0
+  @export_group("Enemy Identity")
+  @export var body_albedo: Color = CRIMSON_BODY_ALBEDO
+  @export var joint_albedo: Color = CRIMSON_JOINT_ALBEDO
+  func _init()
+  func _ready()
+  func _process(delta: float)
+  func _handle_eliminated(hit_position: Vector3)
+  func _setup_shield()
+  func _on_shield_changed(_current: float, _maximum: float)
+  func _on_health_changed(_current: float, _maximum: float)
+  func _on_shield_hit(_damage: float)
+  func _on_shield_broken()
+  func _update_shield_visual_ratios()
+  func set_targeted(is_targeted: bool)
+  func is_alive()
+  func is_flinch_active()
+  func get_current_health()
+  func step_target(delta: float)
+  func _update_strafe(delta: float)
+  func _find_anim_player()
+  func _find_skeleton()
+  func _set_locomotion_anim(walking: bool)
+  func _play_hit_reaction(is_crit: bool)
+  func _play_death_animation()
+  func _on_animation_finished(anim_name: StringName)
+  func _apply_enemy_identity()
+  func _apply_crimson_materials(mesh: MeshInstance3D)
+  func _attach_eyes()
+  func _attach_core()
+  func _make_bone_attachment(attachment_name: String, bone_name: StringName)
+  func _make_glow_mesh(mesh_name: String, radius: float, color: Color)
+  func _sync_head_hitbox()
+  func _sync_shield_visual_transform()
+  func _effective_strafe_distance()
+  func _effective_strafe_speed()
+  func _update_hit_flash(delta: float)
+  func _trigger_hit_flash(is_crit: bool)
+  func _set_hit_flash_visual(strength: float)
+  func _restore_hit_flash_visual()
+  func _set_hitboxes_active(active: bool)
+  func _respawn()
+## godot/gameplay/combat/damage_type.gd
+  class_name DamageType
+  extends RefCounted
+## godot/gameplay/combat/health_shield_component.gd
+  class_name HealthShieldComponent
+  extends RefCounted
+  signal health_changed(current: float, maximum: float)
+  signal shield_changed(current: float, maximum: float)
+  signal shield_hit(damage: float)
+  signal shield_broken
+  func step(delta: float)
+  func shave_recharge_delay(seconds: float)
+  func heal_health(amount: float)
+  func is_alive()
+  func has_shield()
+  func is_recharging()
+  func reset()
+## godot/gameplay/combat/hitbox_zone.gd
+  class_name HitboxZone
+  extends StaticBody3D
+  @export var is_crit: bool = false
+  @export var damage_multiplier: float = 1.0
+  func _ready()
+  func get_target()
+  func configure_target(target: CombatTarget)
+  func is_active()
+  func get_aim_point()
+## godot/gameplay/combat/match_phase.gd
+  class_name MatchPhase
+  extends RefCounted
+  func _init(p_phase: int = Phase.GATHER)
+  func transition_to(next: int)
+  func is_active(phase: int)
+## godot/gameplay/combat/shield_rim_glow.gd
+  class_name ShieldRimGlow
+  extends Node
+  func _init()
+  func bind_rig(rig: Node3D)
+  func set_base_color(color: Color)
+  func set_flash(color: Color, active: bool)
+  func set_has_shield(has_shield: bool)
+  func set_shield_ratio(ratio: float)
+  func set_alive(alive: bool)
+  func flare()
+  func break_pop()
+  func step_visuals(delta: float)
+  func is_glow_visible()
+  func get_intensity()
+  func get_glow_color()
+  func _apply_visibility()
+  func _update_material()
+## godot/gameplay/combat/shield_shell_visual.gd
+  class_name ShieldShellVisual
+  extends Node3D
+  func _init()
+  func bind_rig(rig: Node3D)
+  func configure_shield(shield_type: int, has_shield: bool)
+  func set_targeted(is_targeted: bool)
+  func notify_damaged()
+  func flare_shield()
+  func set_alive(alive: bool)
+  func is_bar_visible()
+  func update_ratios(shield_ratio: float, health_ratio: float)
+  func trigger_shield_hit(is_match: bool, is_mismatch: bool)
+  func trigger_shield_break()
+  func trigger_aoc_pulse(radius: float, color: Color)
+  func step_visuals(delta: float)
+  func is_shield_visible()
+  func get_shield_material_alpha()
+  func get_rim_intensity()
+  func get_rim_color()
+  func _shield_type_color(shield_type: int)
+  func _apply_bar_visibility()
+  func _update_bar_fill(bar_fill: MeshInstance3D, ratio: float, full_width: float)
+  func _make_bar_quad(name: String, color: Color)
+  func _make_pulse_ring()
+  func _advance_pulse(delta: float)
+  func _advance_flashes(delta: float)
+  func _apply_pulse_material(color: Color, alpha: float)
+## godot/gameplay/combat/target_data.gd
+  class_name TargetData
+  extends Resource
+  @export var max_health: float = 150.0
+  @export var crit_multiplier: float = 1.5
+  @export var respawn_seconds: float = 2.0
+  @export var hit_flash_seconds: float = 0.1
+  @export var strafe_distance: float = 0.0
+  @export var strafe_speed: float = 0.0
+  func validate()
+## godot/gameplay/combat/team_id.gd
+  class_name TeamId
+  extends RefCounted
+## godot/gameplay/core/build_info.gd
+  class_name BuildInfo
+  extends RefCounted
+## godot/gameplay/dev/clip_frame_buffer.gd
+  class_name ClipFrameBuffer
+  extends RefCounted
+  func _init(capacity: int = DEFAULT_CAPACITY)
+  func push(frame: PackedByteArray)
+  func size()
+  func capacity()
+  func is_empty()
+  func clear()
+  func snapshot()
+  func duration_seconds(fps: int = 30)
+## godot/gameplay/dev/clip_frame_writer.gd
+  class_name ClipFrameWriter
+  extends RefCounted
+  func begin_clip(clip_dir: String)
+  func write_frame(bytes: PackedByteArray, relative_time: float)
+  func segment_count()
+  func _next_segment_start()
+## godot/gameplay/dev/clip_index.gd
+  class_name ClipIndex
+  extends RefCounted
+  func _init(path: String)
+  func append(entry: Dictionary)
+  func read_all()
+  func get_path()
+## godot/gameplay/dev/clip_option_input.gd
+  class_name ClipOptionInput
+  extends RefCounted
+## godot/gameplay/dev/clip_recorder.gd
+  class_name ClipRecorder
+  extends Node
+  signal recording_changed(active: bool)
+  signal recording_started
+  signal recording_stopped(clip_id: String)
+  signal clip_saved(clip_id: String)
+  @export var clips_root_override: String = ""
+  func _ready()
+  func _exit_tree()
+  func _process(delta: float)
+  func _unhandled_input(event: InputEvent)
+  func start_recording()
+  func stop_recording()
+  func toggle_recording()
+  func save_recent_clip()
+  func is_recording()
+  func clips_root_path()
+  func _handle_hold_release()
+  func _on_frame_post_draw()
+  func _capture_frame()
+  func _start_worker()
+  func _stop_worker()
+  func _encode_loop()
+  func _encode_image(image: Image)
+  func _drain_encoded_frames()
+  func _record_frame(bytes: PackedByteArray, capture_time: float)
+  func _write_segment_frame(segment_index: int, bytes: PackedByteArray)
+  func _ensure_segment_dir(clip_dir: String, segment_index: int)
+  func _write_frame(directory: String, frame_number: int, bytes: PackedByteArray)
+  func _build_zip(clip_dir: String, segment_count: int)
+  func _next_clip_id()
+  func _start_sync(clip_id: String)
+  func _current_map_name()
+## godot/gameplay/dev/clip_timeline.gd
+  class_name ClipTimeline
+  extends RefCounted
+## godot/gameplay/dev/option_hold_tracker.gd
+  class_name OptionHoldTracker
+  extends RefCounted
+  func press()
+  func advance(delta: float)
+  func release()
+  func is_pressed()
+  func held_seconds()
+## godot/gameplay/player/ability_runner.gd
+  class_name AbilityRunner
+  extends Node
+  signal ability_changed(
+  signal detonated(impact_position: Vector3, hits: Array[Dictionary])
+  signal self_damage(damage: float, damage_type: int)
+  signal barrier_changed(
+  signal barrier_deployed(barrier: DeployableBarrier)
+  signal barrier_destroyed(element_type: int, position: Vector3)
+  signal barrier_damaged(barrier: DeployableBarrier, amount: float, ratio: float)
+  signal barrier_blinded(position: Vector3, radius: float)
+  signal barrier_doppler_pulse(
+  signal barrier_ricochet(
+  func set_barrier_element(element_type: int)
+  func barrier_data_for_element(element_type: int)
+  func tick(delta: float)
+  func reset_barrier_cooldown()
+  func sync_barrier_state()
+  func get_barrier_cooldown_remaining()
+  func get_barrier_cooldown_total()
+  func sync_state()
+  func _emit_changed()
+  func _on_projectile_detonated(impact_position: Vector3, hits: Array[Dictionary])
+  func _on_projectile_self_damage(damage: float, damage_type: int)
+  func _tick_barrier(delta: float)
+  func _emit_barrier_changed()
+  func _on_barrier_destroyed(element_type: int, position: Vector3)
+  func _on_barrier_damaged(amount: float, ratio: float, barrier: DeployableBarrier)
+  func _on_barrier_blinded(position: Vector3, radius: float)
+## godot/gameplay/player/aim_assist.gd
+  class_name AimAssist
+  extends RefCounted
+## godot/gameplay/player/dev_pov_camera.gd
+  class_name DevPovCamera
+  extends Node3D
+  signal third_person_changed(enabled: bool)
+  @export var boom_collision_mask: int = 0xFFFFFFFF
+  @export var follow_speed: float = DEFAULT_FOLLOW_SPEED
+  func _ready()
+  func _input(event: InputEvent)
+  func is_third_person()
+  func toggle()
+  func set_third_person(enabled: bool)
+  func update_camera(delta: float)
+  func get_boom_position()
+  func get_desired_camera_position()
+  func _desired_camera_position()
+  func _resolve_boom_collision(desired: Vector3)
+  func _apply_camera_position(world_position: Vector3)
+## godot/gameplay/player/fps_controller.gd
+  class_name FpsController
+  extends WeaponZoomAccess
+  signal ammo_changed(current: int, max_ammo: int, is_reloading: bool)
+  signal shot_fired(hit: bool)
+  signal hit_landed(hit_position: Vector3, damage: float, is_crit: bool, killed: bool)
+  signal ads_changed(ads_blend: float, is_aiming: bool)
+  signal loadout_changed(
+  signal ability_changed(
+  signal reticle_updated(
+  signal shot_bloom_added(pixels: float)
+  signal vitals_changed(
+  signal element_changed(damage_type: int, supports_toggle: bool)
+  signal barrier_changed(
+  signal barrier_blind_triggered(duration_seconds: float)
+  signal ui_scale_changed(scale: float)
+  signal weapon_hud_changed(visible: bool)
+  signal camera_snapshot_requested
+  signal camera_recording_started
+  signal camera_recording_stopped
+  @export var walk_speed: float = 7.0
+  @export var jump_velocity: float = 5.2
+  @export var mouse_sensitivity: float = 0.0022
+  @export var stick_look_sensitivity: float = 2.4
+  @export var stick_deadzone: float = 0.12
+  @export var invert_y: bool = false
+  @export var ads_sensitivity_multiplier: float = 0.6
+  @export var ads_toggle: bool = false
+  @export var weapon_data: WeaponData:
+  @export var secondary_weapon_data: WeaponData = preload("res://data/weapons/auto_rifle_proto.tres")
+  @export var aim_assist_enabled: bool = true
+  @export var ability_data: AbilityData = preload("res://data/abilities/frag_grenade.tres")
+  @export var sprint_toggle: bool = false
+  func _ready()
+  func _setup_dev_pov()
+  func _ensure_player_rig()
+  func _sync_magnum_body()
+  func _on_third_person_changed(enabled: bool)
+  func _reparent_magnum_viewmodel(new_parent: Node3D)
+  func _set_mesh_render_layer(root: Node, layer: int)
+  func _create_components()
+  func respawn_to_spawn()
+  func apply_settings(settings: PlayerSettings)
+  func on_resumed_from_pause()
+  func is_fire_suppressed()
+  func is_jump_suppressed()
+  func set_aiming(aiming: bool)
+  func is_aiming()
+  func get_ads_blend()
+  func get_effective_look_multiplier()
+  func advance_ads(delta: float)
+  func _unhandled_input(event: InputEvent)
+  func _apply_mouse_motion(motion: InputEventMouseMotion)
+  func _should_recapture_mouse(event: InputEvent, is_paused: bool, is_headless: bool)
+  func _physics_process(delta: float)
+  func _update_weapon_presentation()
+  func equip_weapon(data: WeaponData)
+  func switch_weapon(slot_index: int)
+  func cycle_weapon()
+  func toggle_element()
+  func _apply_player_damage(damage: float, attack_type: int)
+  func _apply_hit_vitals_feedback(shield_broken: bool, killed: bool, shield_type: int)
+  func _connect_hazard_signals()
+  func _on_hazard_node_added(node: Node)
+  func _on_hazard_tick(damage: float, attack_type: int)
+  func fire_weapon()
+  func _handle_target_hit(shot: Dictionary)
+  func _spawn_damage_number(hit_position: Vector3, damage: float, is_crit: bool)
+  func reload_weapon()
+  func throw_grenade()
+  func deploy_barrier()
+  func _sync_barrier_element(damage_type: int, _supports_toggle: bool)
+  func _on_barrier_blinded(position: Vector3, radius: float)
+  func _on_grenade_detonated(impact_position: Vector3, hits: Array[Dictionary])
+  func _apply_barrier_splash(impact_position: Vector3)
+  func advance_weapon(delta: float)
+  func _update_stick_look(delta: float)
+  func _apply_look(yaw_delta: float, pitch_delta: float)
+  func _update_weapon(delta: float)
+  func _is_camera_slot_active()
+  func _update_aim_input()
+  func _trace_shot()
+  func _apply_camera_kick()
+  func _add_camera_kick(amount_rad: float)
+  func _set_camera_kick(kick_rad: float)
+  func _update_camera_kick(delta: float)
+  func get_camera_kick_deg()
+  func _is_weapon_swapping()
+  func _ads_recoil_scale()
+## godot/gameplay/player/hazard_link.gd
+  class_name HazardLink
+  extends RefCounted
+## godot/gameplay/player/input_lockout.gd
+  class_name InputLockout
+  extends RefCounted
+  func resume_from_pause()
+  func tick_fire(fire_pressed: bool)
+  func tick_jump(jump_pressed: bool)
+  func suppress_fire()
+  func consume_element_toggle()
+  func reset_element_toggle()
+  func is_element_toggle_consumed()
+## godot/gameplay/player/look_math.gd
+  class_name LookMath
+  extends RefCounted
+## godot/gameplay/player/movement_state.gd
+  class_name MovementState
+  extends RefCounted
+  func cancel_sprint()
+  func reset()
+  func get_speed_multiplier()
+  func get_target_eye_height()
+  func _start_slide(move_dir: Vector3)
+## godot/gameplay/player/player_rig.gd
+  class_name PlayerRig
+  extends Node3D
+  signal mag_inserted
+  signal reload_sound_requested(cue: StringName)
+  func _ready()
+  func get_rig_model()
+  func get_animation_player()
+  func get_head_bone_attachment()
+  func get_right_hand_bone_attachment()
+  func set_dev_visible(enabled: bool)
+  func is_dev_visible()
+  func set_weapon_state(weapon_held: bool, is_aiming: bool)
+  func on_weapon_shot(_hit: bool)
+  func on_weapon_reload()
+  func animation_for_state(state: StringName)
+  func _spawn_rig()
+  func _setup_bone_attachments()
+  func _apply_placeholder_material(root: Node)
+  func _find_anim_player()
+  func _play_locomotion(bucket: Locomotion)
+  func _play_current_animation()
+  func _play_weapon_action(state: StringName, playback_duration: float = 0.0)
+  func _weapon_reload_seconds()
+  func _configure_reload_method_track()
+  func _weapon_rig()
+  func _editable_animation(animation_name: StringName)
+  func on_mag_inserted()
+  func play_reload_sound(cue: StringName)
+  func _on_animation_finished(animation_name: StringName)
+  func _animation_name_for(bucket: Locomotion)
+## godot/gameplay/player/player_vitals.gd
+  class_name PlayerVitals
+  extends RefCounted
+  signal vitals_changed(
+  func _init()
+  func on_enemy_hit(shield_broken: bool, killed: bool)
+  func step(delta: float)
+  func reset()
+  func get_shield()
+  func get_max_shield()
+  func get_health()
+  func get_max_health()
+  func get_shield_type()
+  func is_alive()
+  func is_recharging()
+  func sync_snapshot(force: bool = false)
+## godot/gameplay/player/shot_tracer.gd
+  class_name ShotTracer
+  extends RefCounted
+## godot/gameplay/player/weapon_rig.gd
+  class_name WeaponRig
+  extends Node
+  signal ammo_changed(current: int, max_ammo: int, is_reloading: bool)
+  signal shot_fired(hit: bool)
+  signal bloom_changed(pixels: float)
+  signal loadout_changed(
+  signal element_changed(damage_type: int, supports_toggle: bool)
+  signal reload_started
+  signal reload_sound_requested(cue: StringName)
+  signal ads_changed(ads_blend: float, is_aiming: bool)
+  signal reticle_updated(
+  signal impact_resolved(shot: Dictionary)
+  signal shot_presented
+  signal weapon_refs_changed
+  signal weapon_hud_changed(visible: bool)
+  signal camera_snapshot_requested
+  signal camera_recording_started
+  signal camera_recording_stopped
+  func set_base_fov(fov_degrees: float)
+  func reset_ads()
+  func set_aiming(aiming: bool)
+  func _toggle_aiming()
+  func advance_ads(delta: float)
+  func update_aim_input(ads_toggle: bool)
+  func advance(delta: float)
+  func update_input(delta: float, lockout: InputLockout)
+  func is_camera_slot_active()
+  func _handle_slot_input()
+  func _update_reload_input(delta: float, lockout: InputLockout)
+  func try_begin_fire(fire_blocked: bool)
+  func complete_fire(shot: Dictionary)
+  func switch_weapon(slot_index: int)
+  func _select_camera_slot()
+  func _switch_from_camera_slot(slot_index: int)
+  func cycle_weapon()
+  func equip_weapon(data: WeaponData)
+  func reload_weapon()
+  func on_mag_inserted()
+  func play_reload_sound(cue: StringName)
+  func toggle_element()
+  func _is_swapping()
+  func _is_reloading()
+  func _setup_slot_viewmodels()
+  func _apply_active_viewmodel()
+  func _sync_active_weapon_refs()
+  func _emit_weapon_refs_changed_if_needed()
+  func _emit_loadout_changed()
+  func _emit_element_changed()
+  func _on_swap_started()
+  func _on_swap_finished()
+  func _reset_reload_hold(lockout: InputLockout)
+  func _sync_ammo(force: bool = false)
+  func _ads_blend_speed()
+  func _ads_fov_zoom_factor()
+  func _update_ads_fov()
+  func get_zoom_access()
+  func _configure_sniper_zoom()
+  func _on_zoom_changed(_level: float)
+## godot/gameplay/player/weapon_zoom_access.gd
+  class_name WeaponZoomAccess
+  extends CharacterBody3D
+  func get_zoom_level()
+## godot/gameplay/weapons/arm_data.gd
+  class_name ArmData
+  extends Resource
+  @export var skin_texture: String = "res://assets/viewmodel/arms/arm_albedo_pale.png"
+  @export var arms_glb_path: String = "res://assets/viewmodel/arms/arms.glb"
+  @export var magnum_grip_offset: Vector3 = Vector3(0.02, -0.12, 0.035)
+  @export var auto_rifle_grip_offset: Vector3 = Vector3(0.0, -0.14, 0.01)
+  @export var auto_rifle_foregrip_offset: Vector3 = Vector3(0.0, -0.09, -0.19)
+  func get_grip_offset(profile: GripProfile)
+  func validate()
+## godot/gameplay/weapons/camera_gun.gd
+  class_name CameraGun
+  extends Node
+  signal snapshot_requested
+  signal recording_started
+  signal recording_stopped
+  func _process(delta: float)
+  func update_input(snapshot_pressed: bool, record_pressed: bool)
+  func is_recording()
+  func photos_root_path()
+  func captures_root_path()
+  func _save_snapshot()
+  func _start_recording()
+  func _stop_recording()
+  func _capture_clip_frame()
+  func _capture_viewport_image()
+  func _next_capture_id(root: String)
+## godot/gameplay/weapons/element_viewmodel_visuals.gd
+  class_name ElementViewmodelVisuals
+  extends Node3D
+  func set_element_mode(mode: int, animate_switch: bool = true)
+  func get_element_mode()
+  func is_mode_switching()
+  func step_visuals(delta: float)
+  func get_flip_tilt_deg()
+  func get_accent_color()
+  func get_muzzle_flash_color()
+  func get_tracer_color()
+  func get_tracer_thickness_scale()
+  func get_glass_color()
+  func set_low_ammo_glass(low_ammo: bool)
+  func step_glass_flash(delta: float)
+  func _update_core_spin(delta: float)
+  func _update_fin_flare(delta: float)
+  func _apply_fin_flare()
+  func _update_ring_pulse()
+  func _apply_mode_colors()
+  func _apply_glass_color()
+  func _set_material_color(mesh: MeshInstance3D, color: Color)
+## godot/gameplay/weapons/first_person_arms.gd
+  class_name FirstPersonArms
+  extends Node3D
+  @export var grip_profile: ArmData.GripProfile = ArmData.GripProfile.DEFAULT
+  func _ready()
+  func _exit_tree()
+  func is_visible_in_first_person()
+  func set_first_person_visible(visible_fp: bool)
+  func set_arm_data(new_data: ArmData)
+  func _apply_grip_offset()
+  func _spawn_arms()
+  func _ensure_skin_material()
+  func _apply_skin()
+  func _apply_visibility()
+## godot/gameplay/weapons/sniper_zoom.gd
+  class_name SniperZoom
+  extends RefCounted
+  signal zoom_changed(level: float)
+  func configure(weapon_data: WeaponData)
+  func set_aiming(aiming: bool)
+  func set_zoom(value: float)
+  func adjust_zoom(amount: float)
+  func get_zoom()
+  func get_sensitivity_scale()
+  func handle_wheel(direction: int)
+  func update_stick(axis_value: float, delta: float)
+## godot/gameplay/weapons/viewmodel_data.gd
+  class_name ViewmodelData
+  extends Resource
+  @export var hip_position: Vector3 = Vector3(0.14, -0.125, -0.25)
+  @export var recoil_kick_back: float = 0.032
+  @export var recoil_kick_up_deg: float = 9.0
+  @export var recoil_recovery_speed: float = 16.0
+  @export var slide_blowback_distance: float = 0.035
+  @export var slide_return_speed: float = 22.0
+  @export var camera_kick_deg: float = 1.0
+  @export var camera_kick_recovery_speed: float = 14.0
+  @export var reload_offset: Vector3 = Vector3(-0.045, -0.085, 0.02)
+  @export var reload_tilt_deg: Vector3 = Vector3(-18.0, 12.0, 28.0)
+  @export var reload_blend_speed: float = 11.0
+  @export var muzzle_flash_seconds: float = 0.045
+  @export var tracer_seconds: float = 0.07
+  @export var sway_amount: float = 0.010
+  @export var sway_max: float = 0.022
+  @export var sway_smooth: float = 12.0
+  @export var bob_amplitude: Vector2 = Vector2(0.005, 0.004)
+  @export var bob_frequency: float = 10.5
+  @export var idle_breath_amplitude: float = 0.0018
+  @export var ads_position: Vector3 = Vector3(0.0, -0.07, -0.17)
+  @export var ads_blend_speed: float = 14.0
+  @export var ads_fov_zoom_factor: float = 1.35
+  @export var ads_recoil_scale: float = 0.6
+  @export var ads_sway_scale: float = 0.35
+  @export var ads_bob_scale: float = 0.3
+  func validate()
+## godot/gameplay/weapons/weapon_data.gd
+  class_name WeaponData
+  extends Resource
+  @export var weapon_id: StringName = &"hand_cannon_proto"
+  @export var display_name: String = "Prototype Hand Cannon"
+  @export_range(1.0, 500.0, 0.5) var damage: float = 45.0
+  @export_range(0.1, 30.0, 0.1) var fire_rate_rps: float = 2.5
+  @export_range(1, 200, 1) var mag_size: int = 12
+  @export_range(0.1, 10.0, 0.05) var reload_seconds: float = 1.4
+  @export var is_automatic: bool = false
+  @export_range(0.0, 1.0, 0.05) var aim_assist_strength: float = 1.0
+  @export var damage_type: int = DamageType.Type.MECH
+  @export_range(1.0, 5.0, 0.05) var crit_multiplier: float = 1.75
+  @export var supports_element_toggle: bool = false
+  @export var alt_damage_type: int = DamageType.Type.DOPPLER
+  @export var supports_tertiary_element: bool = false
+  @export var tertiary_damage_type: int = DamageType.Type.DOPPLER
+  @export_range(0.1, 30.0, 0.1) var alt_fire_rate_rps: float = 7.5
+  @export_range(0.25, 3.0, 0.05) var alt_damage_scale: float = 1.25
+  @export_range(0.5, 3.0, 0.05) var alt_spread_scale: float = 1.35
+  @export var is_camera_gun: bool = false
+  @export var can_fire: bool = true
+  @export var has_ammo: bool = true
+  @export var has_viewmodel: bool = true
+  @export var has_weapon_hud: bool = true
+  @export_range(1.0, 8.0, 0.1) var min_zoom: float = 1.0
+  @export_range(1.0, 8.0, 0.1) var max_zoom: float = 1.0
+  func validate()
+## godot/gameplay/weapons/weapon_loadout.gd
+  class_name WeaponLoadout
+  extends RefCounted
+  func _init(p_weapons: Array[WeaponData] = [])
+  func get_active_state()
+  func get_holstered_state()
+  func get_slot_state(index: int)
+  func get_active_index()
+  func get_slot_count()
+  func is_swapping_weapons()
+  func get_swap_progress()
+  func can_fire()
+  func start_swap(target_index: int)
+  func cycle_weapon()
+  func tick(delta: float)
+  func _cancel_reload(state: WeaponState)
+## godot/gameplay/weapons/weapon_state.gd
+  class_name WeaponState
+  extends RefCounted
+  func _init(p_data: WeaponData)
+  func tick(delta: float)
+  func can_fire()
+  func try_fire()
+  func start_reload()
+  func is_low_ammo(threshold: float = LOW_AMMO_RATIO_THRESHOLD)
+  func toggle_element()
+  func is_alt_element_active()
+  func get_active_damage_type()
+  func get_effective_fire_rate_rps()
+  func get_effective_damage()
+  func get_effective_spread_scale()
+  func get_effective_crit_multiplier()
+## godot/gameplay/weapons/weapon_viewmodel.gd
+  class_name WeaponViewmodel
+  extends Node3D
+  extends RefCounted
+  func _ready()
+  func _process(delta: float)
+  func _exit_tree()
+  func trigger_shot(impact_point: Vector3 = Vector3.INF)
+  func set_reloading(reloading: bool)
+  func set_aiming(aiming: bool)
+  func set_swapping(swapping: bool)
+  func set_sprinting(sprinting: bool)
+  func set_third_person(enabled: bool)
+  func get_ads_blend()
+  func is_aiming()
+  func step_animation(delta: float)
+  func get_recoil_pitch_deg()
+  func get_recoil_offset_z()
+  func get_slide_offset_z()
+  func get_reload_blend()
+  func is_muzzle_flash_active()
+  func is_reloading()
+  func set_low_ammo(low_ammo: bool)
+  func is_low_ammo()
+  func get_reticle_color()
+  func get_status_strip_color()
+  func _update_ads(delta: float)
+  func _update_swap(delta: float)
+  func _update_sprint(delta: float)
+  func _update_recoil(delta: float)
+  func _update_reload(delta: float)
+  func _update_muzzle_flash(delta: float)
+  func _update_sway(delta: float)
+  func _update_bob(delta: float)
+  func _update_idle_breath(delta: float)
+  func _update_tracers(delta: float)
+  func _update_element_visuals(delta: float)
+  func _apply_pose()
+  func _apply_element_flip_tilt()
+  func _bob_offset()
+  func _reload_rotation()
+  func _apply_muzzle_flash_pose()
+  func _duplicate_indicator_material(indicator: MeshInstance3D)
+  func _set_indicator_color(indicator: MeshInstance3D, color: Color)
+  func _get_indicator_color(indicator: MeshInstance3D)
+  func _resolve_nominal_indicator_color()
+  func _spawn_tracer(impact_point: Vector3)
+  func _ads_scale(target_scale: float)
+## godot/gameplay/world/debug_scene_switcher.gd
+  class_name DebugSceneSwitcher
+  extends Node
+  func _ready()
+  func _unhandled_input(event: InputEvent)
+  func _perform_swap()
+## godot/gameplay/world/fall_catch_zone.gd
+  class_name FallCatchZone
+  extends Area3D
+  signal player_fell(player: FpsController)
+  func _ready()
+  func _on_body_entered(body: Node3D)
+## godot/gameplay/world/hazard_pad.gd
+  class_name HazardPad
+  extends Area3D
+  signal hazard_tick(damage: float, attack_type: int)
+  @export var damage_per_second: float = 14.0
+  @export var attack_type: int = DamageType.Type.DOPPLER
+  func _enter_tree()
+  func _ready()
+  func _physics_process(delta: float)
+  func step_hazard(delta: float)
+  func _has_valid_body()
+  func _on_body_entered(body: Node3D)
+  func _on_body_exited(body: Node3D)
+  func _ensure_collision_shape()
+  func _ensure_visual()
+## godot/tools/map_top_render.gd
+  extends SceneTree
+  func _initialize()
+  func _process(_delta: float)
+  func _parse_args()
+  func _hide_screen_ui(map_root: Node)
+## godot/tools/qa_capture.gd
+  extends SceneTree
+  func _initialize()
+  func _process(_delta: float)
+## godot/ui/ability_hud_widget.gd
+  class_name AbilityHudWidget
+  extends Control
+  func _ready()
+  func _build_ui()
+  func get_fill_ratio()
+  func set_ui_scale(zoom: float)
+  func is_ready_visual()
+  func _refresh_fill()
+## godot/ui/ability_stack_widget.gd
+  class_name AbilityStackWidget
+  extends AbilityHudWidget
+  func _ready()
+  func set_barrier_element(element_type: int)
+  func set_barrier_element_type(element_type: int)
+  func set_ui_scale(zoom: float)
+  func get_barrier_fill_ratio()
+  func is_barrier_ready_visual()
+  func get_barrier_element_type()
+  func get_barrier_tint()
+  func _build_barrier_row()
+  func _refresh_barrier()
+  func _refresh_barrier_fill()
+  func _refresh_barrier_pips()
+## godot/ui/blind_flash_overlay.gd
+  class_name BlindFlashOverlay
+  extends ColorRect
+  func _ready()
+  func _process(delta: float)
+  func trigger_blind(duration_seconds: float = DEFAULT_DURATION_SECONDS)
+  func step_visual(delta: float)
+  func is_flashing()
+  func get_flash_alpha()
+  func get_remaining_seconds()
+  func _apply_alpha(alpha: float)
+## godot/ui/combat_hud.gd
+  class_name CombatHud
+  extends CombatHudWidgetSlots
+  func _ready()
+  func on_ammo_changed(current: int, max_ammo: int, is_reloading: bool)
+  func on_shot_fired(hit: bool)
+  func on_hit_landed(_hit_position: Vector3, _damage: float, is_crit: bool, killed: bool)
+  func _flash_hitmarker(color: Color, font_size: int)
+  func on_ads_changed(ads_blend: float, _is_aiming: bool)
+  func on_ui_scale_changed(scale_factor: float)
+  func _apply_ui_zoom(zoom: float)
+  func _set_loadout_label_scale(label: Label, top: float, bottom: float, zoom: float)
+  func on_shot_bloom_added(pixels: float)
+  func get_crosshair_alpha()
+  func get_dynamic_reticle()
+  func get_ability_widget()
+  func get_ammo_text()
+  func get_active_weapon_text()
+  func get_holstered_text()
+  func get_holstered_ammo_text()
+  func is_hitmarker_visible()
+  func get_hitmarker_color()
+  func get_hitmarker_font_size()
+  func get_ammo_color()
+  func _build_ui()
+  func _make_centered_label(label_name: String, text: String, font_size: int)
+  func _weapon_style_from_index(weapon_style: int)
+  func _refresh_ammo()
+  func _refresh_loadout()
+  func _format_holstered()
+  func _format_ammo()
+  func _show_hitmarker()
+  func _on_hitmarker_timeout()
+## godot/ui/combat_hud_widget_slots.gd
+  class_name CombatHudWidgetSlots
+  extends Control
+  func on_element_changed(damage_type: int, supports_toggle: bool)
+  func on_blinded(_position: Vector3 = Vector3.ZERO, _radius: float = 0.0)
+  func on_blind_flash(duration_seconds: float)
+  func get_vitals_widget()
+  func get_element_badge()
+  func get_ability_stack_widget()
+  func get_blind_flash_overlay()
+  func _build_blind_flash_overlay()
+## godot/ui/damage_number_3d.gd
+  class_name DamageNumber3D
+  extends Node3D
+  func _init()
+  func setup(damage: float, is_crit: bool)
+  func _process(delta: float)
+  func step_visual(delta: float)
+  func is_crit()
+  func get_label()
+  func get_age()
+## godot/ui/dev/rec_indicator.gd
+  class_name RecIndicator
+  extends CanvasLayer
+  func _ready()
+  func set_recording(active: bool)
+  func is_recording()
+  extends Control
+  func _draw()
+## godot/ui/dynamic_reticle.gd
+  class_name DynamicReticle
+  extends Control
+  func _ready()
+  func _process(delta: float)
+  func set_weapon_style(style: WeaponStyle)
+  func add_bloom(pixels: float)
+  func set_movement_spread(pixels: float)
+  func set_ads_blend(ads_blend: float)
+  func set_target_hovered(hovered: bool)
+  func set_sprinting(sprinting: bool)
+  func set_reloading(reloading: bool)
+  func set_ui_scale(zoom: float)
+  func step_reticle(delta: float)
+  func get_weapon_style()
+  func get_current_gap()
+  func get_current_color()
+  func get_effective_alpha()
+  func is_target_hovered()
+  func _draw()
+  func _draw_precision_ticks(center: Vector2, gap: float, bg_color: Color, fg_color: Color)
+  func _draw_carbine_arcs(center: Vector2, gap: float, bg_color: Color, fg_color: Color)
+  func _draw_tick_line(from: Vector2, to: Vector2, bg_color: Color, fg_color: Color)
+  func _draw_circle_dot(center: Vector2, bg_color: Color, fg_color: Color)
+  func _base_radius()
+## godot/ui/element_mode_badge.gd
+  class_name ElementModeBadge
+  extends Control
+  func _ready()
+  func _build_ui()
+  func get_element_text()
+  func get_hint_text()
+  func get_accent_color()
+  func set_ui_scale(zoom: float)
+  func _refresh_all()
+  func _element_name(damage_type: int)
+  func _damage_type_color(damage_type: int)
+## godot/ui/low_hp_vignette.gd
+  class_name LowHpVignette
+  extends ColorRect
+  func _ready()
+  func _process(delta: float)
+  func set_health_ratio(ratio: float)
+  func step_visual(delta: float)
+  func is_active()
+  func get_intensity()
+  func get_health_ratio()
+  func get_severity()
+  func _apply_intensity(value: float)
+## godot/ui/pause_menu.gd
+  class_name PauseMenu
+  extends Control
+  signal pause_toggled(is_paused: bool)
+  signal resumed
+  func _init()
+  func _ready()
+  func open_pause()
+  func close_pause()
+  func toggle_pause()
+  func is_menu_open()
+  func show_panel(panel_name: StringName)
+  func get_active_panel()
+  func _unhandled_input(event: InputEvent)
+  func _build_ui()
+  func _make_card_style()
+  func _build_main_panel(parent: Control)
+  func _build_controls_panel(parent: Control)
+  func _build_settings_panel(parent: Control)
+  func _make_panel(parent: Control, panel_name: String, title: String)
+  func _make_button(text: String, callback: Callable)
+  func _add_table_cell(parent: GridContainer, text: String, header: bool)
+  func _add_toggle_row(parent: GridContainer, label_text: String, callback: Callable)
+  func _focus_active_panel()
+  func _get_settings_store()
+  func _current_settings()
+  func _commit_settings(settings: PlayerSettings)
+  func _apply_setting(setting_name: StringName, value: Variant)
+  func _refresh_settings_ui()
+  func _bind_settings_store()
+  func _on_settings_changed(_settings: PlayerSettings)
+  func _on_setting_slider_changed(value: float, slider: HSlider)
+  func _on_invert_y_toggled(pressed: bool)
+  func _on_ads_toggle_toggled(pressed: bool)
+  func _on_aim_assist_toggled(pressed: bool)
+  func _on_sprint_toggle_toggled(pressed: bool)
+  func _on_resume_pressed()
+  func _on_controls_pressed()
+  func _on_settings_pressed()
+  func _on_quit_pressed()
+  func _on_back_to_main_pressed()
+  func _on_reset_defaults_pressed()
+## godot/ui/vitals_hud_widget.gd
+  class_name VitalsHudWidget
+  extends Control
+  func _ready()
+  func _build_ui()
+  func get_shield_ratio()
+  func get_health_ratio()
+  func is_recharging()
+  func set_ui_scale(zoom: float)
+  func _shield_fill_color()
+  func _health_fill_color()
+  func _refresh_all()
+  func _make_bar_bg(name: String)
+  func _make_bar_fill(name: String, color: Color)
