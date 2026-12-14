@@ -11,6 +11,14 @@ from collections import defaultdict
 from pathlib import Path
 
 key = os.environ.get("OPENROUTER_API_KEY", "")
+if not key:
+    auth_file = Path.home() / ".local/share/opencode/auth.json"
+    if auth_file.exists():
+        try:
+            auth = json.loads(auth_file.read_text())
+            key = auth.get("openrouter", {}).get("key", "") or auth.get("openrouter", {}).get("apiKey", "")
+        except Exception:
+            pass
 if key:
     req = urllib.request.Request(
         "https://openrouter.ai/api/v1/key",
