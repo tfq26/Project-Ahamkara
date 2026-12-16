@@ -40,6 +40,8 @@ static func trace(controller: FpsController) -> Dictionary:
 		if hit_position is Vector3:
 			resolved_position = hit_position
 		result["end_point"] = resolved_position
+		result["normal"] = hit["normal"]
+		result["collider"] = hit["collider"]
 
 	var shot_damage: Dictionary = _shot_damage(controller)
 	var attack_type: int = int(shot_damage["attack_type"])

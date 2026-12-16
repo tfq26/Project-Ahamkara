@@ -70,6 +70,12 @@ var _shot_was_low_ammo: bool = false
 var _shot_is_automatic: bool = false
 var _shot_active_type: int = DamageType.Type.MECH
 var _reported_weapon_viewmodel: WeaponViewmodel
+var _impacts: BulletImpact
+
+
+func _ready() -> void:
+	_impacts = preload("res://scenes/effects/bullet_impact.tscn").instantiate() as BulletImpact
+	add_child(_impacts)
 
 
 func setup(
@@ -299,6 +305,8 @@ func complete_fire(shot: Dictionary) -> void:
 	if weapon_state != null:
 		bloom_pixels *= weapon_state.get_effective_spread_scale()
 	bloom_changed.emit(bloom_pixels)
+	if _impacts != null:
+		_impacts.spawn(shot, _shot_active_type)
 	impact_resolved.emit(shot)
 	if weapon_viewmodel != null:
 		weapon_viewmodel.trigger_shot(end_point)

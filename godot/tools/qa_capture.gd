@@ -5,6 +5,7 @@ const SHOTS: Array[Dictionary] = [
 	{"frame": 8, "file": "01_idle.png", "action": ""},
 	{"frame": 11, "file": "02_firing.png", "action": "fire"},
 	{"frame": 15, "file": "03_reloading.png", "action": "reload"},
+	{"frame": 20, "file": "04_wall_floor.png", "action": ""},
 ]
 
 var _frame: int = 0
@@ -34,6 +35,8 @@ func _process(_delta: float) -> bool:
 		return true
 
 	_frame += 1
+	if _frame == 16:
+		_capture_impacts()
 	var target: Dictionary = SHOTS[_shot_idx]
 	var target_frame: int = int(target["frame"])
 	var action_name: String = str(target["action"])
@@ -68,3 +71,22 @@ func _process(_delta: float) -> bool:
 		quit(0)
 		return true
 	return false
+
+
+func _capture_impacts() -> void:
+	var gym: Node = root.get_node("CombatGym")
+	var camera: Camera3D = Camera3D.new()
+	gym.add_child(camera)
+	camera.position = Vector3(-5.8, 0.65, -4.35)
+	camera.look_at(Vector3(-6, 0.15, -5.24))
+	camera.make_current()
+	gym.get_node("CanvasLayer/CombatHud").hide()
+	var rig: WeaponRig = gym.get_node("Player/WeaponRig") as WeaponRig
+	for point: Vector3 in [Vector3(-6.18, 0.28, -5.4), Vector3(-5.86, 0, -5.09)]:
+		var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			camera.position, point + (point - camera.position) * 0.1
+		)
+		var hit: Dictionary = camera.get_world_3d().direct_space_state.intersect_ray(ray)
+		hit["hit"] = true
+		hit["end_point"] = hit["position"]
+		rig.complete_fire(hit)

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BulletImpactData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://gameplay/effects/bullet_impact_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+capacity = 50
+lifetime = 12.0
+fade = 2.0
+eviction = 0.12
+diameter = 0.105
+offset = 0.002
+dust_size = 0.14
+dust_time = 0.36
+spark_size = 0.018
+spark_time = 0.22
