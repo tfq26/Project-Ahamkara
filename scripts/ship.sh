@@ -28,7 +28,7 @@ SPEC_INPUT="$3"
 AGENT="${4:-codex}"
 MAX_ATTEMPTS=3
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+ROOT_DIR="${SHIP_ROOT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 CTRL_MODE="$("${ROOT_DIR}/scripts/control-hook.sh" check || echo auto)"
 if [ "${CTRL_MODE}" = "paused" ]; then
   echo "=== [ship.sh] Remote control mode is PAUSED on servlenovo1. Aborting cleanly. ==="
