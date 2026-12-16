@@ -27,8 +27,8 @@ const HEAD_BONE_NAME: StringName = &"Head"
 const RIGHT_HAND_BONE_NAME: StringName = &"hand_r"
 # UAL1_Standard.glb idle Head bone attachment measures 1.492 m above the rig origin.
 const MEASURED_HEAD_HEIGHT: float = 1.492
-const BODY_RENDER_LAYER: int = 1
 const VIEWMODEL_RENDER_LAYER: int = 2
+const BODY_HIDDEN_LAYER: int = 3
 # The magazine seats after the hand clears the well and before the closing beat.
 const RELOAD_MAG_IN_FRACTION: float = 0.7
 const RELOAD_MAG_OUT_FRACTION: float = 0.18
@@ -185,7 +185,7 @@ func _apply_placeholder_material(root: Node) -> void:
 		var mesh: MeshInstance3D = mesh_node as MeshInstance3D
 		if mesh != null:
 			mesh.material_override = placeholder_material
-			mesh.set_layer_mask_value(BODY_RENDER_LAYER, true)
+			mesh.layers = 1 << (BODY_HIDDEN_LAYER - 1)
 
 
 func _find_anim_player() -> AnimationPlayer:

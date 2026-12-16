@@ -193,8 +193,11 @@ func _sync_magnum_body() -> void:
 		return
 	if camera.get_parent() != camera_pivot:
 		camera.reparent(camera_pivot, false)
-	camera.set_cull_mask_value(PlayerRig.BODY_RENDER_LAYER, false)
+	camera.set_cull_mask_value(1, true)
 	camera.set_cull_mask_value(PlayerRig.VIEWMODEL_RENDER_LAYER, true)
+	if dev_pov_camera != null and dev_pov_camera.is_third_person():
+		return
+	camera.set_cull_mask_value(PlayerRig.BODY_HIDDEN_LAYER, false)
 	_set_mesh_render_layer(auto_rifle_viewmodel, PlayerRig.VIEWMODEL_RENDER_LAYER)
 	var magnum_equipped: bool = (
 		_magnum_viewmodel != null and weapon_rig.weapon_viewmodel == _magnum_viewmodel
@@ -214,6 +217,8 @@ func _sync_magnum_body() -> void:
 
 
 func _on_third_person_changed(enabled: bool) -> void:
+	if camera != null:
+		camera.set_cull_mask_value(PlayerRig.BODY_HIDDEN_LAYER, enabled)
 	if _magnum_viewmodel == null or player_rig == null:
 		return
 	if not enabled:
