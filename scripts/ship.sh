@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Use SHIP_TARGET=feat/<name> only when one big feature has overlapping sub-tickets.
 set -euo pipefail
 _ahamkara_on_exit() {
   local rc=$?
@@ -53,6 +54,8 @@ if [ "${SHIP_SNAPSHOT:-0}" != "1" ]; then
 fi
 ROOT_DIR="${SHIP_ROOT_DIR}"
 trap 'rm -f "${SNAP_FILE:-}"' EXIT
+source "$ROOT_DIR/scripts/worktree.sh"
+validate_target "$SHIP_TARGET"
 LOG_DIR="${ROOT_DIR}/logs"
 mkdir -p "${LOG_DIR}"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
@@ -144,12 +147,14 @@ if [ "${AGENT}" = "codex" ]; then
   fi
 fi
 
-if [ -n "$(git status --porcelain)" ]; then
-  echo "ERROR: Root working tree ${ROOT_DIR} is dirty. Commit or stash changes first."
-  exit 1
+if [[ "$SHIP_TARGET" == main ]]; then
+  (
+    flock -x 200
+    require_clean_main
+    git fetch origin main >/dev/null 2>&1 || true
+    git merge --ff-only origin/main >/dev/null 2>&1 || true
+  ) 200>"$(merge_lock main)"
 fi
-git fetch origin main >/dev/null 2>&1 || true
-git merge --ff-only origin/main >/dev/null 2>&1 || true
 
 WT_BASE="$(dirname "${ROOT_DIR}")/worktrees"
 WT_DIR="${WT_BASE}/issue-${ISSUE_ID}-${SLUG}"
@@ -373,7 +378,7 @@ if [ "${QA_PASSED}" -ne 1 ]; then
 fi
 
 echo "=== [ship.sh] Running fast Anti-Bandaid Diff Review (lint) ==="
-DIFF_TEXT="$(git -C "${WT_DIR}" diff "$(git -C "${WT_DIR}" merge-base HEAD main)" | sed -n '1,350p')"
+DIFF_TEXT="$(git -C "${WT_DIR}" diff "$(git -C "${WT_DIR}" merge-base HEAD "$SHIP_TARGET")" | sed -n '1,350p')"
 if [ -n "${DIFF_TEXT}" ]; then
   REVIEW_OUT="$( (cd "${WT_DIR}" && opencode run --standalone --archived --agent lint --auto "Inspect this git diff ONLY for: (1) band-aid workarounds/special-case hacks instead of fixing root causes, (2) duplicated logic that should share a helper, or (3) unnecessary/noisy comments. If clean, reply ONLY: CLEAN. If you find a real band-aid or duplication, reply: REJECT: <1-sentence reason>.
 
@@ -393,51 +398,65 @@ ${REVIEW_OUT}" < /dev/null) || true
 fi
 
 echo ""
-echo "=== [ship.sh] Committing worktree, squash-merging to main, and pushing ==="
+echo "=== [ship.sh] Committing worktree, squash-merging to $SHIP_TARGET, and pushing ==="
 git -C "${WT_DIR}" add -A
 git -C "${WT_DIR}" commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
 
-attempt_locked_merge() {
-  (
-    flock -x 200
-    cd "${ROOT_DIR}"
-    git fetch origin main >/dev/null 2>&1 || true
-    git merge --ff-only origin/main >/dev/null 2>&1 || true
-    if ! git merge --squash "${BRANCH}"; then
-      git reset --merge
-      exit 42
-    fi
-    git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
-    GIT_TERMINAL_PROMPT=0 git push origin main || echo "WARN: Forgejo origin unreachable, continuing to GitHub fallback"
-  if git remote get-url github >/dev/null 2>&1; then git push github main || echo "WARN: github mirror push failed"; fi
-  ) 200>/tmp/ahamkara-main-merge.lock
+merge_ticket() {
+  pull_target "$SHIP_TARGET"
+  if ! git merge --squash "$BRANCH"; then
+    git reset --merge
+    exit 42
+  fi
+  git commit -m "feat(issue-${ISSUE_ID}): ${SLUG}"
+  if ! GIT_TERMINAL_PROMPT=0 git push origin "$SHIP_TARGET"; then
+    [[ "$SHIP_TARGET" == main ]] || exit 1
+    echo "WARN: Forgejo origin unreachable, continuing to GitHub fallback"
+  fi
+  if git remote get-url github >/dev/null 2>&1; then
+    git push github "$SHIP_TARGET" || echo "WARN: github mirror push failed"
+  fi
+  git rev-parse --short HEAD >&3
 }
 
+attempt_locked_merge() (
+  set -e
+  flock -x 200
+  cd "$ROOT_DIR"
+  if [[ "$SHIP_TARGET" == main ]]; then
+    require_clean_main
+    merge_ticket
+  else
+    with_feature_checkout "$SHIP_TARGET" merge_ticket
+  fi
+) 200>"$(merge_lock "$SHIP_TARGET")" 3>&1 >&2
+
 set +e
-attempt_locked_merge
+COMMIT_SHA="$(attempt_locked_merge)"
 MERGE_RC=$?
 set -e
 
 if [ "${MERGE_RC}" -eq 42 ]; then
-  echo "=== [ship.sh] Merge conflict with latest main; attempting clean rebase + re-QA ==="
-  if ! git -C "${WT_DIR}" rebase main; then
+  echo "=== [ship.sh] Merge conflict with latest $SHIP_TARGET; attempting clean rebase + re-QA ==="
+  if ! git -C "${WT_DIR}" rebase "$SHIP_TARGET"; then
     git -C "${WT_DIR}" rebase --abort || true
     echo "=== [ship.sh] CONFLICT: Rebase failed; preserving worktree ${WT_DIR} for lead review ==="
     record_ledger "conflict" "${ATTEMPTS_USED}" "" "${ACTIVE_AGENT}"
     exit 1
   fi
   "${WT_DIR}/scripts/qa.sh"
-  attempt_locked_merge
+  COMMIT_SHA="$(attempt_locked_merge)"
 elif [ "${MERGE_RC}" -ne 0 ]; then
   exit "${MERGE_RC}"
 fi
 
-COMMIT_SHA="$(git -C "${ROOT_DIR}" rev-parse --short HEAD)"
 "${ROOT_DIR}/scripts/worktree.sh" clean "${ISSUE_ID}"
 git -C "${ROOT_DIR}" branch -D "${BRANCH}"
 
 record_ledger "shipped" "${ATTEMPTS_USED}" "${COMMIT_SHA}" "${ACTIVE_AGENT}"
 if [ -x "${ROOT_DIR}/scripts/forgejo-issue.sh" ]; then
-  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (agent: ${ACTIVE_AGENT}, attempts: ${ATTEMPTS_USED}). Forgejo CI is building & delivering to itch.io." || true
+  delivery="Integrated into $SHIP_TARGET."
+  if [[ "$SHIP_TARGET" == main ]]; then delivery="Forgejo CI is building & delivering to itch.io."; fi
+  "${ROOT_DIR}/scripts/forgejo-issue.sh" close "${ISSUE_ID}" "Shipped in commit ${COMMIT_SHA} (agent: ${ACTIVE_AGENT}, attempts: ${ATTEMPTS_USED}). $delivery" || true
 fi
-echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to main! Report: ${REPORT_FILE} ==="
+echo "=== [ship.sh] SHIPPED ${COMMIT_SHA} to $SHIP_TARGET! Report: ${REPORT_FILE} ==="
