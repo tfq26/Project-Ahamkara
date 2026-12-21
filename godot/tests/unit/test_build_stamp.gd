@@ -10,11 +10,30 @@ func test_build_label_uses_sha_or_development_fallback() -> void:
 	assert_eq(BuildInfo.get_label(), expected_label)
 
 
-func test_build_details_include_build_engine_os_and_project_version() -> void:
-	var details: String = BuildInfo.get_details_text()
-	var version: String = ProjectSettings.get_setting("application/config/version", "")
-	assert_string_contains(details, BuildInfo.get_label())
-	assert_string_contains(details, Engine.get_version_info()["string"])
-	assert_string_contains(details, OS.get_name())
-	assert_string_contains(details, "Project version: %s" % version)
-	assert_eq(details.split("\n").size(), 4)
+func test_build_details_include_full_commit_and_utc_time() -> void:
+	var sha: String = "abcdef0123456789abcdef0123456789abcdef01"
+	var timestamp: String = "2026-06-01T12:34:56Z"
+	var stamped: GDScript = GDScript.new()
+	var source: String = FileAccess.get_file_as_string("res://gameplay/core/build_info.gd")
+	source = source.replace("class_name BuildInfo", "")
+	source = source.replace('BUILD_SHA: String = ""', 'BUILD_SHA: String = "abcdef0"')
+	source = source.replace('BUILD_SHA_FULL: String = ""', 'BUILD_SHA_FULL: String = "%s"' % sha)
+	stamped.source_code = source.replace(
+		'BUILD_TIME_UTC: String = ""', 'BUILD_TIME_UTC: String = "%s"' % timestamp
+	)
+	assert_eq(stamped.reload(), OK)
+	var details: String = stamped.call("get_details_text")
+	assert_eq(details, _expected_details("abcdef0", sha, timestamp))
+
+
+func test_local_build_details_claim_no_commit() -> void:
+	assert_eq(
+		BuildInfo.get_details_text(), _expected_details("dev", "unstamped (local)", "unknown")
+	)
+
+
+func _expected_details(label: String, commit: String, built: String) -> String:
+	return (
+		"Build: %s\nCommit: %s\nBuilt: %s\nGodot: %s\nOS: %s"
+		% [label, commit, built, Engine.get_version_info()["string"], OS.get_name()]
+	)
