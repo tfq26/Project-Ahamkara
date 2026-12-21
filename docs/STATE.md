@@ -5,7 +5,6 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
 [[ROADMAP]], locked design in [[DESIGN]], agent routing in [[MODEL_ROUTING]].
 
 ## Now
-- #86 standalone first-person arms rig attaches to the camera and hides in third person.
 - #76 camera layout eye at head height — `_reparent_magnum_viewmodel` now
   centralizes camera/hand attachment changes and position reset; dev POV
   viewmodel signal connections use one guarded loop. `./scripts/qa.sh` exit 0;
@@ -47,7 +46,6 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
   - Integration wiring (caligo_surface.tscn) deferred to a later issue.
 
 ## Next
-- Verify the #86 arms framing in a rendered first-person view.
 1. User runs `./scripts/ship.sh` to commit, merge, and push #40.
 2. Ship #34 after #40 lands; then user Solo Walk-Test Milestone Gate → itch.io playtest round 5.
 3. Finish QA and ship #42 UI zoom fix.
@@ -61,7 +59,6 @@ agent session. Durable lessons live in [[LESSONS]], phase detail in
   DEPENDS ON #34 landing first. Dispatch after the Caligo integration.
 
 ## Watch / Constraints
-- #86 keeps the camera anchor fixed across weapon changes.
 - BUDGET REALITY (Dec 9): true month-to-date from OpenRouter
   `/api/v1/key` (usage_monthly $35.60 of $50 key cap → $14.40 API spend
   left until 2027-01-01). The key cap is the binding constraint.
