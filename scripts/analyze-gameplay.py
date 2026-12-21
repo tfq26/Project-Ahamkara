@@ -63,10 +63,10 @@ def main() -> int:
         "mkdir -p /tmp/godot-qa/addons\n"
         "if [ ! -f /tmp/godot-qa/addons/gut/gut_cmdln.gd ] && [ -d /opt/gut/addons/gut ]; then cp -r /opt/gut/addons/gut /tmp/godot-qa/addons/gut; fi\n"
         "godot --headless --path /tmp/godot-qa --import --quit >/dev/null 2>&1\n"
-        f"xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --rendering-driver opengl3 --path /tmp/godot-qa -s res://tools/playtest_driver.gd -- --scenario /workspace/{rel_scen} --out /qa_out\n"
+        f"timeout 50s stdbuf -oL xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --rendering-driver opengl3 --path /tmp/godot-qa -s res://tools/playtest_driver.gd -- --scenario /workspace/{rel_scen} --out /qa_out\n"
     )
     cmd = [
-        "docker", "run", "--rm",
+        "docker", "run", "--rm", "--init",
         "--user", f"{os.getuid()}:{os.getgid()}",
         "-e", "HOME=/tmp",
         "-e", "LIBGL_ALWAYS_SOFTWARE=1",
@@ -76,7 +76,7 @@ def main() -> int:
         "bash", "-c", inner,
     ]
     print(f"=== Running scenario: {rel_scen} ===", flush=True)
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
     steps, det_ok = [], True
     assert proc.stdout is not None
     for line in proc.stdout:
