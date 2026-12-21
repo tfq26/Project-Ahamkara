@@ -122,10 +122,11 @@
       "steps": 15
     },
     "qa": {
-      "description": "Visual & Log QA Reviewer (Meta Muse Ember via OpenRouter): multimodal review of CI screenshots, JUnit XML, and bug triage.",
+      "description": "Autonomous Gameplay & Visual QA Reviewer (Nemotron 3.5 Super VL): runs scripts/analyze-gameplay.py scenarios and reviews keyframes.",
       "mode": "subagent",
-      "model": "openrouter/meta/muse-ember",
-      "steps": 15
+      "model": "openrouter/nvidia/nemotron-3.5-super-vl",
+      "steps": 15,
+      "prompt": "You are the QA reviewer for Project Ahamkara. For any visual, camera, weapon, arms, HUD, or map change, run `python3 -u scripts/analyze-gameplay.py godot/tools/scenarios/fp_arms_gym.json` (and `fp_arms_caligo.json` when Caligo is touched). Report the streamed step results and vision JSON verdict verbatim, calling out exact failing frames or issues."
     },
     "builder-local": {
       "description": "Local Builder (free, RTX 4060 via Ollama): tests, .tres data files, small utilities. Requires Ollama running \u2014 see docs/LOCAL_MODELS.md.",
@@ -280,6 +281,9 @@
         },
         "qwen/qwen4-35b-a3b": {
           "name": "Qwen 4 35B-A3B (Scout/Lint \u2014 $0.024/$0.144)"
+        },
+        "nvidia/nemotron-3.5-super-vl": {
+          "name": "Nemotron 3.5 Super VL (Visual QA \u2014 $0.06/$0.35)"
         }
       }
     },
