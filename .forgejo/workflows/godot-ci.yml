@@ -208,8 +208,16 @@ jobs:
         if: steps.presets.outputs.has_presets == 'true'
         run: |
           BUILD_SHA="$(git rev-parse --short HEAD)"
+          BUILD_SHA_FULL="$(git rev-parse HEAD)"
+          BUILD_TIME_UTC="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           sed -i "s/BUILD_SHA: String = \"\"/BUILD_SHA: String = \"${BUILD_SHA}\"/" \
             "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd"
+          sed -i "s/BUILD_SHA_FULL: String = \"\"/BUILD_SHA_FULL: String = \"${BUILD_SHA_FULL}\"/" \
+            "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd"
+          sed -i "s/BUILD_TIME_UTC: String = \"\"/BUILD_TIME_UTC: String = \"${BUILD_TIME_UTC}\"/" \
+            "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd"
+          grep -q "BUILD_SHA_FULL: String = \"[0-9a-f]\{40\}\"" "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd" || { echo "BUILD_SHA_FULL stamp missing"; exit 1; }
+          grep -q "BUILD_TIME_UTC: String = \"[0-9T:-]*Z\"" "$GODOT_PROJECT_PATH/gameplay/core/build_info.gd" || { echo "BUILD_TIME_UTC stamp missing"; exit 1; }
           mkdir -p exports/mac exports/win exports/web
           mkdir -p exports/dev-win exports/dev-web exports/dev-mac
           godot --headless --path "$GODOT_PROJECT_PATH" --import --quit
