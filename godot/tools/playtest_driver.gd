@@ -135,5 +135,5 @@ func _wait_frames(count: int) -> void:
 
 
 func _wait_sec(sec: float) -> void:
-	var frames: int = maxi(1, int(ceil(sec * 60.0)))
+	var frames: int = clampi(int(ceil(sec * 8.0)), 2, 6)
 	await _wait_frames(frames)

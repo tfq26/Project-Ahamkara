@@ -57,15 +57,23 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
     rel_scen = scen_path.relative_to(ROOT)
 
+    inner = (
+        "set -euo pipefail\n"
+        "cp -r /workspace/godot /tmp/godot-qa\n"
+        "mkdir -p /tmp/godot-qa/addons\n"
+        "if [ ! -f /tmp/godot-qa/addons/gut/gut_cmdln.gd ] && [ -d /opt/gut/addons/gut ]; then cp -r /opt/gut/addons/gut /tmp/godot-qa/addons/gut; fi\n"
+        "godot --headless --path /tmp/godot-qa --import --quit >/dev/null 2>&1\n"
+        f"xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-driver opengl3 --path /tmp/godot-qa -s res://tools/playtest_driver.gd -- --scenario /workspace/{rel_scen} --out /qa_out\n"
+    )
     cmd = [
         "docker", "run", "--rm",
-        "-v", f"{ROOT}:/workspace",
+        "--user", f"{os.getuid()}:{os.getgid()}",
+        "-e", "HOME=/tmp",
+        "-e", "LIBGL_ALWAYS_SOFTWARE=1",
+        "-v", f"{ROOT}:/workspace:ro",
         "-v", f"{out_dir}:/qa_out",
         "ahamkara-ci:4.4.1",
-        "xvfb-run", "-a", "godot", "--rendering-driver", "opengl3",
-        "--path", "/workspace/godot",
-        "--script", "res://tools/playtest_driver.gd",
-        "--", "--scenario", f"/workspace/{rel_scen}", "--out", "/qa_out",
+        "bash", "-c", inner,
     ]
     print(f"=== Running scenario: {rel_scen} ===", flush=True)
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
