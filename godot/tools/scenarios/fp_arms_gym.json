@@ -1,0 +1,37 @@
+{
+  "scene": "res://scenes/qa/combat_gym.tscn",
+  "vision_prompt": "Review these sequential first-person shooter gameplay frames (spawn, ADS, fire, reload, swap). Check that first-person weapon and arms (when present) are cleanly framed without severe wall clipping, floating detached meshes, black/broken renders, or HUD overlaps.",
+  "steps": [
+    {
+      "name": "spawn",
+      "wait_frames": 15,
+      "snap": "gym_01_spawn.png"
+    },
+    {
+      "name": "ads",
+      "press": "aim",
+      "hold_sec": 0.35,
+      "snap": "gym_02_ads.png"
+    },
+    {
+      "name": "fire",
+      "press": "fire",
+      "hold_sec": 0.12,
+      "snap": "gym_03_fire.png"
+    },
+    {
+      "name": "reload_mid",
+      "press": "reload",
+      "hold_sec": 0.08,
+      "wait_sec": 0.35,
+      "snap": "gym_04_reload.png"
+    },
+    {
+      "name": "weapon_swap",
+      "press": "weapon_swap",
+      "hold_sec": 0.08,
+      "wait_sec": 0.25,
+      "snap": "gym_05_swap.png"
+    }
+  ]
+}
