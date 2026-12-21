@@ -96,6 +96,7 @@ var ability_runner: AbilityRunner
 var input_lockout: InputLockout
 var player_rig: PlayerRig
 var dev_pov_camera: DevPovCamera
+var fp_arms_rig: FpArmsRig
 
 var loadout: WeaponLoadout:
 	get:
@@ -153,6 +154,9 @@ func _ready() -> void:
 	if DisplayServer.get_name() != "headless":
 		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
 	_ensure_player_rig()
+	var arms_scene: PackedScene = load("res://scenes/player/fp_arms_rig.tscn")
+	fp_arms_rig = arms_scene.instantiate() as FpArmsRig
+	camera.add_child(fp_arms_rig)
 	player_rig.mag_inserted.connect(weapon_rig.on_mag_inserted)
 	player_rig.reload_sound_requested.connect(weapon_rig.play_reload_sound)
 	_setup_dev_pov()
@@ -217,6 +221,7 @@ func _sync_magnum_body() -> void:
 
 
 func _on_third_person_changed(enabled: bool) -> void:
+	fp_arms_rig.set_arms_visible(not enabled)
 	if camera != null:
 		camera.set_cull_mask_value(PlayerRig.BODY_HIDDEN_LAYER, enabled)
 	if _magnum_viewmodel == null or player_rig == null:
