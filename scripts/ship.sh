@@ -208,9 +208,9 @@ escalate_agent() {
   local current="$1"
   case "${current}" in
     builder-cheap)
-      echo "builder-v4pro"
+      echo "codex"
       ;;
-    builder-v4pro|builder)
+    builder)
       if command -v codex >/dev/null 2>&1; then echo "codex"; else echo "builder"; fi
       ;;
     *)
