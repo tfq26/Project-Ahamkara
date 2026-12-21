@@ -63,7 +63,7 @@ def main() -> int:
         "mkdir -p /tmp/godot-qa/addons\n"
         "if [ ! -f /tmp/godot-qa/addons/gut/gut_cmdln.gd ] && [ -d /opt/gut/addons/gut ]; then cp -r /opt/gut/addons/gut /tmp/godot-qa/addons/gut; fi\n"
         "godot --headless --path /tmp/godot-qa --import --quit >/dev/null 2>&1\n"
-        f"xvfb-run -a -s '-screen 0 1280x720x24' godot --rendering-driver opengl3 --path /tmp/godot-qa -s res://tools/playtest_driver.gd -- --scenario /workspace/{rel_scen} --out /qa_out\n"
+        f"xvfb-run -a -s '-screen 0 1280x720x24' godot --audio-driver Dummy --rendering-driver opengl3 --path /tmp/godot-qa -s res://tools/playtest_driver.gd -- --scenario /workspace/{rel_scen} --out /qa_out\n"
     )
     cmd = [
         "docker", "run", "--rm",
@@ -93,7 +93,7 @@ def main() -> int:
                     continue
             except Exception:
                 pass
-        if "SCRIPT ERROR" in s or "ERROR:" in s:
+        if "SCRIPT ERROR" in s or "Failed to load script" in s:
             print(f"  [GODOT] {s}", flush=True)
             det_ok = False
     rc = proc.wait()

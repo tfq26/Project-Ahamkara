@@ -51,7 +51,7 @@ func _initialize() -> void:
 
 	var raw_steps: Array = spec.get("steps", [])
 	var cursor: int = 8
-	for idx in range(raw_steps.size()):
+	for idx: int in range(raw_steps.size()):
 		var st: Dictionary = raw_steps[idx]
 		var hold_f: int = clampi(int(ceil(float(st.get("hold_sec", 0.1)) * 8.0)), 1, 4)
 		var wait_f: int = clampi(int(ceil(float(st.get("wait_sec", 0.0)) * 8.0)), 0, 4)
@@ -93,7 +93,7 @@ func _process(_delta: float) -> bool:
 		_active_action = ""
 
 	var cam: Camera3D = root.get_camera_3d()
-	for raw_name in st["expect_in_view"]:
+	for raw_name: Variant in st["expect_in_view"]:
 		var node_name: String = str(raw_name)
 		var found: Node = _scene_root.find_child(node_name, true, false)
 		if found == null:
@@ -135,7 +135,7 @@ func _process(_delta: float) -> bool:
 func _is_node_in_frustum(cam: Camera3D, node: Node3D) -> bool:
 	if cam.is_position_in_frustum(node.global_position):
 		return true
-	for child in node.find_children("*", "VisualInstance3D", true, false):
+	for child: Node in node.find_children("*", "VisualInstance3D", true, false):
 		var vi: VisualInstance3D = child as VisualInstance3D
 		if vi != null and vi.is_visible_in_tree():
 			var aabb: AABB = vi.global_transform * vi.get_aabb()
