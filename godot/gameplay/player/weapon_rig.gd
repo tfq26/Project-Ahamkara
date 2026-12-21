@@ -238,7 +238,9 @@ func _handle_slot_input() -> void:
 	elif Input.is_action_just_pressed("weapon_slot_2"):
 		switch_weapon(1)
 	elif Input.is_action_just_pressed("weapon_slot_3"):
-		switch_weapon(2)
+		_select_loadout_slot(2)
+	elif Input.is_action_just_pressed("weapon_slot_4"):
+		_select_camera_slot()
 	elif Input.is_action_just_pressed("weapon_swap"):
 		cycle_weapon()
 
@@ -317,6 +319,10 @@ func complete_fire(shot: Dictionary) -> void:
 func switch_weapon(slot_index: int) -> bool:
 	if slot_index == 2:
 		return _select_camera_slot()
+	return _select_loadout_slot(slot_index)
+
+
+func _select_loadout_slot(slot_index: int) -> bool:
 	if camera_slot_selected:
 		return _switch_from_camera_slot(slot_index)
 	if loadout == null or not loadout.start_swap(slot_index):
