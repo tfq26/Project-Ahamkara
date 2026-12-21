@@ -4,7 +4,9 @@ set -euo pipefail
 _ahamkara_on_exit() {
   local rc=$?
   kill "${CTRL_WATCH_PID:-0}" 2>/dev/null || true
-  "${ROOT_DIR}/scripts/control-hook.sh" finish "${CTRL_JOB_ID:-}" "${ISSUE_ID:-}" "${SLUG:-}" "${ACTIVE_AGENT:-${AGENT:-}}" "$rc" || true
+  dur_sec=0
+  [ -n "${SHIP_START_EPOCH:-}" ] && dur_sec=$(( $(date +%s) - SHIP_START_EPOCH ))
+  "${ROOT_DIR}/scripts/control-hook.sh" finish "${CTRL_JOB_ID:-}" "${ISSUE_ID:-}" "${SLUG:-}" "${ACTIVE_AGENT:-${AGENT:-}}" "$rc" "${SHIP_FINISH_REASON:-}" "${ATTEMPTS_USED:-${ATTEMPT:-0}}" "$dur_sec" || true
   if [ "${SHIP_NO_NOTIFY:-0}" != "1" ] && [ -x /usr/local/bin/desktop-notify.py ]; then
     if [ "$rc" -eq 0 ]; then
       /usr/local/bin/desktop-notify.py "ship.sh shipped: #${ISSUE_ID:-?} (${SLUG:-}) via ${ACTIVE_AGENT:-${AGENT:-}}" >/dev/null 2>&1 || true
@@ -39,7 +41,8 @@ elif [ "${CTRL_MODE}" = "codex-only" ] && [ "${AGENT}" != "codex" ]; then
   AGENT="codex"
 fi
 CTRL_JOB_ID="${ISSUE_ID}-$$-$(date +%s)"
-"${ROOT_DIR}/scripts/control-hook.sh" start "${CTRL_JOB_ID}" "${ISSUE_ID}" "${SLUG}" "${AGENT}"
+SHIP_START_EPOCH="$(date +%s)"
+"${ROOT_DIR}/scripts/control-hook.sh" start "${CTRL_JOB_ID}" "${ISSUE_ID}" "${SLUG}" "${AGENT}" "Init" 10
 "${ROOT_DIR}/scripts/control-hook.sh" watch "${CTRL_JOB_ID}" "$$" &
 CTRL_WATCH_PID=$!
 
@@ -319,6 +322,7 @@ ${TAIL_LOG}"
       fi
     done
   fi
+  "${ROOT_DIR}/scripts/control-hook.sh" step "${CTRL_JOB_ID:-}" "Format" 50 || true
   echo "=== [ship.sh] Auto-format (fmt.sh) before QA ==="
   set +e
   bash "${WT_DIR}/scripts/fmt.sh" >/dev/null 2>&1
@@ -330,6 +334,7 @@ ${TAIL_LOG}"
 
   QA_LOG="${LOG_DIR}/qa-${ISSUE_ID}-attempt-${ATTEMPT}-${TS}.log"
   echo ""
+  "${ROOT_DIR}/scripts/control-hook.sh" step "${CTRL_JOB_ID:-}" "QA (Attempt ${ATTEMPT}/${MAX_ATTEMPTS})" 70 || true
   echo "=== [ship.sh] Running ${WT_DIR}/scripts/qa.sh (attempt ${ATTEMPT}) ==="
   set +e
   "${WT_DIR}/scripts/qa.sh" 2>&1 | tee "${QA_LOG}"
@@ -364,6 +369,7 @@ ${TAIL_LOG}"
       echo "=== [ship.sh] No visual paths changed — skipping Stage 3 Visual QA ==="
     fi
     QA_PASSED=1
+    "${ROOT_DIR}/scripts/control-hook.sh" step "${CTRL_JOB_ID:-}" "Review" 85 || true
     echo "=== [ship.sh] QA PASSED on attempt ${ATTEMPT}! ==="
     break
   fi
@@ -433,6 +439,7 @@ attempt_locked_merge() (
 ) 200>"$(merge_lock "$SHIP_TARGET")" 3>&1 >&2
 
 set +e
+"${ROOT_DIR}/scripts/control-hook.sh" step "${CTRL_JOB_ID:-}" "Merge" 95 || true
 COMMIT_SHA="$(attempt_locked_merge)"
 MERGE_RC=$?
 set -e
