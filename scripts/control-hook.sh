@@ -2,7 +2,7 @@
 # Fail-open OpenMonitor Tasks hook for Project Ahamkara.
 set -uo pipefail
 
-RAW_URL="${OPENMONITOR_URL:-${AHAMKARA_CONTROL_URL:-}}"
+RAW_URL="${OPENMONITOR_URL:-${AHAMKARA_CONTROL_URL:-http://100.127.143.71:9099}}"
 BASE_URL="${RAW_URL%/}"
 BASE_URL="${BASE_URL%/api}"
 
