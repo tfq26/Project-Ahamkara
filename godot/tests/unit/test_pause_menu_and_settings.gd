@@ -283,3 +283,19 @@ func _remove_test_settings() -> void:
 	var dir: DirAccess = DirAccess.open("user://")
 	if dir != null and dir.file_exists(TEST_SETTINGS_FILE):
 		dir.remove(TEST_SETTINGS_FILE)
+
+
+func test_main_panel_copy_build_details_button_keeps_confirmation() -> void:
+	var menu: PauseMenu = PauseMenu.new()
+	add_child_autofree(menu)
+	menu.open_pause()
+	var panel: Node = menu.find_child("MainPanel", true, false)
+	for child: Node in panel.get_children():
+		if child is Button and child.text == "Copy build details":
+			child.pressed.emit()
+			assert_eq(child.text, "Copied")
+			menu.close_pause()
+			menu.open_pause()
+			assert_eq(child.text, "Copied")
+			return
+	fail_test("Main panel is missing the Copy build details button")

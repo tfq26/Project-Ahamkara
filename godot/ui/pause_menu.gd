@@ -19,6 +19,7 @@ var _controls_panel: VBoxContainer
 var _settings_panel: VBoxContainer
 var _resume_button: Button
 var _quit_button: Button
+var _copy_build_button: Button
 var _controls_back_button: Button
 var _settings_back_button: Button
 var _mouse_sensitivity_slider: HSlider
@@ -173,6 +174,8 @@ func _build_main_panel(parent: Control) -> void:
 	_quit_button = _make_button("Quit", _on_quit_pressed)
 	_quit_button.visible = not OS.has_feature("web")
 	_main_panel.add_child(_quit_button)
+	_copy_build_button = _make_button("Copy build details", _on_copy_build_pressed)
+	_main_panel.add_child(_copy_build_button)
 
 	var build_label: Label = Label.new()
 	build_label.text = BuildInfo.get_label()
@@ -506,6 +509,11 @@ func _on_settings_pressed() -> void:
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
+
+
+func _on_copy_build_pressed() -> void:
+	DisplayServer.clipboard_set(BuildInfo.get_details_text())
+	_copy_build_button.text = "Copied"
 
 
 func _on_back_to_main_pressed() -> void:

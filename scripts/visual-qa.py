@@ -38,12 +38,15 @@ def main() -> int:
     if not pngs:
         raise SystemExit(f"No PNGs found at {target}")
 
+    views_path = Path(__file__).resolve().parents[1] / "godot/tools/qa_views.json"
+    views = json.loads(views_path.read_text(encoding="utf-8"))
+    expected = "; ".join(f"{p.name}: {views.get(p.name, args.context)}" for p in pngs)
     prompt = (
         f"You are Stage 3 Visual QA for a Godot 4 greybox FPS ({args.context}). "
-        f"You are inspecting {len(pngs)} sequential frames ({', '.join(p.name for p in pngs)}: idle, firing, reloading). "
+        f"Expected views in image order: {expected}. "
         "Greybox placeholder geometry (plain colored blocks/capsules/simple gun shapes) is EXPECTED and NOT a bug. "
         "Check ONLY for real rendering/UI defects across the frames: pitch-black/blank screen, broken lighting, "
-        "HUD text overlapping/unreadable/off-screen, or severe weapon viewmodel clipping that blocks the center crosshair. "
+        "missing expected impacts, HUD text overlapping/unreadable/off-screen, or severe weapon viewmodel clipping that blocks the center crosshair. "
         'Respond ONLY with compact JSON: {"pass": true/false, "summary": "1 sentence", "issues": ["..."]}.'
     )
     content: list[dict] = [{"type": "text", "text": prompt}]

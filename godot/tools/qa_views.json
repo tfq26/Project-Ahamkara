@@ -1,0 +1,6 @@
+{
+  "01_idle.png": "first-person idle with HUD and crosshair",
+  "02_firing.png": "first-person firing with HUD and crosshair",
+  "03_reloading.png": "first-person reloading with HUD and crosshair",
+  "04_wall_floor.png": "Separate camera close-up of wall and floor impacts. Expect no HUD, crosshair or weapon viewmodel. Check that the surfaces are lit and the impact marks are visible."
+}
