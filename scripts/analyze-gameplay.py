@@ -27,8 +27,8 @@ def vision_review(key: str, prompt: str, snaps: list[Path], models: list[str]) -
         payload = json.dumps({
             "model": mid,
             "messages": [{"role": "user", "content": content}],
-            "response_format": {"type": "json_object"},
-            "max_tokens": 500,
+            "max_tokens": 1000,
+            "reasoning": {"enabled": False},
         }).encode()
         req = urllib.request.Request(
             "https://openrouter.ai/api/v1/chat/completions",
@@ -37,9 +37,16 @@ def vision_review(key: str, prompt: str, snaps: list[Path], models: list[str]) -
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=45) as r:
-                raw = json.loads(r.read())["choices"][0]["message"]["content"]
-            return {"model": mid, **json.loads(raw)}
+            with urllib.request.urlopen(req, timeout=60) as r:
+                msg = json.loads(r.read())["choices"][0]["message"]
+            raw = msg.get("content") or msg.get("reasoning") or ""
+            if isinstance(raw, list):
+                raw = "".join(str(x.get("text", "")) for x in raw if isinstance(x, dict))
+            import re as _re
+            m = _re.search(r"\{.*\}", str(raw), _re.S)
+            if not m:
+                raise ValueError(f"no JSON in response: {str(raw)[:120]}")
+            return {"model": mid, **json.loads(m.group(0))}
         except Exception as e:
             last_err = f"{mid}: {e}"
     return {"pass": False, "summary": f"Vision review failed: {last_err}", "issues": [last_err]}
@@ -115,7 +122,7 @@ def main() -> int:
         key,
         spec.get("vision_prompt", "Check for rendering or framing bugs."),
         snaps,
-        ["nvidia/nemotron-3.5-super-vl", "meta/muse-ember"],
+        ["nvidia/nemotron-3.5-super-vl", "anthropic/claude-haiku-5.5"],
     )
     print(f"=== VISION REVIEW ({verdict.get('model','?')}) ===", flush=True)
     print(json.dumps(verdict, indent=2), flush=True)
