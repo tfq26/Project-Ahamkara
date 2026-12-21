@@ -50,9 +50,9 @@
       }
     },
     "builder": {
-      "description": "Fast Builder (deepseek/deepseek-v4.1-flash-1214) with codex escalation safety net.",
+      "description": "Senior Builder (amazon/ergo-1.0) with codex escalation safety net.",
       "mode": "primary",
-      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+      "model": "openrouter/amazon/ergo-1.0",
       "steps": 18,
       "permission": {
         "edit": "allow",
