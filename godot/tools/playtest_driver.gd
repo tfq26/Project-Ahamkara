@@ -2,14 +2,15 @@ extends SceneTree
 
 var _scenario_path: String = ""
 var _out_dir: String = "/tmp/playtest-out"
+var _steps: Array[Dictionary] = []
+var _step_idx: int = 0
+var _frame: int = 0
+var _all_ok: bool = true
+var _active_action: String = ""
+var _scene_root: Node = null
 
 
 func _initialize() -> void:
-	_parse_args()
-	call_deferred("_run")
-
-
-func _parse_args() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var i: int = 0
 	while i < args.size():
@@ -22,18 +23,18 @@ func _parse_args() -> void:
 		else:
 			i += 1
 
-
-func _run() -> void:
 	if _scenario_path.is_empty():
 		print(JSON.stringify({"step": "init", "ok": false, "errors": ["Missing --scenario"]}))
 		quit(1)
 		return
+
 	var raw: String = FileAccess.get_file_as_string(_scenario_path)
 	var parsed: Variant = JSON.parse_string(raw)
 	if not (parsed is Dictionary):
 		print(JSON.stringify({"step": "init", "ok": false, "errors": ["Invalid scenario JSON"]}))
 		quit(1)
 		return
+
 	var spec: Dictionary = parsed
 	DirAccess.make_dir_recursive_absolute(_out_dir)
 
@@ -44,49 +45,57 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var inst: Node = packed.instantiate()
-	root.add_child(inst)
-	current_scene = inst
-	await _wait_frames(3)
+	_scene_root = packed.instantiate()
+	root.add_child(_scene_root)
+	current_scene = _scene_root
 
-	var steps: Array = spec.get("steps", [])
-	var all_ok: bool = true
-	for idx in range(steps.size()):
-		var st: Dictionary = steps[idx]
-		var ok: bool = await _exec_step(idx, st)
-		if not ok:
-			all_ok = false
+	var raw_steps: Array = spec.get("steps", [])
+	var cursor: int = 8
+	for idx in range(raw_steps.size()):
+		var st: Dictionary = raw_steps[idx]
+		var hold_f: int = clampi(int(ceil(float(st.get("hold_sec", 0.1)) * 8.0)), 1, 4)
+		var wait_f: int = clampi(int(ceil(float(st.get("wait_sec", 0.0)) * 8.0)), 0, 4)
+		var press_f: int = cursor
+		var cap_f: int = cursor + hold_f + wait_f
+		_steps.append({
+			"name": str(st.get("name", st.get("snap", "step_" + str(idx)))),
+			"press": str(st.get("press", "")),
+			"press_frame": press_f,
+			"cap_frame": cap_f,
+			"expect_in_view": st.get("expect_in_view", []),
+			"snap": str(st.get("snap", "")),
+		})
+		cursor = cap_f + 3
 
-	quit(0 if all_ok else 1)
 
+func _process(_delta: float) -> bool:
+	if _step_idx >= _steps.size():
+		quit(0 if _all_ok else 1)
+		return true
 
-func _exec_step(idx: int, st: Dictionary) -> bool:
-	var step_name: String = str(st.get("name", st.get("snap", "step_" + str(idx))))
+	_frame += 1
+	var st: Dictionary = _steps[_step_idx]
+	var action: String = str(st["press"])
 	var errs: Array[String] = []
 
-	var action: String = str(st.get("press", ""))
-	if not action.is_empty():
+	if _frame == int(st["press_frame"]) and not action.is_empty():
 		if InputMap.has_action(action):
 			Input.action_press(action)
-			var hold: float = float(st.get("hold_sec", 0.1))
-			await _wait_sec(hold)
-			Input.action_release(action)
+			_active_action = action
 		else:
 			errs.append("Unknown input action: " + action)
 
-	var wf: int = int(st.get("wait_frames", 0))
-	if wf > 0:
-		await _wait_frames(wf)
+	if _frame < int(st["cap_frame"]):
+		return false
 
-	var ws: float = float(st.get("wait_sec", 0.0))
-	if ws > 0.0:
-		await _wait_sec(ws)
+	if not _active_action.is_empty():
+		Input.action_release(_active_action)
+		_active_action = ""
 
-	var expected: Array = st.get("expect_in_view", [])
 	var cam: Camera3D = root.get_camera_3d()
-	for raw_name in expected:
+	for raw_name in st["expect_in_view"]:
 		var node_name: String = str(raw_name)
-		var found: Node = current_scene.find_child(node_name, true, false)
+		var found: Node = _scene_root.find_child(node_name, true, false)
 		if found == null:
 			errs.append("Missing node: " + node_name)
 		elif found is Node3D:
@@ -96,25 +105,31 @@ func _exec_step(idx: int, st: Dictionary) -> bool:
 			elif cam != null and not _is_node_in_frustum(cam, n3):
 				errs.append("Node outside camera frustum: " + node_name)
 
-	var snap_rel: String = str(st.get("snap", ""))
+	var snap_rel: String = str(st["snap"])
 	var snap_out: String = ""
 	if not snap_rel.is_empty():
-		await _wait_frames(2)
-		var img: Image = root.get_texture().get_image()
-		if img != null:
+		var img: Image = root.get_viewport().get_texture().get_image()
+		if img != null and not img.is_empty():
 			snap_out = _out_dir.path_join(snap_rel)
 			img.save_png(snap_out)
 		else:
-			errs.append("Failed to capture viewport image")
+			errs.append("Empty viewport image")
 
 	var ok: bool = errs.is_empty()
+	if not ok:
+		_all_ok = false
 	print(JSON.stringify({
-		"step": step_name,
+		"step": str(st["name"]),
 		"ok": ok,
 		"errors": errs,
 		"snap": snap_out,
 	}))
-	return ok
+	_step_idx += 1
+
+	if _step_idx >= _steps.size():
+		quit(0 if _all_ok else 1)
+		return true
+	return false
 
 
 func _is_node_in_frustum(cam: Camera3D, node: Node3D) -> bool:
@@ -127,13 +142,3 @@ func _is_node_in_frustum(cam: Camera3D, node: Node3D) -> bool:
 			if cam.is_position_in_frustum(aabb.get_center()):
 				return true
 	return false
-
-
-func _wait_frames(count: int) -> void:
-	for _i in range(count):
-		await process_frame
-
-
-func _wait_sec(sec: float) -> void:
-	var frames: int = clampi(int(ceil(sec * 8.0)), 2, 6)
-	await _wait_frames(frames)
